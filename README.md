@@ -12,7 +12,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | Pasta | O que é |
 |---|---|
 | `releases/` | O jar 0.60.14 antigo, feito à mão. As versões novas saem na página **Releases** do GitHub (ver abaixo). |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.62.0**. |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.63.0**. |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
@@ -62,6 +62,9 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
 - 0.62.0: carinho entre o par. De tempos em tempos um vai até o outro e dá uma cabeçada de gato (o "tuc"); com
   tamanhos parecidos os dois seguem andando e esfregando o pescoço um no outro. Animações `cabecada` e
   `cabecada_esfregar` (e as espelhadas `_dir`).
+- 0.63.0: o par dorme junto. Os dois dormindo perto um do outro, o menor levanta, vai até o outro e dorme nas
+  costas dele (`dormir_em_cima`) ou, se o outro for muito maior, encostado do lado (`dormir_ao_lado` e
+  `dormir_ao_lado_dir`). Quando o de baixo acorda, os dois levantam. Números na seção `par_sono`.
 
 O build do GitHub confere o jar compilado contra o 0.60.14 de `releases/`: mesmas classes e mesmas assinaturas,
 fora `Ride.K_LANDED` e `Flight.travel0`, que só mudam a forma do código.

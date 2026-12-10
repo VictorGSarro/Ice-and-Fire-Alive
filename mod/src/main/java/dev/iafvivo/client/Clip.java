@@ -71,6 +71,9 @@ final class Clip {
             FIRE = load("fogo_rajada"), FIRE_OUT = load("fogo_rajada_fim"),
             ROAR_FAR = load("rugido_distante"), ROAR_GENTLE = load("rugido_gentil"), ROAR_CHALLENGE = load("rugido_desafio"), ROAR_FEAR = load("rugido_medo"),
             NUZZLE = load("cabecada"), NUZZLE_R = load("cabecada_dir"), NUZZLE_RUB = load("cabecada_esfregar"), NUZZLE_RUB_R = load("cabecada_esfregar_dir");
+    static final Clip SLEEP_TOP = load("dormir_em_cima");          // the pair asleep: draped on the other's back
+    static final Clip SLEEP_SIDE = load("dormir_ao_lado");          // against the much bigger one (it on the left)
+    static final Clip SLEEP_SIDE_R = load("dormir_ao_lado_dir");    // (it on the right)
 
     /** a sampled pose: per bone its change on the rest pose (rad), and the lift (units) */
     static final class Pose {

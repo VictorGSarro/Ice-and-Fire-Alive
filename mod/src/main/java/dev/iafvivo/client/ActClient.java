@@ -55,6 +55,15 @@ public final class ActClient {
             case Acts.NUZZLE_R -> Moves.start(m, new Clip[]{Clip.NUZZLE_R}, null, 0.15f, 0);
             case Acts.NUZZLE_RUB -> Moves.start(m, new Clip[]{Clip.NUZZLE_RUB}, null, 0.15f, 0);
             case Acts.NUZZLE_RUB_R -> Moves.start(m, new Clip[]{Clip.NUZZLE_RUB_R}, null, 0.15f, 0);
+            case Acts.SLEEP_TOP, Acts.SLEEP_SIDE, Acts.SLEEP_SIDE_R -> {      // asleep with its partner: the whole pose, kept while the server keeps sending it
+                Clip c = p.act() == Acts.SLEEP_TOP ? Clip.SLEEP_TOP : p.act() == Acts.SLEEP_SIDE ? Clip.SLEEP_SIDE : Clip.SLEEP_SIDE_R;
+                if (Moves.actClip(m) == c) m.segLen[m.segI] = m.segT + p.hold();
+                else Moves.start(m, new Clip[]{c}, new float[]{p.hold()}, 0.8f, 2);
+            }
+            case Acts.SLEEP_END -> {
+                Clip c = Moves.actClip(m);
+                if (c == Clip.SLEEP_TOP || c == Clip.SLEEP_SIDE || c == Clip.SLEEP_SIDE_R) m.segLen[m.segI] = m.segT + 0.35f;
+            }
             case Acts.BITE -> Moves.start(m, new Clip[]{Clip.BITE}, null, 0.1f, 0);
             case Acts.SHAKE -> Moves.start(m, new Clip[]{Clip.SHAKE_PREY}, null, 0.1f, 0);
             case Acts.TAIL -> Moves.start(m, new Clip[]{Clip.TAIL_WHIP}, null, 0.1f, 0);

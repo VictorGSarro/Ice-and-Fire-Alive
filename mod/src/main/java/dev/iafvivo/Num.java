@@ -229,6 +229,13 @@ public final class Num {
     @V(value = "Só vai até o parceiro se ele estiver a menos disto (mais a largura do dragão).", min = 0, max = 1000) public static double cabecada_distancia = 20.0;
     @V(value = "Esfregam o pescoço andando quando o maior tem no máximo este tanto do tamanho do menor; senão é só a cabeçada.", min = 1, max = 10) public static float cabecada_esfregar_razao = 1.25f;
     @V(value = "Velocidade andando enquanto esfregam o pescoço.", min = 0, max = 3) public static double cabecada_esfregar_velocidade = 0.45;
+    @S(value = "par_sono", desc = "O par dormindo junto: quem é menor (ou, do mesmo tamanho, um deles) levanta, vai até o outro e dorme nas costas dele ou encostado nele.")
+    @V(value = "Só vai dormir junto se o parceiro estiver dormindo a menos disto.", min = 0, max = 256) public static double sono_juntar_distancia = 32.0;
+    @V(value = "Dorme nas costas do outro quando o outro tem no máximo este tanto do seu tamanho; maior que isso, dorme encostado do lado.", min = 1, max = 10) public static float sono_em_cima_max = 1.6f;
+    @V(value = "Altura nas costas do outro, em parte da altura do outro (0,5 = metade).", min = 0, max = 2) public static double sono_altura_costas = 0.5;
+    @V(value = "Encostado do lado: distância entre os dois, em parte da soma das larguras (menor = mais colados).", min = 0, max = 2) public static double sono_lado_encosto = 0.4;
+    @V(value = "Ticks andando até o parceiro antes de desistir e dormir onde está.", min = 20, max = 100000) public static int sono_desistir = 600;
+    @V(value = "Ticks de espera depois de desistir ou de acordar até tentar de novo.", min = 0, max = 1000000) public static int sono_espera = 1200;
     // NUMBERS-END
 
     // =====================================================================================================

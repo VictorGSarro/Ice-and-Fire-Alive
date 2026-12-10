@@ -20,7 +20,9 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  * - apart, now and then one calls with the gentle roar and the other answers, ridden or not;
  * - when one asks its owner to be stroked, the other asks its own owner too (Goals.Ask);
  * - both left to wander: the younger keeps with the older, on foot or in the air (FollowMate);
- * - one fighting a dragon: the other always comes to help, however far, as long as it is loaded.
+ * - one fighting a dragon: the other always comes to help, however far, as long as it is loaded;
+ * - both asleep near each other: the smaller one gets up and sleeps on the other's back, or against it when the
+ *   other is much bigger (SleepWith).
  */
 public final class Pair {
     private Pair() {}
@@ -94,12 +96,151 @@ public final class Pair {
         if (d.distanceTo(f) > Num.par_briga_voar_distancia + d.getBbWidth()) Goals.flyTo(d, f.position().add(0, f.getBbHeight() + Num.par_briga_voar_altura, 0));
     }
 
+    // ---------------------------------------------------------------- sleeping together
+    /** where one of the pair sleeps with the other: on its back (top) or against it, on its left (side 1) or right (-1) */
+    static final class Bed {
+        final EntityDragonBase m; final boolean top; final int side; long resend;
+        Bed(EntityDragonBase m, boolean top, int side) { this.m = m; this.top = top; this.side = side; }
+        int act() { return top ? Acts.SLEEP_TOP : side > 0 ? Acts.SLEEP_SIDE : Acts.SLEEP_SIDE_R; }
+    }
+    private static final Map<EntityDragonBase, Bed> BEDS = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<EntityDragonBase, Long> NEXT_SLEEP = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+
+    static boolean bedded(EntityDragonBase d) { return BEDS.containsKey(d); }
+
+    /** m's left, flat */
+    static Vec3 left(EntityDragonBase m) {
+        float f = m.yBodyRot * net.minecraft.util.Mth.DEG_TO_RAD;
+        return new Vec3(net.minecraft.util.Mth.cos(f), 0, net.minecraft.util.Mth.sin(f));
+    }
+    /** which of m's sides d is on: 1 left, -1 right */
+    static int sideOf(EntityDragonBase d, EntityDragonBase m) {
+        return d.position().subtract(m.position()).dot(left(m)) >= 0 ? 1 : -1;
+    }
+    /** the smaller one goes to the other (the same size: one of them, always the same one) */
+    static boolean mover(EntityDragonBase d, EntityDragonBase m) {
+        float a = Stride.size(d), b = Stride.size(m);
+        return a < b || a == b && d.getUUID().compareTo(m.getUUID()) < 0;
+    }
+    static boolean topOf(EntityDragonBase d, EntityDragonBase m) {
+        return Stride.size(m) <= Stride.size(d) * Num.sono_em_cima_max;
+    }
+    /** beside m, on the ground, touching it */
+    static Vec3 beside(EntityDragonBase d, EntityDragonBase m, int side, double gap) {
+        Vec3 l = left(m).scale(side * ((d.getBbWidth() + m.getBbWidth()) * gap));
+        return new Vec3(m.getX() + l.x, m.getY(), m.getZ() + l.z);
+    }
+    static Vec3 spot(EntityDragonBase d, Bed b) {
+        return b.top ? b.m.position().add(0, b.m.getBbHeight() * Num.sono_altura_costas, 0) : beside(d, b.m, b.side, Num.sono_lado_encosto);
+    }
+    static boolean free(EntityDragonBase d) {
+        return d.isAlive() && !d.isModelDead() && !d.isVehicle() && !d.isPassenger() && !d.isInWater() && (!d.isTame() || wandering(d));
+    }
+
+    /** lies down with m: held where it lies, its pose sent to everyone */
+    static void settle(EntityDragonBase d, EntityDragonBase m, boolean top, int side) {
+        Bed b = new Bed(m, top, side);
+        BEDS.put(d, b);
+        Orders.tag(d).putBoolean("pairSleep", true);
+        d.getNavigation().stop();
+        hold(d, b);
+    }
+    static void hold(EntityDragonBase d, Bed b) {
+        Vec3 p = spot(d, b);
+        d.setNoGravity(true);
+        d.noPhysics = true;                     // no pushing each other apart
+        d.setPos(p.x, p.y, p.z);
+        d.setDeltaMovement(Vec3.ZERO);
+        d.fallDistance = 0;
+        d.setOnGround(true);
+        d.setYRot(b.m.getYRot()); d.yBodyRot = b.m.yBodyRot; d.yHeadRot = b.m.yBodyRot;
+        if (!d.isSleeping()) d.setInSittingPose(true);
+        long now = d.level().getGameTime();
+        if (now >= b.resend) { b.resend = now + 500; Acts.play(d, b.act(), 30f, 0, b.m); }
+    }
+    /** up again: gravity back, off the other's back onto the ground beside it */
+    static void release(EntityDragonBase d, boolean wake) {
+        Bed b = BEDS.remove(d);
+        Orders.tag(d).remove("pairSleep");
+        d.setNoGravity(false);
+        d.noPhysics = false;
+        NEXT_SLEEP.put(d, d.level().getGameTime() + Num.sono_espera);
+        if (b == null) return;
+        if (b.top) { Vec3 g = beside(d, b.m, b.side, 0.55); d.setPos(g.x, g.y, g.z); }
+        Acts.play(d, Acts.SLEEP_END, 0, 0);
+        if (wake) d.setInSittingPose(false);
+    }
+    static void keep(EntityDragonBase d, Bed b) {
+        EntityDragonBase m = b.m;
+        boolean mateHere = m.isAlive() && !m.isRemoved() && m.level() == d.level() && !m.isVehicle();
+        if (!mateHere || !m.isSleeping() || !free(d) || d.hurtTime > 0 || d.getTarget() != null) {
+            release(d, !mateHere || !m.isSleeping() || d.hurtTime > 0 || d.getTarget() != null);
+            return;
+        }
+        hold(d, b);
+    }
+
+    /** its partner asleep (and it asleep too): it gets up, walks to it and lies down on its back or against it */
+    static final class SleepWith extends Goal {
+        final EntityDragonBase d;
+        EntityDragonBase m; boolean top; int side, t; long until;
+        SleepWith(EntityDragonBase d) { this.d = d; setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP)); }
+
+        EntityDragonBase partner() {
+            if (!d.isSleeping() || bedded(d) || !free(d) || d.isOrderedToSit() || !d.onGround() || Rest.resting(d) || Grapple.locked(d)) return null;
+            Long n = NEXT_SLEEP.get(d);
+            if (n != null && n > d.level().getGameTime()) return null;
+            EntityDragonBase o = Roars.mate(d);
+            if (o == null || !o.isSleeping() || bedded(o) || o.level() != d.level() || o.isVehicle() || o.isInWater() || o.isModelDead()) return null;
+            if (!mover(d, o) || o.distanceTo(d) > Num.sono_juntar_distancia) return null;
+            return o;
+        }
+        @Override public boolean canUse() {
+            if (d.tickCount % 40 != 17) return false;
+            m = partner();
+            return m != null;
+        }
+        @Override public boolean canContinueToUse() {
+            return m != null && m.isAlive() && m.isSleeping() && !bedded(d) && free(d) && d.getTarget() == null && d.level().getGameTime() < until;
+        }
+        @Override public boolean requiresUpdateEveryTick() { return true; }
+        @Override public void start() {
+            until = d.level().getGameTime() + Num.sono_desistir;
+            top = topOf(d, m); side = sideOf(d, m); t = 0;
+            d.setInSittingPose(false);
+        }
+        @Override public void tick() {
+            if (d.isSleeping()) d.setInSittingPose(false);
+            Vec3 g = beside(d, m, side, top ? 0.5 : Num.sono_lado_encosto);
+            double reach = top ? 1.5 + d.getBbWidth() * 0.3 : 1.0 + d.getBbWidth() * 0.15;
+            double dx = d.getX() - g.x, dz = d.getZ() - g.z;
+            if (dx * dx + dz * dz < reach * reach || top && d.distanceTo(m) < (d.getBbWidth() + m.getBbWidth()) * 0.5 + 1.0) {
+                settle(d, m, top, side);
+                return;
+            }
+            if (t++ % 10 == 0 || d.getNavigation().isDone()) d.getNavigation().moveTo(g.x, g.y, g.z, 0.8);
+            d.getLookControl().setLookAt(m, 10f, 10f);
+        }
+        @Override public void stop() {
+            d.getNavigation().stop();
+            if (!bedded(d)) {
+                NEXT_SLEEP.put(d, d.level().getGameTime() + Num.sono_espera);
+                if (m != null && m.isAlive() && m.isSleeping() && free(d) && d.getTarget() == null) d.setInSittingPose(true);   // could not get there: asleep where it is
+            }
+            m = null;
+        }
+    }
+
     @EventBusSubscriber(modid = IafVivo.MODID)
     public static final class Events {
         @SubscribeEvent
         public static void tick(EntityTickEvent.Post e) { Safe.run("Pair.tick", () -> tick$(e)); }
         static void tick$(EntityTickEvent.Post e) {
-            if (!(e.getEntity() instanceof EntityDragonBase d) || d.level().isClientSide || d.tickCount % 20 != 11) return;
+            if (!(e.getEntity() instanceof EntityDragonBase d) || d.level().isClientSide) return;
+            Bed b = BEDS.get(d);
+            if (b != null) { keep(d, b); return; }
+            if (d.tickCount % 20 != 11) return;
+            if (Orders.tag(d).getBoolean("pairSleep")) release(d, false);     // was lying with its partner when the world was saved
             EntityDragonBase m = Roars.mate(d);
             if (m == null) return;
             help(d, m);

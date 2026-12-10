@@ -175,6 +175,7 @@ public final class Orders {
                 d.goalSelector.addGoal(1, Safe.wrap(new Goals.Follow(d)));
                 d.goalSelector.addGoal(2, Safe.wrap(new Pair.FollowMate(d)));   // both wandering: the younger keeps with the older
                 d.goalSelector.addGoal(2, Safe.wrap(new Pair.Nuzzle(d)));       // now and then: a head bump with its partner
+                d.goalSelector.addGoal(2, Safe.wrap(new Pair.SleepWith(d)));    // its partner asleep: it goes to sleep against it
             }
         }
 
