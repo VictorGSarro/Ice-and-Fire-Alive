@@ -1,0 +1,352 @@
+{
+ "format": "iafvivo-anim-1",
+ "name": "dormir_em_cima",
+ "loop": true,
+ "smooth": true,
+ "length": 3.2,
+ "note": "graus, mudanca sobre a pose de descanso (eixos do Tabula); lift em unidades do modelo, + = sobe. Par dormindo, o outro maior ou do mesmo tamanho: deitado em cima das costas dele, as pernas caidas dos lados, os bracos por cima dos ombros, o pescoco ao longo do pescoco do outro com o queixo apoiado nele e a cauda caida de um lado. No jogo ele fica posto nas costas do outro.",
+ "frames": [
+  {
+   "time": 0.0,
+   "bones": {
+    "BodyUpper": [
+     2,
+     0,
+     0
+    ],
+    "BodyLower": [
+     -2,
+     0,
+     0
+    ],
+    "ThighR": [
+     20,
+     10,
+     -38
+    ],
+    "LegR": [
+     25,
+     0,
+     -10
+    ],
+    "ThighL": [
+     20,
+     -10,
+     38
+    ],
+    "LegL": [
+     25,
+     0,
+     10
+    ],
+    "armR1": [
+     -15,
+     10,
+     -40
+    ],
+    "armR2": [
+     30,
+     0,
+     -10
+    ],
+    "armL1": [
+     -15,
+     -10,
+     40
+    ],
+    "armL2": [
+     30,
+     0,
+     10
+    ],
+    "fingerR1.1": [
+     -25,
+     0,
+     0
+    ],
+    "fingerR2.1": [
+     -25,
+     0,
+     0
+    ],
+    "fingerR3.1": [
+     -25,
+     0,
+     0
+    ],
+    "fingerR4.1": [
+     -25,
+     0,
+     0
+    ],
+    "fingerL1.1": [
+     -25,
+     0,
+     0
+    ],
+    "fingerL2.1": [
+     -25,
+     0,
+     0
+    ],
+    "fingerL3.1": [
+     -25,
+     0,
+     0
+    ],
+    "fingerL4.1": [
+     -25,
+     0,
+     0
+    ],
+    "ToeR1": [
+     20,
+     0,
+     0
+    ],
+    "ToeR2": [
+     20,
+     0,
+     0
+    ],
+    "ToeR3": [
+     20,
+     0,
+     0
+    ],
+    "ToeL1": [
+     20,
+     0,
+     0
+    ],
+    "ToeL2": [
+     20,
+     0,
+     0
+    ],
+    "ToeL3": [
+     20,
+     0,
+     0
+    ],
+    "Neck1": [
+     8,
+     0,
+     0
+    ],
+    "Neck2": [
+     6,
+     0,
+     0
+    ],
+    "Neck3": [
+     6,
+     0,
+     0
+    ],
+    "Head": [
+     10,
+     0,
+     0
+    ],
+    "Tail1": [
+     10,
+     -6,
+     0
+    ],
+    "Tail2": [
+     12,
+     -10,
+     0
+    ],
+    "Tail3": [
+     12,
+     -12,
+     0
+    ],
+    "Tail4": [
+     10,
+     -12,
+     0
+    ],
+    "Tail5": [
+     8,
+     -10,
+     0
+    ]
+   },
+   "lift": -3.0
+  },
+  {
+   "time": 1.6,
+   "bones": {
+    "BodyUpper": [
+     0.5,
+     0,
+     0
+    ],
+    "BodyLower": [
+     -2,
+     0,
+     0
+    ],
+    "ThighR": [
+     20,
+     10,
+     -38
+    ],
+    "LegR": [
+     25,
+     0,
+     -10
+    ],
+    "ThighL": [
+     20,
+     -10,
+     38
+    ],
+    "LegL": [
+     25,
+     0,
+     10
+    ],
+    "armR1": [
+     -15,
+     10,
+     -40
+    ],
+    "armR2": [
+     30,
+     0,
+     -10
+    ],
+    "armL1": [
+     -15,
+     -10,
+     40
+    ],
+    "armL2": [
+     30,
+     0,
+     10
+    ],
+    "fingerR1.1": [
+     -25,
+     0,
+     0
+    ],
+    "fingerR2.1": [
+     -25,
+     0,
+     0
+    ],
+    "fingerR3.1": [
+     -25,
+     0,
+     0
+    ],
+    "fingerR4.1": [
+     -25,
+     0,
+     0
+    ],
+    "fingerL1.1": [
+     -25,
+     0,
+     0
+    ],
+    "fingerL2.1": [
+     -25,
+     0,
+     0
+    ],
+    "fingerL3.1": [
+     -25,
+     0,
+     0
+    ],
+    "fingerL4.1": [
+     -25,
+     0,
+     0
+    ],
+    "ToeR1": [
+     20,
+     0,
+     0
+    ],
+    "ToeR2": [
+     20,
+     0,
+     0
+    ],
+    "ToeR3": [
+     20,
+     0,
+     0
+    ],
+    "ToeL1": [
+     20,
+     0,
+     0
+    ],
+    "ToeL2": [
+     20,
+     0,
+     0
+    ],
+    "ToeL3": [
+     20,
+     0,
+     0
+    ],
+    "Neck1": [
+     9,
+     0,
+     0
+    ],
+    "Neck2": [
+     6,
+     0,
+     0
+    ],
+    "Neck3": [
+     6,
+     0,
+     0
+    ],
+    "Head": [
+     9,
+     0,
+     0
+    ],
+    "Tail1": [
+     10,
+     -6,
+     0
+    ],
+    "Tail2": [
+     12,
+     -10,
+     0
+    ],
+    "Tail3": [
+     12,
+     -12,
+     0
+    ],
+    "Tail4": [
+     10,
+     -12,
+     0
+    ],
+    "Tail5": [
+     8,
+     -10,
+     0
+    ]
+   },
+   "lift": -2.85
+  }
+ ]
+}

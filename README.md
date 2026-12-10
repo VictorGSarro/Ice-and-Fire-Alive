@@ -12,7 +12,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | Pasta | O que é |
 |---|---|
 | `releases/` | O jar 0.60.14 antigo, feito à mão. As versões novas saem na página **Releases** do GitHub (ver abaixo). |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.61.0**. |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.62.0**. |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
@@ -25,7 +25,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | `ice-and-fire-fix/` | Código que vai **dentro do jar principal do Ice and Fire** na versão "GoT" (ex.: `GotArmorSkin`, armadura pintada na pele do dragão). Não faz parte do IaF Vivo. |
 | `tools/` | Scripts Python que geram o jar principal "GoT" do Ice and Fire: modelo, pele, asas, espinhos, armaduras e prévias em imagem. |
 | `patcher/` | Patcher Java já compilado (sem código-fonte) que injeta classes no jar principal. Ordem e histórico das versões em `patcher/README.txt`. |
-| `anim/` | Scripts Python que geram animações (ex.: `hop180.py`, giro de 180 graus com pulo). |
+| `anim/` | Scripts Python que geram animações (ex.: `hop180.py`, giro de 180 graus com pulo). Em `anim/para-aprovar/`, animações novas esperando aprovação antes de entrar no jogo. |
 | `editor/` | Animador de Dragão: editor de animações em HTML. Abra `Animador de Dragao.html` no navegador. |
 
 ## Onde baixar o mod
@@ -48,7 +48,7 @@ A versão fica em dois lugares: `mod/build.gradle` (`version = ...`) e `mod/src/
 ## Arquivo de números
 
 `config/iafvivo-numeros.toml` aparece na primeira vez que o jogo abre. Tem os números de jogo por sistema
-(combate montado, agarrão no ar, par, voo montado, vínculo, território e comida), cada um com explicação e limites.
+(combate montado, agarrão no ar, par, carinho do par, voo montado, vínculo, território e comida), cada um com explicação e limites.
 Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.java`.
 
 ## Situação das versões (10/dez/2026)
@@ -59,6 +59,9 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
   rugido 2 e o outro responde de onde estiver; quando um pede carinho ao dono, o outro pede ao seu; os dois soltos,
   o mais novo segue o mais velho, no chão e no ar; se um briga com outro dragão, o par vem ajudar, voando se
   precisar (desde que esteja carregado, sem montador e não mandado sentar). Arquivo de números (acima).
+- 0.62.0: carinho entre o par. De tempos em tempos um vai até o outro e dá uma cabeçada de gato (o "tuc"); com
+  tamanhos parecidos os dois seguem andando e esfregando o pescoço um no outro. Animações `cabecada` e
+  `cabecada_esfregar` (e as espelhadas `_dir`).
 
 O build do GitHub confere o jar compilado contra o 0.60.14 de `releases/`: mesmas classes e mesmas assinaturas,
 fora `Ride.K_LANDED` e `Flight.travel0`, que só mudam a forma do código.
