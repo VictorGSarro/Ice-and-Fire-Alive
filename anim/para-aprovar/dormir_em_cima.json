@@ -3,350 +3,320 @@
  "name": "dormir_em_cima",
  "loop": true,
  "smooth": true,
- "length": 3.2,
- "note": "graus, mudanca sobre a pose de descanso (eixos do Tabula); lift em unidades do modelo, + = sobe. Par dormindo, o outro maior ou do mesmo tamanho: deitado em cima das costas dele, as pernas caidas dos lados, os bracos por cima dos ombros, o pescoco ao longo do pescoco do outro com o queixo apoiado nele e a cauda caida de um lado. No jogo ele fica posto nas costas do outro.",
+ "length": 4.0,
+ "note": "graus, mudanca sobre a pose de descanso (eixos do Tabula); lift em unidades do modelo, + = sobe. Base: a pose de dormir do Ice and Fire. Par dormindo, o outro maior ou do mesmo tamanho: a mesma pose de dormir, deitado nas costas do outro, o pescoco mais esticado ao longo do pescoco dele com a cabeca apoiada. No jogo fica posto nas costas do outro.",
  "frames": [
   {
    "time": 0.0,
    "bones": {
     "BodyUpper": [
-     2,
-     0,
-     0
+     7.82,
+     0.0,
+     0.0
     ],
     "BodyLower": [
-     -2,
-     0,
-     0
-    ],
-    "ThighR": [
-     20,
-     10,
-     -38
-    ],
-    "LegR": [
-     25,
-     0,
-     -10
-    ],
-    "ThighL": [
-     20,
-     -10,
-     38
-    ],
-    "LegL": [
-     25,
-     0,
-     10
-    ],
-    "armR1": [
-     -15,
-     10,
-     -40
-    ],
-    "armR2": [
-     30,
-     0,
-     -10
-    ],
-    "armL1": [
-     -15,
-     -10,
-     40
-    ],
-    "armL2": [
-     30,
-     0,
-     10
-    ],
-    "fingerR1.1": [
-     -25,
-     0,
-     0
-    ],
-    "fingerR2.1": [
-     -25,
-     0,
-     0
-    ],
-    "fingerR3.1": [
-     -25,
-     0,
-     0
-    ],
-    "fingerR4.1": [
-     -25,
-     0,
-     0
-    ],
-    "fingerL1.1": [
-     -25,
-     0,
-     0
-    ],
-    "fingerL2.1": [
-     -25,
-     0,
-     0
-    ],
-    "fingerL3.1": [
-     -25,
-     0,
-     0
-    ],
-    "fingerL4.1": [
-     -25,
-     0,
-     0
-    ],
-    "ToeR1": [
-     20,
-     0,
-     0
-    ],
-    "ToeR2": [
-     20,
-     0,
-     0
-    ],
-    "ToeR3": [
-     20,
-     0,
-     0
-    ],
-    "ToeL1": [
-     20,
-     0,
-     0
-    ],
-    "ToeL2": [
-     20,
-     0,
-     0
-    ],
-    "ToeL3": [
-     20,
-     0,
-     0
-    ],
-    "Neck1": [
-     8,
-     0,
-     0
-    ],
-    "Neck2": [
-     6,
-     0,
-     0
-    ],
-    "Neck3": [
-     6,
-     0,
-     0
-    ],
-    "Head": [
-     10,
-     0,
-     0
+     -10.43,
+     0.0,
+     0.0
     ],
     "Tail1": [
-     10,
-     -6,
-     0
+     -0.21,
+     -10.43,
+     -7.83
     ],
     "Tail2": [
-     12,
-     -10,
-     0
+     5.22,
+     -15.65,
+     -2.61
     ],
     "Tail3": [
-     12,
-     -12,
-     0
+     0.0,
+     -20.87,
+     -2.61
     ],
     "Tail4": [
-     10,
-     -12,
-     0
+     0.0,
+     -23.48,
+     0.0
     ],
     "Tail5": [
-     8,
-     -10,
-     0
+     0.0,
+     -31.3,
+     0.0
+    ],
+    "Club": [
+     0.0,
+     -28.7,
+     -5.22
+    ],
+    "ThighR": [
+     -43.78,
+     7.83,
+     0.0
+    ],
+    "LegR": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "ToeR1": [
+     58.48,
+     0.0,
+     0.0
+    ],
+    "ToeR2": [
+     58.7,
+     0.0,
+     0.0
+    ],
+    "ToeR3": [
+     58.48,
+     0.0,
+     0.0
+    ],
+    "ThighL": [
+     -43.0,
+     -10.43,
+     0.0
+    ],
+    "LegL": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "ToeL3": [
+     58.48,
+     0.0,
+     0.0
+    ],
+    "ToeL2": [
+     58.7,
+     0.0,
+     0.0
+    ],
+    "ToeL1": [
+     58.48,
+     0.0,
+     0.0
+    ],
+    "Neck1": [
+     13.93,
+     0.0,
+     0.0
+    ],
+    "Neck2": [
+     9.61,
+     0.0,
+     0.0
+    ],
+    "Neck3": [
+     0.0,
+     6.09,
+     0.0
+    ],
+    "Head": [
+     -39.25,
+     3.87,
+     -3.84
+    ],
+    "armL1": [
+     -21.0,
+     -35.3,
+     -10.3
+    ],
+    "armL2": [
+     0.0,
+     0.0,
+     -32.0
+    ],
+    "ClawL": [
+     5.0,
+     18.0,
+     25.65
+    ],
+    "membraneL6": [
+     0.0,
+     0.0,
+     -2.0
+    ],
+    "armR1": [
+     0.0,
+     42.2,
+     4.0
+    ],
+    "armR2": [
+     0.0,
+     0.0,
+     32.0
+    ],
+    "ClawR": [
+     0.0,
+     0.0,
+     -24.35
+    ],
+    "membraneR6": [
+     0.0,
+     0.0,
+     2.0
     ]
    },
-   "lift": -3.0
+   "lift": -6.0
   },
   {
-   "time": 1.6,
+   "time": 2.0,
    "bones": {
     "BodyUpper": [
-     0.5,
-     0,
-     0
+     6.82,
+     0.0,
+     0.0
     ],
     "BodyLower": [
-     -2,
-     0,
-     0
-    ],
-    "ThighR": [
-     20,
-     10,
-     -38
-    ],
-    "LegR": [
-     25,
-     0,
-     -10
-    ],
-    "ThighL": [
-     20,
-     -10,
-     38
-    ],
-    "LegL": [
-     25,
-     0,
-     10
-    ],
-    "armR1": [
-     -15,
-     10,
-     -40
-    ],
-    "armR2": [
-     30,
-     0,
-     -10
-    ],
-    "armL1": [
-     -15,
-     -10,
-     40
-    ],
-    "armL2": [
-     30,
-     0,
-     10
-    ],
-    "fingerR1.1": [
-     -25,
-     0,
-     0
-    ],
-    "fingerR2.1": [
-     -25,
-     0,
-     0
-    ],
-    "fingerR3.1": [
-     -25,
-     0,
-     0
-    ],
-    "fingerR4.1": [
-     -25,
-     0,
-     0
-    ],
-    "fingerL1.1": [
-     -25,
-     0,
-     0
-    ],
-    "fingerL2.1": [
-     -25,
-     0,
-     0
-    ],
-    "fingerL3.1": [
-     -25,
-     0,
-     0
-    ],
-    "fingerL4.1": [
-     -25,
-     0,
-     0
-    ],
-    "ToeR1": [
-     20,
-     0,
-     0
-    ],
-    "ToeR2": [
-     20,
-     0,
-     0
-    ],
-    "ToeR3": [
-     20,
-     0,
-     0
-    ],
-    "ToeL1": [
-     20,
-     0,
-     0
-    ],
-    "ToeL2": [
-     20,
-     0,
-     0
-    ],
-    "ToeL3": [
-     20,
-     0,
-     0
-    ],
-    "Neck1": [
-     9,
-     0,
-     0
-    ],
-    "Neck2": [
-     6,
-     0,
-     0
-    ],
-    "Neck3": [
-     6,
-     0,
-     0
-    ],
-    "Head": [
-     9,
-     0,
-     0
+     -10.43,
+     0.0,
+     0.0
     ],
     "Tail1": [
-     10,
-     -6,
-     0
+     -0.21,
+     -10.43,
+     -7.83
     ],
     "Tail2": [
-     12,
-     -10,
-     0
+     5.22,
+     -15.65,
+     -2.61
     ],
     "Tail3": [
-     12,
-     -12,
-     0
+     0.0,
+     -20.87,
+     -2.61
     ],
     "Tail4": [
-     10,
-     -12,
-     0
+     0.0,
+     -23.48,
+     0.0
     ],
     "Tail5": [
-     8,
-     -10,
-     0
+     0.0,
+     -31.3,
+     0.0
+    ],
+    "Club": [
+     0.0,
+     -28.7,
+     -5.22
+    ],
+    "ThighR": [
+     -43.78,
+     7.83,
+     0.0
+    ],
+    "LegR": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "ToeR1": [
+     58.48,
+     0.0,
+     0.0
+    ],
+    "ToeR2": [
+     58.7,
+     0.0,
+     0.0
+    ],
+    "ToeR3": [
+     58.48,
+     0.0,
+     0.0
+    ],
+    "ThighL": [
+     -43.0,
+     -10.43,
+     0.0
+    ],
+    "LegL": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "ToeL3": [
+     58.48,
+     0.0,
+     0.0
+    ],
+    "ToeL2": [
+     58.7,
+     0.0,
+     0.0
+    ],
+    "ToeL1": [
+     58.48,
+     0.0,
+     0.0
+    ],
+    "Neck1": [
+     14.53,
+     0.0,
+     0.0
+    ],
+    "Neck2": [
+     9.61,
+     0.0,
+     0.0
+    ],
+    "Neck3": [
+     0.0,
+     6.09,
+     0.0
+    ],
+    "Head": [
+     -39.25,
+     3.87,
+     -3.84
+    ],
+    "armL1": [
+     -21.0,
+     -35.3,
+     -10.3
+    ],
+    "armL2": [
+     0.0,
+     0.0,
+     -32.0
+    ],
+    "ClawL": [
+     5.0,
+     18.0,
+     25.65
+    ],
+    "membraneL6": [
+     0.0,
+     0.0,
+     -2.0
+    ],
+    "armR1": [
+     0.0,
+     42.2,
+     4.0
+    ],
+    "armR2": [
+     0.0,
+     0.0,
+     32.0
+    ],
+    "ClawR": [
+     0.0,
+     0.0,
+     -24.35
+    ],
+    "membraneR6": [
+     0.0,
+     0.0,
+     2.0
     ]
    },
-   "lift": -2.85
+   "lift": -5.88
   }
  ]
 }
