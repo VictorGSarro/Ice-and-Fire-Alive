@@ -11,14 +11,16 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 
 | Pasta | O que é |
 |---|---|
-| `releases/` | O jar pronto para jogar. `iafvivo-0.60.14.jar` é a versão mais nova e a que vale. |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.60.14** (falta só a `MembraneLayer`, ver abaixo). |
+| `releases/` | O jar 0.60.14 antigo, feito à mão. As versões novas saem na página **Releases** do GitHub (ver abaixo). |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.61.0**. |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
 | `mod/src/main/resources/assets/iafvivo/anims/` | Animações em JSON (nomes em português: `pousar`, `rugido`, `planar`...). |
 | `mod/src/main/resources/assets/iafvivo/sounds/` | Sons de rugido por idade (`_child`, `_teen`, adulto). |
 | `jar-changes-0.60.5-0.60.14/` | As classes do jar 0.60.14 que as versões 0.60.5 a 0.60.14 criaram ou mudaram, guardadas à parte (ver o LEIA-ME de lá). |
+| `mod/prebuilt/` | A `MembraneLayer` compilada, tirada do jar 0.60.14 (o código dela se perdeu); entra no jar como está. |
+| `tools/numeros/` | Script que passa números fixos do código para o arquivo de números (`apply.py`) e uma lista por sistema. |
 | `mod/libs/` | Jars do Ice and Fire e Rampart para compilar (não vão para o Git, ver `mod/libs/LEIA-ME.md`). |
 | `ice-and-fire-fix/` | Código que vai **dentro do jar principal do Ice and Fire** na versão "GoT" (ex.: `GotArmorSkin`, armadura pintada na pele do dragão). Não faz parte do IaF Vivo. |
 | `tools/` | Scripts Python que geram o jar principal "GoT" do Ice and Fire: modelo, pele, asas, espinhos, armaduras e prévias em imagem. |
@@ -26,33 +28,40 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | `anim/` | Scripts Python que geram animações (ex.: `hop180.py`, giro de 180 graus com pulo). |
 | `editor/` | Animador de Dragão: editor de animações em HTML. Abra `Animador de Dragao.html` no navegador. |
 
+## Onde baixar o mod
+
+Cada push na `main` compila o mod no GitHub e publica o jar em **Releases** (lado direito da página do repositório,
+ou `/releases/latest`). Vai na pasta `mods` junto com o Ice and Fire e o Rampart.
+
 ## Como compilar o mod
 
+O GitHub compila sozinho (`.github/workflows/build.yml`): pega `iceandfire.jar` e `rampart.jar` do pacote enviado
+no commit `0b8687e`, roda `gradle build` e compara o jar com o de `releases/`.
+
+Para compilar no seu computador:
 1. Coloque `iceandfire.jar` e `rampart.jar` em `mod/libs/` (ver `mod/libs/LEIA-ME.md`).
 2. Na pasta `mod/`, rode `gradle build` (Gradle 8.x e Java 21). Precisa de internet para baixar o NeoForge.
 3. O jar sai em `mod/build/libs/iafvivo-<versão>.jar`.
 
 A versão fica em dois lugares: `mod/build.gradle` (`version = ...`) e `mod/src/main/resources/META-INF/neoforge.mods.toml`.
 
+## Arquivo de números
+
+`config/iafvivo-numeros.toml` aparece na primeira vez que o jogo abre. Tem os números de jogo por sistema
+(combate montado, agarrão no ar, par, voo montado, vínculo, território e comida), cada um com explicação e limites.
+Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.java`.
+
 ## Situação das versões (10/dez/2026)
 
-O código em `mod/` está na **0.60.14**, a mesma versão do jar em `releases/`. As mudanças de 0.60.5 a 0.60.14
-foram feitas direto no jar compilado e depois trazidas para o código, com as mesmas edições que a conversa
-"Mod de dragões: comportamento e config" aplicou e compilou com Gradle:
+- 0.60.5 a 0.60.14: feitas direto no jar e depois trazidas para o código (asas abertas de propósito, pouso
+  montado, flauta no ar). A `MembraneLayer` entra compilada, de `mod/prebuilt/`.
+- 0.61.0: par de dragões. Um par só cruza entre si (mesmo com flores); separados, de tempos em tempos um chama com o
+  rugido 2 e o outro responde de onde estiver; quando um pede carinho ao dono, o outro pede ao seu; os dois soltos,
+  o mais novo segue o mais velho, no chão e no ar; se um briga com outro dragão, o par vem ajudar, voando se
+  precisar (desde que esteja carregado, sem montador e não mandado sentar). Arquivo de números (acima).
 
-- 0.60.5 a 0.60.12: `Alive.wingsOut` (asas abertas de propósito: voando, decolando, pousando, rugido no ar) e
-  ajustes em `Folded` (só dobra com as asas recolhidas, limites 75/68, avisos no log sobre a textura de asa dobrada).
-- 0.60.13: pouso montado. Classes novas `Landed` e `client/LandFix`; `Flight.travel` passa por `Landed`
-  antes e depois, `Flight.settling` usa `Landed.settling`; `Moves` passa a pose de pouso por `LandFix`;
-  `Ride` ganhou `K_LANDED = 2` e trata essa tecla no servidor.
-- 0.60.14: flauta no ar. Classe nova `FluteDown` e o gancho `iafvivo$fluteDown` em `DragonFlightMixin`.
-
-**Falta:** `client/MembraneLayer` (camada que desenha as membranas das asas, 0.60.5 a 0.60.12). O código dela não
-foi encontrado em nenhuma conversa; só existe compilada no jar e em `jar-changes-0.60.5-0.60.14/`. Ela se
-registra sozinha, então o resto compila sem ela, mas um jar feito a partir de `mod/` sai sem essa camada.
-
-Não compilado aqui: o ambiente não baixa o NeoForge/Minecraft. A sintaxe foi conferida com `javac` e as
-assinaturas das classes novas batem com as do jar.
+O build do GitHub confere o jar compilado contra o 0.60.14 de `releases/`: mesmas classes e mesmas assinaturas,
+fora `Ride.K_LANDED` e `Flight.travel0`, que só mudam a forma do código.
 
 ## Observações para quem for mexer
 
