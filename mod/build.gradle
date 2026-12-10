@@ -11,3 +11,6 @@ dependencies {
     compileOnly files('libs/iceandfire.jar', 'libs/rampart.jar')
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// MembraneLayer (membranas das asas, 0.60.5-0.60.12) só existe compilada: entra no jar como está (ver prebuilt/LEIA-ME.md)
+tasks.named('jar') { from('prebuilt') }

@@ -1,0 +1,32 @@
+name: Compilar o IaF Vivo
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Pegar iceandfire.jar e rampart.jar do pacote enviado (commit 0b8687e)
+        run: |
+          git show '0b8687e:Pacote_Proximo_Chat 1.zip' > /tmp/pacote.zip
+          unzip -j -o /tmp/pacote.zip 'iafvivo/libs/iceandfire.jar' 'iafvivo/libs/rampart.jar' -d mod/libs
+          ls -la mod/libs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: gradle build
+        working-directory: mod
+        run: gradle build --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iafvivo-jar
+          path: mod/build/libs/*.jar
