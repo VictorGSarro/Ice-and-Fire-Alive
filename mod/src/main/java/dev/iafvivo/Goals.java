@@ -167,14 +167,20 @@ final class Goals {
         long next, until, nextCall; int phase, repath;
         Ask(EntityDragonBase d) { this.d = d; setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); next = d.level().getGameTime() + 1200 + d.getRandom().nextInt(3600); }
 
+        /** its partner just asked its owner: it asks too, if it can (until the given tick) */
+        private static final Map<EntityDragonBase, Long> NUDGE = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+        static void nudge(EntityDragonBase d) { NUDGE.put(d, d.level().getGameTime() + 200); }
+        boolean nudged(long now) { Long n = NUDGE.get(d); return n != null && n > now; }
+
         net.minecraft.world.entity.player.Player owner() {
             return d.getOwner() instanceof net.minecraft.world.entity.player.Player p && p.isAlive() && !p.isSpectator() && p.level() == d.level()
                     && p.getVehicle() == null && p.distanceToSqr(d) < 24 * 24 ? p : null;
         }
         @Override public boolean canUse() {
             long now = d.level().getGameTime();
-            if (now < next || !free(d) || air(d) || !d.onGround() || d.getCommand() == 1 || d.getTarget() != null || Orders.toNest(d)
-                    || Flee.fleeing(d) || d.getHunger() < 20 || Bond.tier(d) < Bond.AFFECTION) return false;
+            boolean nudged = nudged(now);
+            if (now < next && !nudged || !free(d) || air(d) || !d.onGround() || d.getCommand() == 1 || d.getTarget() != null || Orders.toNest(d)
+                    || Flee.fleeing(d) || d.getHunger() < 20 || Bond.tier(d) < (nudged ? Bond.NEUTRAL : Bond.AFFECTION)) return false;
             if (owner() == null) { next = now + 200; return false; }
             return true;
         }
@@ -184,7 +190,7 @@ final class Goals {
                     && d.getCommand() != 1 && !d.isOrderedToSit() && d.getTarget() == null && !air(d) && !Flee.fleeing(d);
         }
         @Override public boolean requiresUpdateEveryTick() { return true; }
-        @Override public void start() { phase = 0; repath = 0; until = d.level().getGameTime() + 400; }
+        @Override public void start() { phase = 0; repath = 0; until = d.level().getGameTime() + 400; NUDGE.remove(d); }
         @Override public void stop() {
             // asked (stroked or not): a good while before the next time; never got there: it tries again soon
             next = d.level().getGameTime() + (phase == 1 ? 4800 + d.getRandom().nextInt(4800) : 600 + d.getRandom().nextInt(600));
@@ -210,6 +216,7 @@ final class Goals {
                     until = d.level().getGameTime() + 320;
                     nextCall = d.level().getGameTime();
                     Acts.play(d, Acts.ASK, 15f, 0);
+                    Pair.asked(d);                       // its partner asks its own owner too
                 } else if (--repath <= 0) {
                     // to where its head would be just in front of them
                     Vec3 back = d.position().subtract(o.position()).multiply(1, 0, 1).normalize();

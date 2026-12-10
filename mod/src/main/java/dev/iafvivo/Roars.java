@@ -151,12 +151,13 @@ public final class Roars {
     // ---------------------------------------------------------------- 2: a pair
     static void gentle(EntityDragonBase d, ServerPlayer rider) {
         EntityDragonBase mate = mate(d);
-        if (mate == null || mate.distanceToSqr(d) > 48 * 48) {
-            mate = null; double best = Double.MAX_VALUE;
+        if (mate == null && Pair.mateId(d) != null) { say(rider, "iafvivo.roar.no_mate"); return; }   // its partner is out of reach: no new one
+        if (mate == null) {                     // its partner answers wherever it is (if loaded); no partner: one close by
+            double best = Double.MAX_VALUE;
             for (EntityDragonBase o : d.level().getEntitiesOfClass(EntityDragonBase.class, d.getBoundingBox().inflate(32))) {
                 if (o == d || !o.isAlive() || o.isMale() == d.isMale() || o.isBaby() || o.isModelDead()) continue;
                 if (o.isTame() && !rider.getUUID().equals(o.getOwnerUUID())) continue;     // someone else's: not yours to pair
-                if (mate(o) != null && mate(o) != d) continue;
+                if (Pair.mateId(o) != null && !Pair.mateId(o).equals(d.getUUID())) continue;   // already someone's
                 double dd = o.distanceToSqr(d);
                 if (dd < best) { best = dd; mate = o; }
             }

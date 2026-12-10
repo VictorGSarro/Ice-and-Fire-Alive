@@ -29,7 +29,8 @@
     "SaddleOrdinalMixin",
     "DragonSlotsMixin",
     "DragonAgingMixin",
-    "DragonGrowInvoker"
+    "DragonGrowInvoker",
+    "DragonMateMixin"
   ],
   "client": [
     "DragonAnimatorMixin",

@@ -173,6 +173,7 @@ public final class Orders {
                 d.goalSelector.addGoal(0, Safe.wrap(new Goals.Ask(d)));       // asking to be stroked interrupts following
                 d.goalSelector.addGoal(0, Safe.wrap(new Goals.Sniff(d)));
                 d.goalSelector.addGoal(1, Safe.wrap(new Goals.Follow(d)));
+                d.goalSelector.addGoal(2, Safe.wrap(new Pair.FollowMate(d)));   // both wandering: the younger keeps with the older
             }
         }
 
