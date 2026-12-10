@@ -1,0 +1,63 @@
+package dev.iafvivo.client;
+
+import dev.iafvivo.Acts;
+import net.minecraft.client.Minecraft;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** acts the server plays (Acts.Play): started on the dragon's next drawn frame */
+public final class ActClient {
+    private ActClient() {}
+
+    static final Map<Integer, Acts.Play> PENDING = new ConcurrentHashMap<>();
+
+    public static void play(Acts.Play p) {
+        PENDING.put(p.dragon(), p);
+        var lvl = Minecraft.getInstance().level;
+        var e = lvl != null ? lvl.getEntity(p.dragon()) : null;
+        if (e != null && Acts.locks(p.act())) Acts.lock(e, Acts.length(p.act(), p.hold()));   // the rider's side keeps still too
+        if (e != null && p.act() == Acts.ASK) Acts.ask(e, p.hold());
+        if (e != null && p.act() == Acts.SNIFF) Acts.sniff(e, p.hold());
+        if (e != null && p.act() == Acts.STROKE) Acts.ask(e, 0);
+    }
+
+    /** standing on level ground (room to open the wings without the body bending over the terrain) */
+    static boolean level(com.github.alexthe666.iceandfire.entity.EntityDragonBase d) {
+        var lvl = d.level();
+        double r = Math.max(1.0, d.getBbWidth() * 0.6);
+        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+        for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) {
+            int h = lvl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    net.minecraft.util.Mth.floor(d.getX() + i * r), net.minecraft.util.Mth.floor(d.getZ() + k * r));
+            lo = Math.min(lo, h); hi = Math.max(hi, h);
+        }
+        return hi - lo <= 1;
+    }
+
+    /** start what was sent for this dragon */
+    static void take(com.github.alexthe666.iceandfire.entity.EntityDragonBase d, Moves.St m) {
+        Acts.Play p = PENDING.remove(d.getId());
+        if (p == null) return;
+        m.target = p.target();
+        switch (p.act()) {
+            case Acts.EAT -> Moves.start(m, new Clip[]{Clip.EAT}, null, 0.2f, 0);
+            case Acts.STROKE -> Moves.start(m, new Clip[]{Clip.STROKE, Clip.HAPPY}, null, 0.25f, 0);
+            case Acts.REFUSE -> Moves.start(m, new Clip[]{Clip.REFUSE}, null, 0.15f, 0);
+            case Acts.FALL -> Moves.start(m, new Clip[]{Clip.IMPACT, Clip.DOWN, Clip.GET_UP}, new float[]{1.3f, p.hold(), 0f}, 0.06f, 2);
+            case Acts.ASK, Acts.SNIFF -> {}
+            case Acts.ROAR_FAR -> Moves.start(m, new Clip[]{Clip.ROAR_FAR}, null, 0.2f,
+                    d.isFlying() || d.isHovering() ? 5 : level(d) ? 3 : 4);   // flying: the jaws only; on the ground head up, wings only on level ground
+            case Acts.ROAR_GENTLE -> Moves.start(m, new Clip[]{Clip.ROAR_GENTLE}, null, 0.2f, 0);
+            case Acts.ROAR_CHALLENGE -> Moves.start(m, new Clip[]{Clip.ROAR_CHALLENGE}, null, 0.15f, 0);
+            case Acts.ROAR_FEAR -> Moves.start(m, new Clip[]{Clip.ROAR_FEAR}, null, 0.2f, 0);
+            case Acts.BITE -> Moves.start(m, new Clip[]{Clip.BITE}, null, 0.1f, 0);
+            case Acts.SHAKE -> Moves.start(m, new Clip[]{Clip.SHAKE_PREY}, null, 0.1f, 0);
+            case Acts.TAIL -> Moves.start(m, new Clip[]{Clip.TAIL_WHIP}, null, 0.1f, 0);
+            case Acts.WINGS -> Moves.start(m, new Clip[]{Clip.WING_BUFFET}, null, 0.1f, 0);
+            case Acts.CLAWS -> Moves.start(m, new Clip[]{Clip.AIR_CLAWS}, null, 0.1f, 2);
+            case Acts.BITE_AIR -> Moves.start(m, new Clip[]{Clip.BITE}, new float[]{1.0f}, 0.08f, 1);
+            default -> Moves.start(m, new Clip[]{Clip.ROAR}, null, 0.2f, 0);
+        }
+    }
+}

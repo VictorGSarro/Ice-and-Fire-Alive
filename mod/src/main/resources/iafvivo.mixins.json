@@ -1,0 +1,43 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.iafvivo.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "DragonBlinkMixin",
+    "DragonStrideMixin",
+    "DragonAimMixin",
+    "DragonRideAimMixin",
+    "DragonChargeMixin",
+    "DragonFlightMixin",
+    "FlameMixin",
+    "DragonMouthMixin",
+    "LivingSoundAccess",
+    "RiderStayMixin",
+    "DragonInteractMixin",
+    "DragonFlightGateMixin",
+    "FluteMixin",
+    "DragonPartsAccess",
+    "PartScaleInvoker",
+    "PartPlaceMixin",
+    "PathDropMixin",
+    "DragonPassMixin",
+    "DragonGrappleMixin",
+    "DragonWakeMixin",
+    "LightningWakeMixin",
+    "GroundSteerMixin",
+    "SaddleOrdinalMixin",
+    "DragonSlotsMixin",
+    "DragonAgingMixin",
+    "DragonGrowInvoker"
+  ],
+  "client": [
+    "DragonAnimatorMixin",
+    "FlameParticleMixin",
+    "OutlineMixin",
+    "RagdollBreakMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

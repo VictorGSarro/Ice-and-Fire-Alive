@@ -1,0 +1,287 @@
+{
+ "roar_far": {
+  "subtitle": "subtitles.iafvivo.roar_far",
+  "sounds": [
+   {
+    "name": "iafvivo:roar_far",
+    "attenuation_distance": 256
+   },
+   {
+    "name": "iafvivo:roar_far_b",
+    "attenuation_distance": 256,
+    "weight": 1
+   }
+  ]
+ },
+ "roar_gentle": {
+  "subtitle": "subtitles.iafvivo.roar_gentle",
+  "sounds": [
+   {
+    "name": "iafvivo:roar_gentle",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "roar_gentle_answer": {
+  "subtitle": "subtitles.iafvivo.roar_gentle",
+  "sounds": [
+   {
+    "name": "iafvivo:roar_gentle_answer",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "roar_challenge": {
+  "subtitle": "subtitles.iafvivo.roar_challenge",
+  "sounds": [
+   {
+    "name": "iafvivo:roar_challenge",
+    "attenuation_distance": 128,
+    "weight": 2
+   },
+   {
+    "name": "iafvivo:roar_challenge_b",
+    "attenuation_distance": 128
+   }
+  ]
+ },
+ "roar_challenge_answer": {
+  "subtitle": "subtitles.iafvivo.roar_challenge",
+  "sounds": [
+   {
+    "name": "iafvivo:roar_challenge_answer",
+    "attenuation_distance": 128,
+    "weight": 2
+   },
+   {
+    "name": "iafvivo:roar_challenge_answer_b",
+    "attenuation_distance": 128
+   }
+  ]
+ },
+ "roar_fear": {
+  "subtitle": "subtitles.iafvivo.roar_fear",
+  "sounds": [
+   {
+    "name": "iafvivo:roar_fear",
+    "attenuation_distance": 64,
+    "weight": 2
+   },
+   {
+    "name": "iafvivo:roar_fear_b",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "growl_warn": {
+  "subtitle": "subtitles.iafvivo.growl_warn",
+  "sounds": [
+   {
+    "name": "iafvivo:growl_warn",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "fire_burst": {
+  "subtitle": "subtitles.iafvivo.fire_burst",
+  "sounds": [
+   {
+    "name": "iafvivo:fire_burst",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "roar_far_teen": {
+  "subtitle": "subtitles.iafvivo.roar_far",
+  "sounds": [
+   {
+    "name": "iafvivo:roar_far_teen",
+    "attenuation_distance": 192
+   },
+   {
+    "name": "iafvivo:roar_far_b_teen",
+    "attenuation_distance": 192,
+    "weight": 1
+   }
+  ]
+ },
+ "roar_far_child": {
+  "subtitle": "subtitles.iafvivo.roar_far",
+  "sounds": [
+   {
+    "name": "iafvivo:roar_far_child",
+    "attenuation_distance": 128
+   },
+   {
+    "name": "iafvivo:roar_far_b_child",
+    "attenuation_distance": 128,
+    "weight": 1
+   }
+  ]
+ },
+ "roar_gentle_teen": {
+  "subtitle": "subtitles.iafvivo.roar_gentle",
+  "sounds": [
+   {
+    "name": "iafvivo:roar_gentle_teen",
+    "attenuation_distance": 36
+   }
+  ]
+ },
+ "roar_gentle_child": {
+  "subtitle": "subtitles.iafvivo.roar_gentle",
+  "sounds": [
+   {
+    "name": "iafvivo:roar_gentle_child",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "roar_gentle_answer_teen": {
+  "subtitle": "subtitles.iafvivo.roar_gentle",
+  "sounds": [
+   {
+    "name": "iafvivo:roar_gentle_answer_teen",
+    "attenuation_distance": 36
+   }
+  ]
+ },
+ "roar_gentle_answer_child": {
+  "subtitle": "subtitles.iafvivo.roar_gentle",
+  "sounds": [
+   {
+    "name": "iafvivo:roar_gentle_answer_child",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "roar_challenge_teen": {
+  "subtitle": "subtitles.iafvivo.roar_challenge",
+  "sounds": [
+   {
+    "name": "iafvivo:roar_challenge_teen",
+    "attenuation_distance": 96,
+    "weight": 2
+   },
+   {
+    "name": "iafvivo:roar_challenge_b_teen",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "roar_challenge_child": {
+  "subtitle": "subtitles.iafvivo.roar_challenge",
+  "sounds": [
+   {
+    "name": "iafvivo:roar_challenge_child",
+    "attenuation_distance": 64,
+    "weight": 2
+   },
+   {
+    "name": "iafvivo:roar_challenge_b_child",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "roar_challenge_answer_teen": {
+  "subtitle": "subtitles.iafvivo.roar_challenge",
+  "sounds": [
+   {
+    "name": "iafvivo:roar_challenge_answer_teen",
+    "attenuation_distance": 96,
+    "weight": 2
+   },
+   {
+    "name": "iafvivo:roar_challenge_answer_b_teen",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "roar_challenge_answer_child": {
+  "subtitle": "subtitles.iafvivo.roar_challenge",
+  "sounds": [
+   {
+    "name": "iafvivo:roar_challenge_answer_child",
+    "attenuation_distance": 64,
+    "weight": 2
+   },
+   {
+    "name": "iafvivo:roar_challenge_answer_b_child",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "roar_fear_teen": {
+  "subtitle": "subtitles.iafvivo.roar_fear",
+  "sounds": [
+   {
+    "name": "iafvivo:roar_fear_teen",
+    "attenuation_distance": 48,
+    "weight": 2
+   },
+   {
+    "name": "iafvivo:roar_fear_b_teen",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "roar_fear_child": {
+  "subtitle": "subtitles.iafvivo.roar_fear",
+  "sounds": [
+   {
+    "name": "iafvivo:roar_fear_child",
+    "attenuation_distance": 32,
+    "weight": 2
+   },
+   {
+    "name": "iafvivo:roar_fear_b_child",
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "growl_warn_teen": {
+  "subtitle": "subtitles.iafvivo.growl_warn",
+  "sounds": [
+   {
+    "name": "iafvivo:growl_warn_teen",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "growl_warn_child": {
+  "subtitle": "subtitles.iafvivo.growl_warn",
+  "sounds": [
+   {
+    "name": "iafvivo:growl_warn_child",
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "ask": {
+  "subtitle": "subtitles.iafvivo.ask",
+  "sounds": [
+   {
+    "name": "iafvivo:ask",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "ask_teen": {
+  "subtitle": "subtitles.iafvivo.ask",
+  "sounds": [
+   {
+    "name": "iafvivo:ask_teen",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "ask_child": {
+  "subtitle": "subtitles.iafvivo.ask",
+  "sounds": [
+   {
+    "name": "iafvivo:ask_child",
+    "attenuation_distance": 24
+   }
+  ]
+ }
+}

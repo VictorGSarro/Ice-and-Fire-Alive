@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+[[mods]]
+modId="iafvivo"
+version="0.60.4"
+displayName="IaF Vivo"
+description="Camadas de animacao procedural para os dragoes do Ice and Fire"
+[[dependencies.iafvivo]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[mixins]]
+config="iafvivo.mixins.json"
+
+[[dependencies.iafvivo]]
+modId="iceandfire"
+type="required"
+versionRange="[2.1,)"
+ordering="AFTER"
+side="BOTH"

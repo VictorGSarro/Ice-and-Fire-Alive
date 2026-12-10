@@ -1,0 +1,24 @@
+# saídas do Gradle
+mod/build/
+mod/run/
+mod/runs/
+.gradle/
+**/.gradle/
+
+# jars de dependência (baixar à parte, ver mod/libs/LEIA-ME.md)
+mod/libs/*.jar
+
+# Python
+__pycache__/
+*.pyc
+
+# saídas dos scripts de tools/ e anim/
+out/
+*.tmp
+
+# IDE / sistema
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

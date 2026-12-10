@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [{"item": "minecraft:rotten_flesh"}, {"tag": "c:foods/raw_fish"}, {"tag": "c:foods/raw_fish"}, {"tag": "c:foods/raw_fish"}],
+  "result": {"id": "iceandfire:dragon_meal", "count": 1}
+}

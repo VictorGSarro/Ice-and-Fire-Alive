@@ -1,0 +1,13 @@
+plugins { id 'java-library'; id 'net.neoforged.moddev' version '2.0.149' }
+version = '0.60.4'; group = 'dev.iafvivo'
+base { archivesName = 'iafvivo' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge {
+    version = '21.1.268'
+    mods { iafvivo { sourceSet(sourceSets.main) } }
+}
+repositories { mavenCentral() }
+dependencies {
+    compileOnly files('libs/iceandfire.jar', 'libs/rampart.jar')
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
