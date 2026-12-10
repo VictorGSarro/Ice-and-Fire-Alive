@@ -26,6 +26,21 @@ jobs:
       - name: gradle build
         working-directory: mod
         run: gradle build --no-daemon
+      - name: Comparar com o jar de releases (lista de arquivos e assinaturas das classes)
+        run: |
+          set +e
+          NEW=$(ls mod/build/libs/iafvivo-*.jar | grep -v sources | head -1)
+          OLD=$(ls releases/iafvivo-*.jar | sort -V | tail -1)
+          mkdir -p /tmp/n /tmp/o && unzip -qo "$NEW" -d /tmp/n && unzip -qo "$OLD" -d /tmp/o
+          echo "::notice::novo=$NEW antigo=$OLD"
+          diff <(cd /tmp/o && find . -type f | sort) <(cd /tmp/n && find . -type f | sort) | grep '^[<>]' | while read l; do echo "::notice::arquivo $l"; done
+          for f in $(cd /tmp/o && find . -type f ! -name '*.class' ! -name MANIFEST.MF); do [ -f /tmp/n/$f ] && ! cmp -s /tmp/o/$f /tmp/n/$f && echo "::notice::conteudo difere $f"; done
+          for f in $(cd /tmp/o && find dev -name '*.class'); do
+            [ -f /tmp/n/$f ] || continue
+            a=$(javap -p -cp /tmp/o "${f%.class}" 2>/dev/null | sort); b=$(javap -p -cp /tmp/n "${f%.class}" 2>/dev/null | sort)
+            [ "$a" != "$b" ] && echo "::notice::assinaturas $f: $(diff <(echo "$a") <(echo "$b") | grep '^[<>]' | tr '\n' ' ' | cut -c1-400)"
+          done
+          true
       - uses: actions/upload-artifact@v4
         with:
           name: iafvivo-jar
