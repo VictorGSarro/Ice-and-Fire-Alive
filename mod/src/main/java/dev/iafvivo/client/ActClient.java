@@ -12,7 +12,13 @@ public final class ActClient {
 
     static final Map<Integer, Acts.Play> PENDING = new ConcurrentHashMap<>();
 
+    /** dancing in the air with its partner: {partner id, wings: 0 flap, 1 glide, 2 dive} */
+    static final Map<Integer, int[]> DANCE = new ConcurrentHashMap<>();
+    static int[] dance(net.minecraft.world.entity.Entity d) { return DANCE.get(d.getId()); }
+
     public static void play(Acts.Play p) {
+        if (p.act() == Acts.DANCE) { DANCE.put(p.dragon(), new int[]{p.target(), (int) p.hold()}); return; }
+        if (p.act() == Acts.DANCE_OFF) { DANCE.remove(p.dragon()); return; }
         PENDING.put(p.dragon(), p);
         var lvl = Minecraft.getInstance().level;
         var e = lvl != null ? lvl.getEntity(p.dragon()) : null;
@@ -60,6 +66,8 @@ public final class ActClient {
                 if (Moves.actClip(m) == c) m.segLen[m.segI] = m.segT + p.hold();
                 else Moves.start(m, new Clip[]{c}, new float[]{p.hold()}, 0.8f, 2);
             }
+            case Acts.DANCE_ROLL -> Moves.start(m, new Clip[]{Clip.ROLL_IN, Clip.ROLL_HELD, Clip.ROLL_OUT}, new float[]{0f, p.hold(), 0f}, 0.1f, 6);
+            case Acts.DANCE_CLAWS -> Moves.start(m, new Clip[]{Clip.CLAWS_IN, Clip.CLAWS_HELD, Clip.CLAWS_OUT}, new float[]{0f, p.hold(), 0f}, 0.1f, 6);
             case Acts.SLEEP_END -> {
                 Clip c = Moves.actClip(m);
                 if (c == Clip.SLEEP_TOP || c == Clip.SLEEP_SIDE || c == Clip.SLEEP_SIDE_R) m.segLen[m.segI] = m.segT + 0.35f;

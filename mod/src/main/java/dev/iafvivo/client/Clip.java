@@ -74,6 +74,8 @@ final class Clip {
     static final Clip SLEEP_TOP = load("dormir_em_cima");          // the pair asleep: draped on the other's back
     static final Clip SLEEP_SIDE = load("dormir_ao_lado");          // against the much bigger one (it on the left)
     static final Clip SLEEP_SIDE_R = load("dormir_ao_lado_dir");    // (it on the right)
+    static final Clip ROLL_IN = load("danca_virada_entrar"), ROLL_HELD = load("danca_virada_agarrado"), ROLL_OUT = load("danca_virada_soltar");   // the dance: the lower one, on its back
+    static final Clip CLAWS_IN = load("danca_garras_cima_entrar"), CLAWS_HELD = load("danca_garras_cima_agarrado"), CLAWS_OUT = load("danca_garras_cima_soltar");   // the upper one
 
     /** a sampled pose: per bone its change on the rest pose (rad), and the lift (units) */
     static final class Pose {

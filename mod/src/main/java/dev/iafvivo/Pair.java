@@ -244,7 +244,9 @@ public final class Pair {
             EntityDragonBase m = Roars.mate(d);
             if (m == null) return;
             help(d, m);
+            if (Dance.dancing(d)) return;
             if (d.getTarget() == null && !Territory.busy(d)) call(d, m, d.level().getGameTime());
+            Dance.maybeStart(d, m);
         }
     }
 
@@ -266,7 +268,7 @@ public final class Pair {
 
         @Override public boolean canUse() {
             if (!d.isAlive() || d.isVehicle() || d.isPassenger() || d.isSleeping() || Acts.locked(d) || Grapple.locked(d) || d.getTarget() != null
-                    || Goals.Flee.fleeing(d)) return false;
+                    || Goals.Flee.fleeing(d) || Dance.dancing(d)) return false;
             EntityDragonBase m = leader();
             return m != null && m.distanceTo(d) > keep(m);
         }
@@ -326,7 +328,7 @@ public final class Pair {
             long now = d.level().getGameTime();
             Long next = NEXT_NUZZLE.get(d);
             if (next == null) { NEXT_NUZZLE.put(d, now + Num.cabecada_primeira + d.getRandom().nextInt(Math.max(1, Num.cabecada_intervalo_variacao))); return false; }
-            if (now < next || d.tickCount % 10 != 3) return false;
+            if (now < next || d.tickCount % 10 != 3 || Dance.dancing(d)) return false;
             Long bumped = NUZZLED.get(d);
             if (bumped != null && bumped > now) return false;
             EntityDragonBase o = Roars.mate(d);

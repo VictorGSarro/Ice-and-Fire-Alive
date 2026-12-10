@@ -58,7 +58,7 @@ final class Moves {
      */
     /** how: 0 hybrid (the clip's motion added onto the living pose, the legs left to the feet), 1 neck and tail only, 2 the whole pose */
     static void act(TabulaModel model, St m, int how, float dt) {
-        boolean upper = how != 2;
+        boolean upper = how != 2 && m.mode != 6;       // (relative to its first frame; the dance in the air starts some of its clips rolled over)
         if (m.seq == null) { m.lie = 0f; m.actW = 0f; return; }
         m.segT += dt;
         while (m.segI < m.seq.length && m.segT >= m.segLen[m.segI]) {
@@ -79,7 +79,12 @@ final class Moves {
         }
         m.actW = w;
         // modes: 1 neck, jaw, tail and the chest; 3 neck, jaw, tail and the wings; 4 neck, jaw and tail only
-        if (how == 1 && m.mode == 5) Clip.add(model, out, w, n -> n.equals("Jaw"));
+        if (m.mode == 6) {
+            // in the air, the whole clip: the legs and talons just as it has them, the rest on top of the flight (the wings keep beating)
+            Clip.set(model, out, w, Moves::leg);
+            Clip.add(model, out, w, n -> !leg(n));
+        }
+        else if (how == 1 && m.mode == 5) Clip.add(model, out, w, n -> n.equals("Jaw"));
         else if (how == 1) Clip.add(model, out, w, n -> neck(n) || n.equals("Jaw") || n.startsWith("Tail") || (m.mode == 1 && n.equals("BodyUpper"))
                 || (m.mode == 3 && wing(n)));
         else if (how == 0) {
@@ -93,6 +98,7 @@ final class Moves {
         m.lie = how != 2 ? 0f : lie * w;
     }
 
+    static boolean leg(String n) { return n.startsWith("Thigh") || n.startsWith("Leg") || n.startsWith("Toe") || n.startsWith("Foot"); }
     static boolean wing(String n) { return n.startsWith("arm") || n.startsWith("finger"); }
     static boolean neck(String n) { return n.startsWith("Neck") || n.equals("Head"); }
     static boolean torso(String n) { return n.equals("BodyUpper") || n.equals("BodyLower"); }
@@ -148,7 +154,9 @@ final class Moves {
         Clip.Pose out = m.a;
         if (airNow) {
             boolean ridden = d.getControllingPassenger() instanceof net.minecraft.world.entity.player.Player;
-            Clip want = dev.iafvivo.Grapple.locked(d) ? Clip.FLAP : dev.iafvivo.Flight.diving(d) ? Clip.DIVE : ridden && fl.gliding ? Clip.GLIDE
+            int[] dance = ActClient.dance(d);
+            Clip want = dance != null ? (dance[1] == 2 ? Clip.DIVE : dance[1] == 1 ? Clip.GLIDE : Clip.FLAP)
+                    : dev.iafvivo.Grapple.locked(d) ? Clip.FLAP : dev.iafvivo.Flight.diving(d) ? Clip.DIVE : ridden && fl.gliding ? Clip.GLIDE
                     : d.isHovering() && !d.isFlying() ? Clip.HOVER : Clip.FLAP;
             if (want == null) return;
             if (m.cur == null) { m.cur = want; m.cand = want; m.airMix.clear(); m.airMix.put(want, 1f); }

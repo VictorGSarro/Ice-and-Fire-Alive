@@ -236,6 +236,24 @@ public final class Num {
     @V(value = "Encostado do lado: distância entre os dois, em parte da soma das larguras (menor = mais colados).", min = 0, max = 2) public static double sono_lado_encosto = 0.4;
     @V(value = "Ticks andando até o parceiro antes de desistir e dormir onde está.", min = 20, max = 100000) public static int sono_desistir = 600;
     @V(value = "Ticks de espera depois de desistir ou de acordar até tentar de novo.", min = 0, max = 1000000) public static int sono_espera = 1200;
+    @S(value = "danca_aerea", desc = "A dança aérea do par: espiral subindo, voo espelhado, mergulho juntos, a passagem rente com a virada, garras presas girando devagar, soltam e voam espelhados mais um pouco.")
+    @V(value = "Ticks entre danças: mínimo.", min = 0, max = 10000000) public static int danca_intervalo_min = 6000;
+    @V(value = "Ticks entre danças: variação aleatória a mais.", min = 0, max = 10000000) public static int danca_intervalo_variacao = 12000;
+    @V(value = "Só começa se os dois estiverem a menos disto (e um deles já voando).", min = 0, max = 256) public static double danca_distancia = 48.0;
+    @V(value = "Céu aberto que precisa ter embaixo deles (blocos acima do chão) para começar e para seguir.", min = 0, max = 200) public static int danca_altura_min = 12;
+    @V(value = "Velocidade no caminho da dança (blocos por tick).", min = 0.05, max = 3) public static double danca_velocidade = 0.6;
+    @V(value = "Raio da espiral além do tamanho deles.", min = 0, max = 100) public static double danca_raio = 6.0;
+    @V(value = "Ticks da subida em espiral.", min = 0, max = 10000) public static int danca_espiral = 200;
+    @V(value = "Blocos que sobem na espiral.", min = 0, max = 200) public static double danca_subida = 25.0;
+    @V(value = "Graus que a dupla vira por tick voando junta (faz um círculo largo).", min = 0, max = 10) public static double danca_curva = 1.2;
+    @V(value = "Ticks de voo espelhado depois da espiral.", min = 0, max = 10000) public static int danca_espelho = 120;
+    @V(value = "Ticks do mergulho juntos.", min = 0, max = 10000) public static int danca_mergulho = 60;
+    @V(value = "Ticks com as garras presas.", min = 20, max = 10000) public static int danca_agarrado = 120;
+    @V(value = "Ticks para uma volta inteira girando com as garras presas (maior = mais devagar).", min = 20, max = 10000) public static int danca_giro_volta = 200;
+    @V(value = "Blocos que descem por tick com as garras presas.", min = 0, max = 1) public static double danca_agarrado_queda = 0.05;
+    @V(value = "Ticks de cada vez no revezamento: um bate as asas enquanto o outro plana.", min = 10, max = 1000) public static int danca_bater_planar = 40;
+    @V(value = "Distância entre os dois presos, em parte da soma das alturas (menor = mais colados).", min = 0.2, max = 2) public static double danca_agarrado_folga = 0.9;
+    @V(value = "Ticks de voo espelhado depois de soltar, antes de cada um seguir.", min = 0, max = 10000) public static int danca_espelho_final = 100;
     // NUMBERS-END
 
     // =====================================================================================================

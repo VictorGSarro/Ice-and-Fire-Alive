@@ -12,7 +12,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | Pasta | O que é |
 |---|---|
 | `releases/` | O jar 0.60.14 antigo, feito à mão. As versões novas saem na página **Releases** do GitHub (ver abaixo). |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.63.0**. |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.64.0**. |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
@@ -65,6 +65,11 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
 - 0.63.0: o par dorme junto. Os dois dormindo perto um do outro, o menor levanta, vai até o outro e dorme nas
   costas dele (`dormir_em_cima`) ou, se o outro for muito maior, encostado do lado (`dormir_ao_lado` e
   `dormir_ao_lado_dir`). Quando o de baixo acorda, os dois levantam. Números na seção `par_sono`.
+- 0.64.0: dança aérea do par. De tempos em tempos, os dois em modo vagar e um deles voando: sobem em espiral, voam
+  espelhados, mergulham juntos e fazem a passagem rente como as águias (o de baixo vira de barriga para cima,
+  `danca_virada`; o de cima estica as garras, `danca_garras_cima`). Presos pelas garras giram devagar no ar, um batendo
+  as asas enquanto o outro plana, revezando; depois soltam e voam espelhados mais um pouco. Números na seção
+  `danca_aerea`. As partes `_entrar`, `_agarrado` e `_soltar` são geradas das duas animações aprovadas.
 
 O build do GitHub confere o jar compilado contra o 0.60.14 de `releases/`: mesmas classes e mesmas assinaturas,
 fora `Ride.K_LANDED` e `Flight.travel0`, que só mudam a forma do código.

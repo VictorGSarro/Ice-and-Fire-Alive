@@ -58,6 +58,7 @@ public final class Alive {
         boolean diedFalling;                     // dead: it came down out of the sky (lies as it fell, our pose)
         float askW, askT, freeT, hurtW;          // hurtW: under half its health, worn out (head low, tail dragging)                 // freeT: ticks falling free out of the sky                        // asking to be stroked: the head held out low; how long it has been asking
         float grabW;                             // in a hold in the air
+        float danceW;                            // dancing in the air with its partner
         float sniffW;                            // nose to the ground
         float eatAt;                             // eating after a sniff (age)
         float faceW; Entity faceAt;               // facing what it roars at / sniffs
@@ -145,7 +146,8 @@ public final class Alive {
     static boolean wingsOut(EntityDragonBase d) {
         State s = STATES.get(d);
         if (s == null) return false;
-        boolean flying = s.airS && !dev.iafvivo.Flight.diving(d) && !dev.iafvivo.Perch.perched(d);
+        int[] dance = ActClient.dance(d);
+        boolean flying = s.airS && !dev.iafvivo.Flight.diving(d) && !dev.iafvivo.Perch.perched(d) && !(dance != null && dance[1] == 2);
         Clip act = Moves.acting(s.mv) ? Moves.actClip(s.mv) : null;
         return flying || act == Clip.WING_BUFFET || act == Clip.TAKE_OFF || act == Clip.LAND || act == Clip.IMPACT
             || act == Clip.DOWN || act == Clip.GET_UP || act == Clip.ROAR_FAR && s.mv.mode == 3;
@@ -301,7 +303,7 @@ public final class Alive {
             else if (!fire && (Moves.actClip(s.mv) == Clip.FIRE || Moves.actClip(s.mv) == Clip.FIRE_IN)) Moves.start(s.mv, new Clip[]{Clip.FIRE_OUT}, null, 0.05f, 1);
         }
         int mode = s.mv.mode;
-        boolean actUpper = mode == 1 || mode >= 3 || (mode == 0 && (air || sitting || asleep || d.isInWater() || speed > 0.03));
+        boolean actUpper = mode == 1 || mode >= 3 && mode <= 5 || (mode == 0 && (air || sitting || asleep || d.isInWater() || speed > 0.03));
         // on its feet an act is hybrid: its motion on top of the living pose (steps, the body on the terrain, the tail),
         // the legs fitted to the ground after; only a fall (lying flat) takes the whole body
         int actHow = actUpper || perched ? 1 : mode == 2 ? 2 : 0;
@@ -441,6 +443,17 @@ public final class Alive {
                 // wings flailing: hard, uneven beats
                 add(model, "armR1", 0f, 0f, 0.35f * g * Mth.sin(age * 0.41f)); add(model, "armL1", 0f, 0f, -0.35f * g * Mth.sin(age * 0.47f + 1f));
             }
+        }
+        // ---- the pair's dance in the air: banked round the spiral, nose up climbing and down diving, eyes on the other ----
+        int[] dance = ActClient.dance(d);
+        s.danceW = approach(s.danceW, dance != null && air ? 1f : 0f, 3f, dt);
+        if (s.danceW > 0.01f) {
+            float g = s.danceW;
+            double vy = d.getY() - d.yo, vh = Math.sqrt((d.getX() - d.xo) * (d.getX() - d.xo) + (d.getZ() - d.zo) * (d.getZ() - d.zo));
+            float pitch = (float) -Math.atan2(vy, Math.max(0.2, vh)) * 0.7f;
+            add(model, "BodyUpper", pitch * g, 0f, Mth.clamp(-s.yawVel * 0.35f, -0.6f, 0.6f) * g);
+            Entity o = dance != null ? d.level().getEntity(dance[0]) : null;
+            if (o != null && !Moves.acting(s.mv)) Lie.face(model, toModel(d, o.getEyePosition(partial), bpu, partial), 0.6f * g, 0f);
         }
         // ---- falling out of the sky (knocked out of a hold, dropped, or just falling): spinning, wings flailing,
         // until it catches itself or hits the ground ----
