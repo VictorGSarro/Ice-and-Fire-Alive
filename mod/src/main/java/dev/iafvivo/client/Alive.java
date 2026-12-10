@@ -138,7 +138,17 @@ public final class Alive {
         Mouth.update(model, d, age - (float) Math.floor(age));   // flames leave from the drawn mouth
         seat(model, d, age - (float) Math.floor(age));
         holdBreath(d);
-        Folded.apply(model, d);
+        Folded.apply(model, d, wingsOut(d));
+    }
+
+    /** wings open on purpose: flying (not diving, not perched) or an act that spreads them */
+    static boolean wingsOut(EntityDragonBase d) {
+        State s = STATES.get(d);
+        if (s == null) return false;
+        boolean flying = s.airS && !dev.iafvivo.Flight.diving(d) && !dev.iafvivo.Perch.perched(d);
+        Clip act = Moves.acting(s.mv) ? Moves.actClip(s.mv) : null;
+        return flying || act == Clip.WING_BUFFET || act == Clip.TAKE_OFF || act == Clip.LAND || act == Clip.IMPACT
+            || act == Clip.DOWN || act == Clip.GET_UP || act == Clip.ROAR_FAR && s.mv.mode == 3;
     }
 
     /** locked in a hold: now and then a gout of its breath (fire, frost, sparks) at the other: only to be seen, it hurts nothing */

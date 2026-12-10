@@ -12,7 +12,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | Pasta | O que é |
 |---|---|
 | `releases/` | O jar pronto para jogar. `iafvivo-0.60.14.jar` é a versão mais nova e a que vale. |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle). **Está na 0.60.4**, atrás do jar (ver abaixo). |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.60.14** (falta só a `MembraneLayer`, ver abaixo). |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
@@ -36,25 +36,23 @@ A versão fica em dois lugares: `mod/build.gradle` (`version = ...`) e `mod/src/
 
 ## Situação das versões (10/dez/2026)
 
-O código em `mod/` é a **0.60.4**. O jar em `releases/` é a **0.60.14**. As mudanças de 0.60.5 a 0.60.14
-existem só no jar, porque algumas foram feitas direto no jar compilado. Pendente: trazer para o código.
+O código em `mod/` está na **0.60.14**, a mesma versão do jar em `releases/`. As mudanças de 0.60.5 a 0.60.14
+foram feitas direto no jar compilado e depois trazidas para o código, com as mesmas edições que a conversa
+"Mod de dragões: comportamento e config" aplicou e compilou com Gradle:
 
-O que o jar tem a mais (conferido pela lista de classes e pelo histórico da conversa anterior):
+- 0.60.5 a 0.60.12: `Alive.wingsOut` (asas abertas de propósito: voando, decolando, pousando, rugido no ar) e
+  ajustes em `Folded` (só dobra com as asas recolhidas, limites 75/68, avisos no log sobre a textura de asa dobrada).
+- 0.60.13: pouso montado. Classes novas `Landed` e `client/LandFix`; `Flight.travel` passa por `Landed`
+  antes e depois, `Flight.settling` usa `Landed.settling`; `Moves` passa a pose de pouso por `LandFix`;
+  `Ride` ganhou `K_LANDED = 2` e trata essa tecla no servidor.
+- 0.60.14: flauta no ar. Classe nova `FluteDown` e o gancho `iafvivo$fluteDown` em `DragonFlightMixin`.
 
-- Classes que não existem no código: `dev/iafvivo/FluteDown`, `dev/iafvivo/Landed`,
-  `dev/iafvivo/client/LandFix`, `dev/iafvivo/client/MembraneLayer`.
-- 0.60.5 a 0.60.12: asas dobradas só quando o dragão não está com as asas abertas de propósito
-  (`Alive.wingsOut`, ajustes em `Folded`), camada de membranas (`MembraneLayer`).
-- 0.60.13: pouso montado (o servidor sabe quando o dragão pousou; o jogador mexendo encerra a pose de pouso):
-  `Landed`, `LandFix`, mudanças em `Flight`, `Moves` e `Ride` (tecla `K_LANDED`).
-- 0.60.14: flauta com o dragão a mais de 3 blocos de altura: ele paira e desce suave em vez de cair
-  (`FluteDown` e um gancho em `DragonFlightMixin` no `onHearFlute`).
+**Falta:** `client/MembraneLayer` (camada que desenha as membranas das asas, 0.60.5 a 0.60.12). O código dela não
+foi encontrado em nenhuma conversa; só existe compilada no jar e em `jar-changes-0.60.5-0.60.14/`. Ela se
+registra sozinha, então o resto compila sem ela, mas um jar feito a partir de `mod/` sai sem essa camada.
 
-Recursos (animações, sons, receitas, idiomas) e `iafvivo.mixins.json` são iguais no código e no jar.
-
-Numa conversa anterior essas mudanças foram portadas para o código e um arquivo de números de jogo
-(`Num`, `config/iafvivo-numeros.toml`) foi começado, mas esse código novo **não está neste repositório**.
-Se existir um pacote mais novo que o `Pacote_Proximo_Chat`, ele deve substituir a pasta `mod/`.
+Não compilado aqui: o ambiente não baixa o NeoForge/Minecraft. A sintaxe foi conferida com `javac` e as
+assinaturas das classes novas batem com as do jar.
 
 ## Observações para quem for mexer
 

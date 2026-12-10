@@ -41,6 +41,12 @@ public final class Flight {
      * Right click: the dragon holds its heading and altitude and glides on; only its head follows the crosshair.
      */
     public static void travel(EntityDragonBase d, Player rider) {
+        if (Landed.relaunch(d)) return;            // a stale "back in the air" from the server right after landing
+        travel0(d, rider);
+        Landed.afterTravel(d);                     // tells the server when it has landed
+    }
+
+    private static void travel0(EntityDragonBase d, Player rider) {
         St st = state(d);
         float attr = (float) d.getAttributeValue(Attributes.MOVEMENT_SPEED);
         double vmax = attr * (5.2 + Mth.clampedMap(attr, d.minimumSpeed, d.maximumSpeed, 0.0, 1.5));   // cruise
@@ -185,8 +191,7 @@ public final class Flight {
 
     /** just landed: still finishing the landing on its feet (it doesn't walk off yet) */
     public static boolean settling(EntityDragonBase d) {
-        St st = STATES.get(d);
-        return st != null && d.level().getGameTime() < st.landedUntil;
+        return Landed.settling(d);                 // ends at once when the rider steers
     }
 
     /** client, after Ice and Fire's tick: steer the wing-beat cycle (faster when boosting, held open when gliding) */

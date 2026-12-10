@@ -29,7 +29,7 @@ public final class Folded {
     static final String[] SIDES = {"R", "L"};
 
     /** after the pose is done: decides each wing and hides its membranes while folded */
-    static void apply(TabulaModel m, EntityDragonBase d) {
+    static void apply(TabulaModel m, EntityDragonBase d, boolean wingsOut) {
         boolean[] f = FOLD.computeIfAbsent(d, k -> new boolean[2]);
         ResourceLocation tex = d.isModelDead() ? null : asa(d);
         for (int i = 0; i < 2; i++) {
@@ -39,7 +39,7 @@ public final class Folded {
             else {
                 // the fingers closed together = folded (the elbow says nothing: on the ground the wing-arm is a leg)
                 float fan = angle(axis(f1), axis(f4));
-                f[i] = f[i] ? fan < 62f : fan < 55f;
+                f[i] = !wingsOut && (f[i] ? fan < 75f : fan < 68f);
             }
             for (int k = 1; k <= 6; k++) {
                 AdvancedModelBox b = m.getCube("membrane" + s + k);
@@ -62,14 +62,20 @@ public final class Folded {
     /** the folded-membrane texture of the skin this dragon wears, if the main jar has one */
     static ResourceLocation asa(EntityDragonBase d) {
         ResourceLocation main;
-        try { main = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(d).getTextureLocation(d); }
+        try { main = com.github.alexthe666.iceandfire.enums.EnumDragonTextures.getTextureFromDragon(d); }
         catch (RuntimeException e) { return null; }
         if (main == null) return null;
         return TEX.computeIfAbsent(main, k -> {
             Matcher mt = SKIN.matcher(k.getPath());
-            if (!mt.matches()) return Optional.empty();
+            if (!mt.matches()) {
+                org.slf4j.LoggerFactory.getLogger("iafvivo").warn("[IaF Vivo] skin {} not named like <colour>_<stage>.png: no folded wings for it", k);
+                return Optional.empty();
+            }
             ResourceLocation c = ResourceLocation.fromNamespaceAndPath(k.getNamespace(), (mt.group(1) == null ? "" : mt.group(1)) + mt.group(2) + "_asa.png");
-            return Minecraft.getInstance().getResourceManager().getResource(c).isPresent() ? Optional.of(c) : Optional.empty();
+            boolean has = Minecraft.getInstance().getResourceManager().getResource(c).isPresent();
+            if (!has) org.slf4j.LoggerFactory.getLogger("iafvivo").warn("[IaF Vivo] no folded-wing texture {} (main jar older than v38?): wings stay as they are", c);
+            else org.slf4j.LoggerFactory.getLogger("iafvivo").info("[IaF Vivo] folded-wing texture {} found", c);
+            return has ? Optional.of(c) : Optional.empty();
         }).orElse(null);
     }
 

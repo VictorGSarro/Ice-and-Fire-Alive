@@ -55,6 +55,7 @@ public final class Ride {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
     public static final int K_DISMOUNT = 0, K_INVENTORY = 1;
+    public static final int K_LANDED = 2;    // client to server: the ridden dragon touched down
     /** rider -> server: get off (their own key), or open the dragon's inventory (E) */
     public record Key(int key) implements CustomPacketPayload {
         public static final Type<Key> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(IafVivo.MODID, "ride_key"));
@@ -71,6 +72,7 @@ public final class Ride {
                 clientDragon = p.dragon(); clientStamina = p.stamina(); clientHunger = p.hunger(); clientMate = p.mate();
             }));
             r.playToServer(Key.TYPE, Key.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+                Landed.key(ctx, p);                 // 2: the ridden dragon landed
                 if (!(ctx.player() instanceof ServerPlayer sp) || !(sp.getVehicle() instanceof EntityDragonBase d)) return;
                 if (p.key() == K_DISMOUNT) { if (!Grapple.locked(d)) sp.stopRiding(); }
                 else if (p.key() == K_INVENTORY && d.isOwnedBy(sp)) { d.openInventory(sp); Feeding.sync(d, sp); }

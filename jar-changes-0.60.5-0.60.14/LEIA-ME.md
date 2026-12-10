@@ -1,6 +1,6 @@
 # Mudanças 0.60.5 a 0.60.14 (só existem no jar)
 
-Estas versões foram feitas editando o jar já compilado, então o código em `mod/src` (0.60.4) não as tem.
+Estas versões foram feitas editando o jar já compilado, o código em `mod/src` já recebeu todas, menos a `MembraneLayer` (ver o README da raiz).
 Aqui estão guardados os arquivos `.class` do jar 0.60.14 que essas versões criaram ou mudaram,
 copiados sem alteração, na mesma estrutura de pastas do jar (`classes/dev/iafvivo/...`).
 Com eles dá para recuperar as mudanças mesmo que o jar se perca.

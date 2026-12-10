@@ -19,6 +19,7 @@ public abstract class DragonFlightMixin {
     @Inject(method = "travel(Lnet/minecraft/world/phys/Vec3;)V", at = @At("HEAD"), cancellable = true)
     private void iafvivo$fly(Vec3 input, CallbackInfo ci) {
         EntityDragonBase d = (EntityDragonBase) (Object) this;
+        if (dev.iafvivo.FluteDown.travel(d, ci)) return;                 // called by the flute: hovering down
         if (!d.allowLocalMotionControl || !(d.getControllingPassenger() instanceof Player rider)) return;
         if (Flight.grounded(d)) { d.setFlying(false); d.setHovering(false); return; }    // falling out of the sky: no catching itself
         if (!(d.isFlying() || d.isHovering()) || d.isInWater() || !d.isControlledByLocalInstance()) return;
@@ -31,6 +32,12 @@ public abstract class DragonFlightMixin {
         Flight.trackLanding((EntityDragonBase) (Object) this);
         Flight.afterTick((EntityDragonBase) (Object) this);
         dev.iafvivo.Stride.smoothTurn((EntityDragonBase) (Object) this);
+    }
+
+    /** the flute high up: hover down instead of dropping out of the sky */
+    @Inject(method = "onHearFlute(Lnet/minecraft/world/entity/player/Player;)V", at = @At("HEAD"), cancellable = true)
+    private void iafvivo$fluteDown(Player p, CallbackInfo ci) {
+        if (dev.iafvivo.FluteDown.hear((EntityDragonBase) (Object) this, p)) ci.cancel();
     }
 
     @Inject(method = "isDiving()Z", at = @At("HEAD"), cancellable = true)

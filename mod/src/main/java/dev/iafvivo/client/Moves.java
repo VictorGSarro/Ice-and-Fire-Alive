@@ -124,7 +124,7 @@ final class Moves {
             m.groundTicks = airNow ? 0 : Math.min(m.groundTicks + 1, 40);
             m.wasAir = airNow;
         }
-        return m.one == Clip.LAND && !airNow;
+        return LandFix.hold(m.one == Clip.LAND && !airNow, d, m, airNow);   // the rider steering ends the landing pose
     }
 
     /** the air (and the landing): a pose set over Ice and Fire's, before the procedural layers go on top */
@@ -183,7 +183,7 @@ final class Moves {
             put(model, out, Math.max(m.airW, oneW));
         } else {
             m.one.sample(model, m.oneT, m.b, false);
-            put(model, m.b, oneW);
+            put(model, m.b, LandFix.fade(oneW, m, dt));
         }
     }
 
