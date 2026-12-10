@@ -162,6 +162,100 @@ public final class Pair {
         }
     }
 
+    // ---------------------------------------------------------------- a head bump between them
+    private static final Map<EntityDragonBase, Long> NEXT_NUZZLE = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<EntityDragonBase, Long> NUZZLED = java.util.Collections.synchronizedMap(new WeakHashMap<>());   // being bumped, until
+
+    static boolean calm(EntityDragonBase x) {
+        return x.isAlive() && !x.isModelDead() && !x.isVehicle() && !x.isPassenger() && !x.isSleeping() && !Goals.air(x) && x.onGround()
+                && x.getTarget() == null && !x.isOrderedToSit() && !Territory.busy(x) && !Goals.Flee.fleeing(x) && !Orders.toNest(x);
+    }
+
+    /**
+     * Now and then one walks up to its partner and bumps its forehead into the other's head, like a cat. Close in size,
+     * both then walk on past each other rubbing their necks together; otherwise it is just the bump.
+     */
+    static final class Nuzzle extends Goal {
+        final EntityDragonBase d;
+        EntityDragonBase m;
+        int phase, t; boolean rub; long until;
+        Nuzzle(EntityDragonBase d) { this.d = d; setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+
+        @Override public boolean canUse() {
+            long now = d.level().getGameTime();
+            Long next = NEXT_NUZZLE.get(d);
+            if (next == null) { NEXT_NUZZLE.put(d, now + Num.cabecada_primeira + d.getRandom().nextInt(Math.max(1, Num.cabecada_intervalo_variacao))); return false; }
+            if (now < next || d.tickCount % 10 != 3) return false;
+            Long bumped = NUZZLED.get(d);
+            if (bumped != null && bumped > now) return false;
+            EntityDragonBase o = Roars.mate(d);
+            if (o == null || !calm(d) || !calm(o) || Acts.locked(d) || Acts.locked(o) || o.distanceTo(d) > Num.cabecada_distancia + d.getBbWidth()) return false;
+            m = o;
+            return true;
+        }
+        @Override public boolean canContinueToUse() {
+            if (m == null || !m.isAlive() || d.level().getGameTime() > until) return false;
+            return phase == 1 || calm(d) && calm(m);
+        }
+        @Override public boolean requiresUpdateEveryTick() { return true; }
+        @Override public void start() {
+            long now = d.level().getGameTime();
+            phase = 0; t = 0; until = now + 300;
+            long next = now + Num.cabecada_intervalo_min + d.getRandom().nextInt(Math.max(1, Num.cabecada_intervalo_variacao));
+            NEXT_NUZZLE.put(d, next); NEXT_NUZZLE.put(m, next);      // one bump for the two of them
+            NUZZLED.put(m, until);
+        }
+        @Override public void stop() { d.getNavigation().stop(); if (m != null) NUZZLED.remove(m); m = null; }
+
+        double touch() { return (d.getBbWidth() + m.getBbWidth()) * 0.5 + d.getBbWidth() * 0.35 + 1.0; }
+
+        /** which act, with the other on its left or right */
+        static int act(EntityDragonBase x, EntityDragonBase other, boolean rub) {
+            float f = x.yBodyRot * net.minecraft.util.Mth.DEG_TO_RAD;
+            double lx = Math.cos(f), lz = Math.sin(f);                    // its left
+            boolean left = (other.getX() - x.getX()) * lx + (other.getZ() - x.getZ()) * lz >= 0;
+            return rub ? (left ? Acts.NUZZLE_RUB : Acts.NUZZLE_RUB_R) : (left ? Acts.NUZZLE : Acts.NUZZLE_R);
+        }
+        static void face(EntityDragonBase x, EntityDragonBase other) {
+            float yaw = (float) (Math.atan2(other.getZ() - x.getZ(), other.getX() - x.getX()) * 180 / Math.PI) - 90f;
+            x.setYRot(yaw); x.yBodyRot = yaw; x.yHeadRot = yaw;
+        }
+        /** after the bump: walking on ahead, past the other */
+        static void walkOn(EntityDragonBase x, EntityDragonBase other) {
+            Vec3 ahead = Vec3.directionFromRotation(0, x.yBodyRot).scale(x.getBbWidth() + other.getBbWidth() + 2);
+            Vec3 at = x.position().add(ahead);
+            x.getNavigation().moveTo(at.x, at.y, at.z, Num.cabecada_esfregar_velocidade);
+        }
+
+        @Override public void tick() {
+            if (m == null) return;
+            d.getLookControl().setLookAt(m, 30, 30);
+            if (phase == 0) {
+                double flat = Math.sqrt(d.distanceToSqr(m.getX(), d.getY(), m.getZ()));
+                if (flat <= touch()) {
+                    d.getNavigation().stop();
+                    face(d, m);
+                    float big = Math.max(Stride.size(d), Stride.size(m)), small = Math.max(0.3f, Math.min(Stride.size(d), Stride.size(m)));
+                    rub = big / small <= Num.cabecada_esfregar_razao;
+                    // a little off the other's head, so the bump lands on its cheek and they can slide past
+                    d.setYRot(d.getYRot() + (d.getRandom().nextBoolean() ? 22f : -22f)); d.yBodyRot = d.getYRot();
+                    Acts.play(d, act(d, m, rub), 0, 0, m);
+                    if (rub && !Acts.locked(m)) { m.getNavigation().stop(); face(m, d); Acts.play(m, act(m, d, true), 0, 0, d); }
+                    phase = 1; t = 0;
+                    until = d.level().getGameTime() + (long) (Acts.length(rub ? Acts.NUZZLE_RUB : Acts.NUZZLE, 0) * 20) + 5;
+                    NUZZLED.put(m, until);
+                } else if (d.getNavigation().isDone() || d.tickCount % 20 == 0) {
+                    Vec3 toD = d.position().subtract(m.position()).multiply(1, 0, 1);
+                    Vec3 spot = m.position().add(toD.lengthSqr() > 1e-4 ? toD.normalize().scale(touch() - 0.5) : Vec3.ZERO);
+                    d.getNavigation().moveTo(spot.x, spot.y, spot.z, 0.8);
+                }
+                return;
+            }
+            // the bump done (about 0.9 s): close in size, both walk on past each other rubbing necks
+            if (++t == 18 && rub) { walkOn(d, m); walkOn(m, d); }
+        }
+    }
+
     // ---------------------------------------------------------------- asking together
     /** one of the pair started asking its owner to be stroked: the partner asks its own owner too */
     static void asked(EntityDragonBase d) {

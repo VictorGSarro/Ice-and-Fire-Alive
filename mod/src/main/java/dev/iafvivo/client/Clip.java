@@ -69,7 +69,8 @@ final class Clip {
             BITE = load("mordida"), SHAKE_PREY = load("abocanhar_sacudir"), TAIL_WHIP = load("rabada"), WING_BUFFET = load("asas_empurrao"),
             AIR_CLAWS = load("garras_ar"), FIRE_BLAST = load("fogo_explosao"), FIRE_IN = load("fogo_rajada_inicio"),
             FIRE = load("fogo_rajada"), FIRE_OUT = load("fogo_rajada_fim"),
-            ROAR_FAR = load("rugido_distante"), ROAR_GENTLE = load("rugido_gentil"), ROAR_CHALLENGE = load("rugido_desafio"), ROAR_FEAR = load("rugido_medo");
+            ROAR_FAR = load("rugido_distante"), ROAR_GENTLE = load("rugido_gentil"), ROAR_CHALLENGE = load("rugido_desafio"), ROAR_FEAR = load("rugido_medo"),
+            NUZZLE = load("cabecada"), NUZZLE_R = load("cabecada_dir"), NUZZLE_RUB = load("cabecada_esfregar"), NUZZLE_RUB_R = load("cabecada_esfregar_dir");
 
     /** a sampled pose: per bone its change on the rest pose (rad), and the lift (units) */
     static final class Pose {

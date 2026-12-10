@@ -28,7 +28,8 @@ public final class Acts {
 
     public static final int EAT = 0, STROKE = 1, REFUSE = 2, FALL = 3, ROAR = 4, ASK = 5,
             BITE = 6, SHAKE = 7, TAIL = 8, WINGS = 9, CLAWS = 10, BITE_AIR = 11, SNIFF = 12,
-            ROAR_FAR = 13, ROAR_GENTLE = 14, ROAR_CHALLENGE = 15, ROAR_FEAR = 16;
+            ROAR_FAR = 13, ROAR_GENTLE = 14, ROAR_CHALLENGE = 15, ROAR_FEAR = 16,
+            NUZZLE = 17, NUZZLE_R = 18, NUZZLE_RUB = 19, NUZZLE_RUB_R = 20;   // the pair: a head bump (the partner on its left / right), then rubbing necks walking on
 
     /** server -> everyone near: play an act (hold: how long it lies dazed after a fall, s) */
     /** target: what it roars at / sniffs (its head follows it), or -1 */
@@ -57,6 +58,8 @@ public final class Acts {
             case ROAR_GENTLE -> 2.8f;
             case ROAR_CHALLENGE -> 4.9f;
             case ROAR_FEAR -> 3.4f;
+            case NUZZLE, NUZZLE_R -> 1.6f;
+            case NUZZLE_RUB, NUZZLE_RUB_R -> 3.8f;
             default -> 2.8f;
         };
     }
@@ -103,6 +106,12 @@ public final class Acts {
         if (act == SNIFF) sniff(d, hold);
         d.getNavigation().stop();
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(d, new Play(d.getId(), act, hold, at != null ? at.getId() : -1));
+        if ((act == NUZZLE || act == NUZZLE_R || act == NUZZLE_RUB || act == NUZZLE_RUB_R) && d.level() instanceof ServerLevel sl)
+            Combat.later(d, 0.6f, x -> {                       // the bump: a heart and a low purr
+                net.minecraft.world.phys.Vec3 h = x.getEyePosition().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, x.yBodyRot).scale(x.getBbWidth() * 0.5));
+                sl.sendParticles(ParticleTypes.HEART, h.x, h.y, h.z, 1, 0.2, 0.2, 0.2, 0.01);
+                x.level().playSound(null, x.blockPosition(), SoundEvents.CAT_PURR, SoundSource.NEUTRAL, 1.6f, 0.45f);
+            });
         if (act == STROKE && d.level() instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.HEART, d.getX(), d.getY() + d.getBbHeight() * 0.8, d.getZ(), 4, d.getBbWidth() * 0.3, 0.3, d.getBbWidth() * 0.3, 0.02);
             d.level().playSound(null, d.blockPosition(), SoundEvents.CAT_PURR, SoundSource.NEUTRAL, 2.0f, 0.4f);

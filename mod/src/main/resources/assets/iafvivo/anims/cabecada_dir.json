@@ -1,0 +1,345 @@
+{
+ "format": "iafvivo-anim-1",
+ "name": "cabecada_dir",
+ "loop": false,
+ "smooth": true,
+ "length": 1.6,
+ "note": "graus, mudanca sobre a pose de descanso (eixos do Tabula); lift em unidades do modelo, + = sobe. Carinho entre o par de tamanhos diferentes: uma cabecada so (o \"tuc\"), testa na cabeca do outro. Espelhada: o outro fica a direita e ajusta a altura da cabeca ao tamanho do outro e ao terreno.",
+ "frames": [
+  {
+   "time": 0.0,
+   "bones": {},
+   "lift": 0.0
+  },
+  {
+   "time": 0.4,
+   "bones": {
+    "ThighL": [
+     1,
+     1,
+     3
+    ],
+    "LegL": [
+     -5,
+     1,
+     2
+    ],
+    "ThighR": [
+     -2,
+     1,
+     3
+    ],
+    "LegR": [
+     -4,
+     1,
+     2
+    ],
+    "armL1": [
+     5,
+     0,
+     1
+    ],
+    "armL2": [
+     -4,
+     1,
+     0
+    ],
+    "armR1": [
+     -2,
+     1,
+     2
+    ],
+    "armR2": [
+     -3,
+     3,
+     0
+    ],
+    "BodyUpper": [
+     3,
+     5,
+     1
+    ],
+    "Neck1": [
+     4,
+     5,
+     -2
+    ],
+    "Neck2": [
+     5,
+     6,
+     -2
+    ],
+    "Neck3": [
+     5,
+     6,
+     -2
+    ],
+    "Head": [
+     22,
+     6,
+     -10
+    ]
+   },
+   "lift": -0.5
+  },
+  {
+   "time": 0.62,
+   "bones": {
+    "ThighL": [
+     1,
+     1,
+     3
+    ],
+    "LegL": [
+     -5,
+     1,
+     2
+    ],
+    "ThighR": [
+     -2,
+     1,
+     3
+    ],
+    "LegR": [
+     -4,
+     1,
+     2
+    ],
+    "armL1": [
+     5,
+     0,
+     1
+    ],
+    "armL2": [
+     -4,
+     1,
+     0
+    ],
+    "armR1": [
+     -2,
+     1,
+     2
+    ],
+    "armR2": [
+     -3,
+     3,
+     0
+    ],
+    "BodyUpper": [
+     0,
+     6,
+     2
+    ],
+    "Neck1": [
+     -2,
+     6,
+     -3
+    ],
+    "Neck2": [
+     -3,
+     7,
+     -3
+    ],
+    "Neck3": [
+     -4,
+     7,
+     -3
+    ],
+    "Head": [
+     30,
+     7,
+     -14
+    ]
+   },
+   "lift": -0.4
+  },
+  {
+   "time": 0.85,
+   "bones": {
+    "ThighL": [
+     1,
+     1,
+     3
+    ],
+    "LegL": [
+     -5,
+     1,
+     2
+    ],
+    "ThighR": [
+     -2,
+     1,
+     3
+    ],
+    "LegR": [
+     -4,
+     1,
+     2
+    ],
+    "armL1": [
+     5,
+     0,
+     1
+    ],
+    "armL2": [
+     -4,
+     1,
+     0
+    ],
+    "armR1": [
+     -2,
+     1,
+     2
+    ],
+    "armR2": [
+     -3,
+     3,
+     0
+    ],
+    "BodyUpper": [
+     1,
+     6,
+     2
+    ],
+    "Neck1": [
+     -1,
+     6,
+     -3
+    ],
+    "Neck2": [
+     -2,
+     7,
+     -3
+    ],
+    "Neck3": [
+     -3,
+     7,
+     -3
+    ],
+    "Head": [
+     30,
+     7,
+     -16
+    ]
+   },
+   "lift": -0.45
+  },
+  {
+   "time": 1.25,
+   "bones": {
+    "ThighL": [
+     1,
+     1,
+     3
+    ],
+    "LegL": [
+     -5,
+     1,
+     2
+    ],
+    "ThighR": [
+     -2,
+     1,
+     3
+    ],
+    "LegR": [
+     -4,
+     1,
+     2
+    ],
+    "armL1": [
+     5,
+     0,
+     1
+    ],
+    "armL2": [
+     -4,
+     1,
+     0
+    ],
+    "armR1": [
+     -2,
+     1,
+     2
+    ],
+    "armR2": [
+     -3,
+     3,
+     0
+    ],
+    "BodyUpper": [
+     1,
+     2,
+     0
+    ],
+    "Neck1": [
+     1,
+     2,
+     -1
+    ],
+    "Neck2": [
+     1,
+     2,
+     -1
+    ],
+    "Neck3": [
+     1,
+     2,
+     -1
+    ],
+    "Head": [
+     8,
+     2,
+     -4
+    ]
+   },
+   "lift": -0.2
+  },
+  {
+   "time": 1.6,
+   "bones": {
+    "ThighL": [
+     0,
+     0,
+     0
+    ],
+    "LegL": [
+     0,
+     0,
+     0
+    ],
+    "ThighR": [
+     0,
+     0,
+     0
+    ],
+    "LegR": [
+     0,
+     0,
+     0
+    ],
+    "armL1": [
+     0,
+     0,
+     0
+    ],
+    "armL2": [
+     0,
+     0,
+     0
+    ],
+    "armR1": [
+     0,
+     0,
+     0
+    ],
+    "armR2": [
+     0,
+     0,
+     0
+    ]
+   },
+   "lift": 0.0
+  }
+ ]
+}

@@ -643,6 +643,16 @@ public final class Alive {
             boolean rude = Moves.actClip(s.mv) == Clip.ROAR_CHALLENGE;
             Lie.face(model, toModel(d, eye, bpu, partial), s.faceW, rude ? 1f : 0f);
         }
+        // the pair's head bump: the forehead brought to the other's head, whatever its size and the ground between them
+        Clip nz = Moves.actClip(s.mv);
+        if ((nz == Clip.NUZZLE || nz == Clip.NUZZLE_R || nz == Clip.NUZZLE_RUB || nz == Clip.NUZZLE_RUB_R) && at != null && s.mv.actW > 0.01f && !asleep) {
+            Vec3 head = d.getPosition(partial).add(Vec3.directionFromRotation(0, d.yBodyRot).scale(24 * bpu)).add(0, 12 * bpu, 0);
+            Vec3 other = at.getEyePosition(partial);
+            Vec3 off = head.subtract(other);
+            double gap = Math.min(1.0, at.getBbWidth() * 0.25);              // just short of it: forehead to forehead, never into it
+            Vec3 near = off.lengthSqr() > 1e-4 ? other.add(off.normalize().scale(gap)) : other;
+            Lie.reach(model, toModel(d, near, bpu, partial), 0.8f * s.mv.actW);
+        }
         // the legs back on the ground under what the act did to the body (a foot it lifted on purpose stays up)
         if (Moves.acting(s.mv) && actHow == 0 && planted) Gait.sitOnGround(model, d, bpu, partial, true, true);
         // ---- never into the ground: neck, head and tail are lifted clear of it, whatever moved them ----

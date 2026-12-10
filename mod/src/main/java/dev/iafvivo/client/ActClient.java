@@ -51,6 +51,10 @@ public final class ActClient {
             case Acts.ROAR_GENTLE -> Moves.start(m, new Clip[]{Clip.ROAR_GENTLE}, null, 0.2f, 0);
             case Acts.ROAR_CHALLENGE -> Moves.start(m, new Clip[]{Clip.ROAR_CHALLENGE}, null, 0.15f, 0);
             case Acts.ROAR_FEAR -> Moves.start(m, new Clip[]{Clip.ROAR_FEAR}, null, 0.2f, 0);
+            case Acts.NUZZLE -> Moves.start(m, new Clip[]{Clip.NUZZLE}, null, 0.15f, 0);
+            case Acts.NUZZLE_R -> Moves.start(m, new Clip[]{Clip.NUZZLE_R}, null, 0.15f, 0);
+            case Acts.NUZZLE_RUB -> Moves.start(m, new Clip[]{Clip.NUZZLE_RUB}, null, 0.15f, 0);
+            case Acts.NUZZLE_RUB_R -> Moves.start(m, new Clip[]{Clip.NUZZLE_RUB_R}, null, 0.15f, 0);
             case Acts.BITE -> Moves.start(m, new Clip[]{Clip.BITE}, null, 0.1f, 0);
             case Acts.SHAKE -> Moves.start(m, new Clip[]{Clip.SHAKE_PREY}, null, 0.1f, 0);
             case Acts.TAIL -> Moves.start(m, new Clip[]{Clip.TAIL_WHIP}, null, 0.1f, 0);

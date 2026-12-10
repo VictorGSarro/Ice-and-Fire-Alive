@@ -222,6 +222,13 @@ public final class Num {
     @V(value = "Vida curada por bocado: máximo.", min = 0, max = 1000) public static float comida_cura_max = 10.0f;
     @V(value = "Pontos de uma presa favorita caçada.", min = 0, max = 1000) public static int caca_favorita = 10;
     @V(value = "Pontos de outra presa caçada.", min = 0, max = 1000) public static int caca_comum = 5;
+    @S(value = "par_carinho", desc = "Carinho entre o par: a cabeçada de gato e, com tamanhos parecidos, esfregar o pescoço andando.")
+    @V(value = "Ticks até a primeira cabeçada depois que o dragão carrega: mínimo.", min = 0, max = 1000000) public static int cabecada_primeira = 1200;
+    @V(value = "Ticks entre cabeçadas do par: mínimo.", min = 0, max = 1000000) public static int cabecada_intervalo_min = 3600;
+    @V(value = "Ticks entre cabeçadas: variação aleatória a mais.", min = 0, max = 1000000) public static int cabecada_intervalo_variacao = 6000;
+    @V(value = "Só vai até o parceiro se ele estiver a menos disto (mais a largura do dragão).", min = 0, max = 1000) public static double cabecada_distancia = 20.0;
+    @V(value = "Esfregam o pescoço andando quando o maior tem no máximo este tanto do tamanho do menor; senão é só a cabeçada.", min = 1, max = 10) public static float cabecada_esfregar_razao = 1.25f;
+    @V(value = "Velocidade andando enquanto esfregam o pescoço.", min = 0, max = 3) public static double cabecada_esfregar_velocidade = 0.45;
     // NUMBERS-END
 
     // =====================================================================================================
