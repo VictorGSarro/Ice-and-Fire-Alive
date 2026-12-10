@@ -4,18 +4,18 @@
  "loop": true,
  "smooth": true,
  "length": 4.0,
- "note": "graus, mudanca sobre a pose de descanso (eixos do Tabula); lift em unidades do modelo, + = sobe. Base: a pose de dormir do Ice and Fire. Par dormindo, o outro maior ou do mesmo tamanho: a mesma pose de dormir, deitado nas costas do outro, o pescoco mais esticado ao longo do pescoco dele com a cabeca apoiada. No jogo fica posto nas costas do outro.",
+ "note": "graus, mudanca sobre a pose de descanso (eixos do Tabula); lift em unidades do modelo, + = sobe. Base: a pose de dormir do Ice and Fire. Par dormindo, o outro maior ou do mesmo tamanho: largado de barriga nas costas do outro, pernas e bracos soltos para os lados, pescoco caido para o lado e a cabeca deitada perto da cabeca do outro, asas fechadas. No jogo fica posto nas costas do outro.",
  "frames": [
   {
    "time": 0.0,
    "bones": {
     "BodyUpper": [
-     7.82,
+     1.82,
      0.0,
      0.0
     ],
     "BodyLower": [
-     -10.43,
+     -4.43,
      0.0,
      0.0
     ],
@@ -50,12 +50,12 @@
      -5.22
     ],
     "ThighR": [
-     -43.78,
+     -23.78,
      7.83,
-     0.0
+     -18.0
     ],
     "LegR": [
-     -14.0,
+     -4.0,
      0.0,
      0.0
     ],
@@ -75,12 +75,12 @@
      0.0
     ],
     "ThighL": [
-     -43.0,
+     -23.0,
      -10.43,
-     0.0
+     18.0
     ],
     "LegL": [
-     -14.0,
+     -4.0,
      0.0,
      0.0
     ],
@@ -100,34 +100,34 @@
      0.0
     ],
     "Neck1": [
-     13.93,
+     23.93,
      0.0,
      0.0
     ],
     "Neck2": [
-     9.61,
-     0.0,
+     19.61,
+     8.0,
      0.0
     ],
     "Neck3": [
-     0.0,
-     6.09,
+     10.0,
+     30.09,
      0.0
     ],
     "Head": [
-     -39.25,
-     3.87,
-     -3.84
+     -21.25,
+     17.87,
+     -5.84
     ],
     "armL1": [
-     -21.0,
+     -11.0,
      -35.3,
-     -10.3
+     9.7
     ],
     "armL2": [
      0.0,
      0.0,
-     -32.0
+     -22.0
     ],
     "ClawL": [
      5.0,
@@ -140,14 +140,14 @@
      -2.0
     ],
     "armR1": [
-     0.0,
+     10.0,
      42.2,
-     4.0
+     -16.0
     ],
     "armR2": [
      0.0,
      0.0,
-     32.0
+     22.0
     ],
     "ClawR": [
      0.0,
@@ -160,18 +160,18 @@
      2.0
     ]
    },
-   "lift": -6.0
+   "lift": -7.0
   },
   {
    "time": 2.0,
    "bones": {
     "BodyUpper": [
-     6.82,
+     0.82,
      0.0,
      0.0
     ],
     "BodyLower": [
-     -10.43,
+     -4.43,
      0.0,
      0.0
     ],
@@ -206,12 +206,12 @@
      -5.22
     ],
     "ThighR": [
-     -43.78,
+     -23.78,
      7.83,
-     0.0
+     -18.0
     ],
     "LegR": [
-     -14.0,
+     -4.0,
      0.0,
      0.0
     ],
@@ -231,12 +231,12 @@
      0.0
     ],
     "ThighL": [
-     -43.0,
+     -23.0,
      -10.43,
-     0.0
+     18.0
     ],
     "LegL": [
-     -14.0,
+     -4.0,
      0.0,
      0.0
     ],
@@ -256,34 +256,34 @@
      0.0
     ],
     "Neck1": [
-     14.53,
+     24.53,
      0.0,
      0.0
     ],
     "Neck2": [
-     9.61,
-     0.0,
+     19.61,
+     8.0,
      0.0
     ],
     "Neck3": [
-     0.0,
-     6.09,
+     10.0,
+     30.09,
      0.0
     ],
     "Head": [
-     -39.25,
-     3.87,
-     -3.84
+     -21.25,
+     17.87,
+     -5.84
     ],
     "armL1": [
-     -21.0,
+     -11.0,
      -35.3,
-     -10.3
+     9.7
     ],
     "armL2": [
      0.0,
      0.0,
-     -32.0
+     -22.0
     ],
     "ClawL": [
      5.0,
@@ -296,14 +296,14 @@
      -2.0
     ],
     "armR1": [
-     0.0,
+     10.0,
      42.2,
-     4.0
+     -16.0
     ],
     "armR2": [
      0.0,
      0.0,
-     32.0
+     22.0
     ],
     "ClawR": [
      0.0,
@@ -316,7 +316,7 @@
      2.0
     ]
    },
-   "lift": -5.88
+   "lift": -6.88
   }
  ]
 }
