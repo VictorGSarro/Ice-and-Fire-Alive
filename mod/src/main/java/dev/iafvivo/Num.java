@@ -200,6 +200,28 @@ public final class Num {
     @V(value = "Vínculo ganho por bloco de ouro e prata perto do ninho.", min = -100, max = 100) public static float metal_no_ninho_por_bloco = 0.15f;
     @V(value = "Vínculo perdido quando o dono bate nele.", min = -100, max = 100) public static float golpe_do_dono = -4.0f;
     @V(value = "Vínculo ganho por presa caçada com o dono a menos de 32 blocos.", min = -100, max = 100) public static float caca_com_dono_perto = 1.0f;
+    @S(value = "territorio_e_comida", desc = "Dragões selvagens disputando território, e a comida que faz o dragão crescer (pontos de comida por dia).")
+    @V(value = "Selvagens só disputam território a partir deste estágio.", min = 1, max = 6) public static int territorio_estagio_min = 3;
+    @V(value = "Ticks entre um desafio e outro do mesmo dragão.", min = 0, max = 1000000) public static int territorio_intervalo = 600;
+    @V(value = "Raio em que um selvagem nota outro dragão: base.", min = 0, max = 1000) public static double territorio_raio_base = 40.0;
+    @V(value = "Raio: a mais por ponto de tamanho.", min = 0, max = 100) public static double territorio_raio_por_tamanho = 4.0;
+    @V(value = "Foge de quem for este tanto maior.", min = 0, max = 20) public static float territorio_foge_razao = 1.7f;
+    @V(value = "Ticks fugindo de um dragão muito maior.", min = 0, max = 100000) public static int territorio_foge_ticks = 300;
+    @V(value = "Só desafia quem tiver pelo menos esta fração do seu tamanho.", min = 0, max = 10) public static float territorio_duelo_razao_min = 0.6f;
+    @V(value = "Só desafia quem estiver a menos disto.", min = 0, max = 1000) public static double territorio_duelo_distancia = 40.0;
+    @V(value = "Chance de desafiar quando pode.", min = 0, max = 1) public static float territorio_duelo_chance = 0.6f;
+    @V(value = "Selvagem ajuda o par domesticado até esta distância.", min = 0, max = 1000) public static double selvagem_ajuda_distancia = 96.0;
+    @V(value = "Comida necessária por dia de jogo: base (pontos).", min = 0, max = 1000) public static double comida_por_dia_base = 4.0;
+    @V(value = "Comida por dia: a mais é a idade em dias elevada a 1,5 dividida por este número.", min = 0.1, max = 1000) public static double comida_por_dia_divisor = 8.0;
+    @V(value = "Pontos da carne assada no fogo do dragão.", min = 0, max = 1000) public static int comida_assada = 20;
+    @V(value = "Pontos da ração de dragão.", min = 0, max = 1000) public static int comida_racao = 10;
+    @V(value = "Pontos da comida favorita.", min = 0, max = 1000) public static int comida_favorita = 5;
+    @V(value = "Pontos de outra comida.", min = 0, max = 1000) public static int comida_comum = 1;
+    @V(value = "Dias de crescimento em dobro guardados no máximo (cada assado dá um).", min = 0, max = 100) public static int comida_dias_bonus_max = 4;
+    @V(value = "Vínculo ganho com a comida favorita.", min = -100, max = 100) public static float comida_vinculo_favorita = 1.5f;
+    @V(value = "Vida curada por bocado: máximo.", min = 0, max = 1000) public static float comida_cura_max = 10.0f;
+    @V(value = "Pontos de uma presa favorita caçada.", min = 0, max = 1000) public static int caca_favorita = 10;
+    @V(value = "Pontos de outra presa caçada.", min = 0, max = 1000) public static int caca_comum = 5;
     // NUMBERS-END
 
     // =====================================================================================================

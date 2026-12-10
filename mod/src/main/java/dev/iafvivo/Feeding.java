@@ -93,7 +93,7 @@ public final class Feeding {
     /** what it must eat in a day, by its age in days */
     public static int need(EntityDragonBase d) {
         double a = Math.max(0, d.getAgeInDays());
-        return (int) Math.round(4 + Math.pow(a, 1.5) / 8.0);
+        return (int) Math.round(Num.comida_por_dia_base + Math.pow(a, 1.5) / Num.comida_por_dia_divisor);
     }
     public static int eaten(EntityDragonBase d) { return Math.round(tag(d).getFloat("eaten")); }
     public static int bonus(EntityDragonBase d) { return tag(d).getInt("bonusDays"); }
@@ -101,11 +101,11 @@ public final class Feeding {
     /** points of one item (0: not its food) */
     static int points(EntityDragonBase d, ItemStack st) {
         Item it = st.getItem();
-        if (it == ROASTED.get()) return 20;
-        if (it == IafItemRegistry.DRAGON_MEAL.get()) return 10;
-        if (favourite(d).items.contains(it)) return 5;
+        if (it == ROASTED.get()) return Num.comida_assada;
+        if (it == IafItemRegistry.DRAGON_MEAL.get()) return Num.comida_racao;
+        if (favourite(d).items.contains(it)) return Num.comida_favorita;
         if (it == Items.COPPER_INGOT || it == Items.RAW_COPPER) return 0;
-        if (FoodUtils.getFoodPoints(st, true, d.dragonType.isPiscivore()) > 0 || st.getFoodProperties(null) != null) return 1;
+        if (FoodUtils.getFoodPoints(st, true, d.dragonType.isPiscivore()) > 0 || st.getFoodProperties(null) != null) return Num.comida_comum;
         return 0;
     }
 
@@ -123,7 +123,7 @@ public final class Feeding {
         int pts = points(d, st);
         if (pts <= 0) return false;
         boolean roast = st.getItem() == ROASTED.get();
-        boolean wants = eaten(d) < need(d) || d.getHunger() < 100 || d.getHealth() < d.getMaxHealth() || (roast && bonus(d) < 4);
+        boolean wants = eaten(d) < need(d) || d.getHunger() < 100 || d.getHealth() < d.getMaxHealth() || (roast && bonus(d) < Num.comida_dias_bonus_max);
         if (!wants) {
             Acts.play(d, Acts.REFUSE, 0, 40);
             p.displayClientMessage(Component.translatable("iafvivo.food.full", d.getDisplayName()), true);
@@ -132,12 +132,12 @@ public final class Feeding {
         Acts.play(d, Acts.EAT, 0, 30);
         Bond.fed(d);
         boolean fav = favourite(d).items.contains(st.getItem());
-        if (fav) Bond.add(d, 1.5f);
+        if (fav) Bond.add(d, Num.comida_vinculo_favorita);
         add(d, pts);
-        if (roast) tag(d).putInt("bonusDays", Math.min(4, bonus(d) + 1));
+        if (roast) tag(d).putInt("bonusDays", Math.min(Num.comida_dias_bonus_max, bonus(d) + 1));
         int fill = Math.max(FoodUtils.getFoodPoints(st, true, d.dragonType.isPiscivore()), pts * 5);
         d.setHunger(Math.min(100, d.getHunger() + fill));
-        d.heal(Math.min(10f, pts));
+        d.heal(Math.min(Num.comida_cura_max, pts));
         d.level().playSound(null, d.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 1.2f, 0.6f + d.getRandom().nextFloat() * 0.2f);
         if (!p.getAbilities().instabuild) st.shrink(1);
         p.displayClientMessage(Component.translatable(fav ? "iafvivo.food.ate_fav" : "iafvivo.food.ate", d.getDisplayName(), eaten(d), need(d)), true);
@@ -205,7 +205,7 @@ public final class Feeding {
             if (!(e.getSource().getEntity() instanceof EntityDragonBase d) || d.level().isClientSide || !controls(d)) return;
             LivingEntity v = e.getEntity();
             if (v instanceof Enemy || v instanceof EntityDragonBase || v instanceof AbstractGolem || v instanceof Player) return;
-            add(d, favourite(d).animals.contains(v.getType()) ? 10 : 5);
+            add(d, favourite(d).animals.contains(v.getType()) ? Num.caca_favorita : Num.caca_comum);
         }
     }
 
