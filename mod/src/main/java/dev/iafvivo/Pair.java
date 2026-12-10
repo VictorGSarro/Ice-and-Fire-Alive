@@ -50,7 +50,7 @@ public final class Pair {
     static void answer(EntityDragonBase caller) {
         EntityDragonBase m = Roars.mate(caller);
         if (m == null || m.isSleeping() || m.isModelDead()) return;
-        Combat.later(m, 1.2f, x -> {
+        Combat.later(m, Num.par_resposta_atraso, x -> {
             Roars.play(x, Roars.GENTLE_ANSWER, 2f, Roars.pitchOf(x));
             Acts.play(x, Acts.ROAR_GENTLE, 0, 0, caller);
         });
@@ -58,11 +58,11 @@ public final class Pair {
 
     static void call(EntityDragonBase d, EntityDragonBase m, long now) {
         Long next = NEXT_CALL.get(d);
-        if (next == null) { NEXT_CALL.put(d, now + 2400 + d.getRandom().nextInt(4800)); return; }
+        if (next == null) { NEXT_CALL.put(d, now + Num.par_chamado_primeiro_min + d.getRandom().nextInt(Math.max(1, Num.par_chamado_primeiro_variacao))); return; }
         if (now < next) return;
-        NEXT_CALL.put(d, now + 3600 + d.getRandom().nextInt(6000));
-        NEXT_CALL.put(m, now + 3600 + m.getRandom().nextInt(6000));          // one call each time, not both at once
-        if (m.distanceToSqr(d) < 24 * 24 || Territory.busy(d) || Grapple.ridden(d)) return;
+        NEXT_CALL.put(d, now + Num.par_chamado_intervalo_min + d.getRandom().nextInt(Math.max(1, Num.par_chamado_intervalo_variacao)));
+        NEXT_CALL.put(m, now + Num.par_chamado_intervalo_min + m.getRandom().nextInt(Math.max(1, Num.par_chamado_intervalo_variacao)));          // one call each time, not both at once
+        if (m.distanceToSqr(d) < Num.par_chamado_distancia_min * Num.par_chamado_distancia_min || Territory.busy(d) || Grapple.ridden(d)) return;
         Roars.play(d, Roars.GENTLE, 2f, Roars.pitchOf(d));
         Acts.play(d, Acts.ROAR_GENTLE, 0, 0, m);
         answer(d);
@@ -73,7 +73,7 @@ public final class Pair {
     static EntityDragonBase foeOf(EntityDragonBase m) {
         if (Grapple.partner(m) instanceof EntityDragonBase f) return f;
         if (m.getTarget() instanceof EntityDragonBase f) return f;
-        if (m.getLastHurtByMob() instanceof EntityDragonBase f && m.tickCount - m.getLastHurtByMobTimestamp() < 200) return f;
+        if (m.getLastHurtByMob() instanceof EntityDragonBase f && m.tickCount - m.getLastHurtByMobTimestamp() < Num.par_briga_lembra) return f;
         return null;
     }
 
@@ -91,7 +91,7 @@ public final class Pair {
             return;
         }
         // far off: it flies there
-        if (d.distanceTo(f) > 32 + d.getBbWidth()) Goals.flyTo(d, f.position().add(0, f.getBbHeight() + 6, 0));
+        if (d.distanceTo(f) > Num.par_briga_voar_distancia + d.getBbWidth()) Goals.flyTo(d, f.position().add(0, f.getBbHeight() + Num.par_briga_voar_altura, 0));
     }
 
     @EventBusSubscriber(modid = IafVivo.MODID)
@@ -121,7 +121,7 @@ public final class Pair {
             if (d.isTame() && !wandering(d) || m.isTame() && !wandering(m)) return null;
             return m;
         }
-        double keep(EntityDragonBase m) { return (d.getBbWidth() + m.getBbWidth()) * 0.6 + 4; }
+        double keep(EntityDragonBase m) { return (d.getBbWidth() + m.getBbWidth()) * 0.6 + Num.segue_folga; }
 
         @Override public boolean canUse() {
             if (!d.isAlive() || d.isVehicle() || d.isPassenger() || d.isSleeping() || Acts.locked(d) || Grapple.locked(d) || d.getTarget() != null
@@ -144,7 +144,7 @@ public final class Pair {
             double keep = keep(m);
             double dx = m.getX() - d.getX(), dz = m.getZ() - d.getZ(), flat = Math.sqrt(dx * dx + dz * dz);
             boolean leaderAir = Goals.air(m);
-            if (leaderAir || flat > 40 && d.isAllowedToTriggerFlight()) {
+            if (leaderAir || flat > Num.segue_voar_distancia && d.isAllowedToTriggerFlight()) {
                 // in the air after it: a little behind and to the side, at its height
                 Vec3 back = flat > 1e-3 ? new Vec3(-dx / flat, 0, -dz / flat) : Vec3.ZERO;
                 Vec3 at = m.position().add(back.scale(keep)).add(0, leaderAir ? 0 : 6, 0);
@@ -158,7 +158,7 @@ public final class Pair {
                 if (d.getY() - spot.y > 3) Goals.flyTo(d, spot.add(0, 1.5, 0)); else Goals.land(d);
                 return;
             }
-            if (d.getNavigation().isDone() || --repath <= 0) { d.getNavigation().moveTo(m, flat > keep + 12 ? 1.3 : 1.0); repath = 20; }
+            if (d.getNavigation().isDone() || --repath <= 0) { d.getNavigation().moveTo(m, flat > keep + Num.segue_correr_distancia ? 1.3 : 1.0); repath = 20; }
         }
     }
 

@@ -1,0 +1,272 @@
+package dev.iafvivo;
+
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * Os números de jogo do IaF Vivo, lidos de config/iafvivo-numeros.toml.
+ * Cada campo abaixo vira uma linha do arquivo, com o comentário da anotação; o valor escrito aqui é o padrão.
+ * O arquivo é relido quando salvo com o jogo aberto (o NeoForge observa a pasta config).
+ * Para acrescentar um número: declare o campo (public static, não final) com @V, e @S no primeiro de cada seção
+ * (ou use tools/numeros/apply.py).
+ */
+public final class Num {
+    private Num() {}
+
+    /** um número do arquivo: descrição (português) e limites */
+    @Retention(RetentionPolicy.RUNTIME) @Target(ElementType.FIELD)
+    @interface V { String value(); double min() default -1e9; double max() default 1e9; }
+
+    /** começa uma seção no arquivo (no primeiro campo dela) */
+    @Retention(RetentionPolicy.RUNTIME) @Target(ElementType.FIELD)
+    @interface S { String value(); String desc(); }
+
+    // =====================================================================================================
+    // os valores (cada bloco @S é uma seção do arquivo)
+    // =====================================================================================================
+    // NUMBERS-BEGIN
+    @S(value = "combate_montado", desc = "Golpes do dragão montado (cliques do montador). Os multiplicadores de dano multiplicam o dano de ataque do dragão.")
+    @V(value = "Estamina gasta por mordida (clique no chão).", min = 0, max = 100) public static float estamina_mordida = 6.0f;
+    @V(value = "Estamina gasta por agarrar e sacudir (duplo clique no chão).", min = 0, max = 100) public static float estamina_sacudir = 14.0f;
+    @V(value = "Estamina gasta pelo empurrão de asa (segurar no chão).", min = 0, max = 100) public static float estamina_asa = 12.0f;
+    @V(value = "Estamina gasta pela rabada (segurar olhando para trás).", min = 0, max = 100) public static float estamina_rabada = 10.0f;
+    @V(value = "Estamina gasta pelas garras no ar (clique voando).", min = 0, max = 100) public static float estamina_garras_ar = 8.0f;
+    @V(value = "Estamina gasta ao segurar o clique voando.", min = 0, max = 100) public static float estamina_segurar_ar = 10.0f;
+    @V(value = "Ticks entre golpes: base.", min = 0, max = 200) public static int recarga_base = 8;
+    @V(value = "Ticks entre golpes: a mais por ponto de tamanho (dragão grande golpeia menos vezes).", min = 0, max = 50) public static float recarga_por_tamanho = 3.0f;
+    @V(value = "Ticks entre golpes: mínimo.", min = 0, max = 200) public static int recarga_min = 8;
+    @V(value = "Ticks entre golpes: máximo.", min = 0, max = 400) public static int recarga_max = 32;
+    @V(value = "Ticks a mais de recarga depois de agarrar e sacudir.", min = 0, max = 400) public static int recarga_extra_sacudir = 30;
+    @V(value = "Multiplicador do dano de ataque do dragão em todos os golpes montados.", min = 0, max = 20) public static float dano_mult_geral = 1.6f;
+    @V(value = "Dano quando o dragão não tem atributo de ataque: base.", min = 0, max = 100) public static float dano_sem_atributo_base = 4.0f;
+    @V(value = "Dano quando o dragão não tem atributo de ataque: a mais por estágio.", min = 0, max = 100) public static float dano_sem_atributo_por_estagio = 2.0f;
+    @V(value = "Mordida: alcance (multiplica o comprimento do pescoço).", min = 0, max = 5) public static float mordida_alcance = 1.35f;
+    @V(value = "Mordida: multiplicador de dano.", min = 0, max = 20) public static float mordida_dano = 1.0f;
+    @V(value = "Mordida: força do empurrão.", min = 0, max = 10) public static double mordida_empurrao = 0.4;
+    @V(value = "Mordida: quanto joga para cima.", min = 0, max = 5) public static double mordida_ergue = 0.1;
+    @V(value = "Empurrão de asa: alcance à frente (em comprimentos de corpo).", min = 0, max = 5) public static float asa_alcance = 1.25f;
+    @V(value = "Empurrão de asa: largura da área.", min = 0, max = 5) public static float asa_largura = 1.6f;
+    @V(value = "Empurrão de asa: multiplicador de dano.", min = 0, max = 20) public static float asa_dano = 1.0f;
+    @V(value = "Empurrão de asa: força do empurrão.", min = 0, max = 10) public static double asa_empurrao = 2.2;
+    @V(value = "Empurrão de asa: quanto joga para cima.", min = 0, max = 5) public static double asa_ergue = 0.5;
+    @V(value = "Garras no ar: alcance à frente (em comprimentos de corpo).", min = 0, max = 5) public static float garras_ar_alcance = 0.9f;
+    @V(value = "Garras no ar: largura da área.", min = 0, max = 5) public static float garras_ar_largura = 1.4f;
+    @V(value = "Garras no ar: multiplicador de dano.", min = 0, max = 20) public static float garras_ar_dano = 1.3f;
+    @V(value = "Garras no ar: força do empurrão.", min = 0, max = 10) public static double garras_ar_empurrao = 0.6;
+    @V(value = "Garras no ar: quanto joga para cima.", min = 0, max = 5) public static double garras_ar_ergue = 0.3;
+    @V(value = "Rabada: alcance da cauda, em unidades do modelo (multiplica a escala do dragão).", min = 0, max = 200) public static double rabada_comprimento = 46.0;
+    @V(value = "Rabada: multiplicador de dano.", min = 0, max = 20) public static float rabada_dano = 1.2f;
+    @V(value = "Rabada: força do empurrão para o lado.", min = 0, max = 10) public static double rabada_empurrao = 1.6;
+    @V(value = "Rabada: quanto joga para cima.", min = 0, max = 5) public static double rabada_ergue = 0.35;
+    @V(value = "Agarrar e sacudir: alcance da boca.", min = 0, max = 5) public static float sacudir_alcance = 1.4f;
+    @V(value = "Agarrar e sacudir: maior presa (fração da área de frente do dragão).", min = 0, max = 5) public static double sacudir_tamanho_max = 0.5;
+    @V(value = "Agarrar e sacudir: ticks com a presa na boca antes de arremessar.", min = 1, max = 400) public static int sacudir_duracao = 42;
+    @V(value = "Agarrar e sacudir: ticks entre as mordidas enquanto sacode.", min = 1, max = 100) public static int sacudir_intervalo = 7;
+    @V(value = "Agarrar e sacudir: multiplicador de dano de cada mordida sacudindo.", min = 0, max = 20) public static float sacudir_dano = 0.6f;
+    @V(value = "Agarrar e sacudir: força do arremesso para o lado.", min = 0, max = 10) public static double sacudir_arremesso = 1.6;
+    @V(value = "Agarrar e sacudir: altura do arremesso.", min = 0, max = 5) public static double sacudir_arremesso_ergue = 0.7;
+    @V(value = "Criaturas muito menores morrem num golpe só a partir deste estágio do dragão (jogadores nunca).", min = 1, max = 6) public static int mata_num_golpe_estagio_min = 2;
+    @V(value = "Criaturas morrem num golpe se o volume delas vezes este número for menor que o do dragão.", min = 0, max = 1000) public static double mata_num_golpe_volume = 12.0;
+    @V(value = "Entre dragões, a razão de tamanho atacante/alvo fica entre este mínimo...", min = 0, max = 10) public static float dragao_dano_razao_min = 0.5f;
+    @V(value = "...e este máximo.", min = 0, max = 10) public static float dragao_dano_razao_max = 2.5f;
+    @V(value = "Entre dragões: multiplicador de dano (dois do mesmo tamanho se ferem devagar).", min = 0, max = 10) public static float dragao_dano_mult = 0.55f;
+    @V(value = "Entre dragões: expoente da razão de tamanho (maior = o grande bate muito mais forte).", min = 0, max = 5) public static double dragao_dano_expoente = 1.5;
+    @V(value = "Entre dragões: corte de dano por ponto de armadura vestida.", min = 0, max = 1) public static double armadura_corte_por_ponto = 0.012;
+    @V(value = "Entre dragões: corte de dano máximo pela armadura.", min = 0, max = 1) public static double armadura_corte_max = 0.33;
+    @S(value = "agarrao_aereo", desc = "Duelo e agarrão no ar (garras travadas, giro caindo). 'Firmeza' vai de 0 a 100; quem chega a 0 solta e cai.")
+    @V(value = "Firmeza inicial: base.", min = 0, max = 100) public static float firmeza_base = 55.0f;
+    @V(value = "Firmeza inicial: a mais pela armadura vestida (multiplica o corte de dano da armadura, 0 a 0,33).", min = 0, max = 300) public static float firmeza_por_armadura = 40.0f;
+    @V(value = "Firmeza inicial: a mais por ponto de tamanho.", min = 0, max = 50) public static float firmeza_por_tamanho = 3.0f;
+    @V(value = "Firmeza inicial: mínimo.", min = 0, max = 100) public static float firmeza_min = 20.0f;
+    @V(value = "Firmeza inicial: máximo.", min = 0, max = 100) public static float firmeza_max = 100.0f;
+    @V(value = "Firmeza a mais para quem começou o agarrão.", min = 0, max = 100) public static float firmeza_bonus_quem_agarra = 10.0f;
+    @V(value = "Chance de um dragão sem montador ser teimoso (não tenta soltar mesmo ferido).", min = 0, max = 1) public static float teimoso_chance = 0.35f;
+    @V(value = "Blocos somados ao comprimento dos dois dragões para poder agarrar.", min = 0, max = 50) public static double alcance_extra = 3.0;
+    @V(value = "Só se agarram dragões de tamanho parecido: o menor precisa ter pelo menos esta fração do maior (menores vão nas garras).", min = 0, max = 1) public static float tamanho_razao_min = 0.6f;
+    @V(value = "Montado, segurar o clique procura dragões neste raio (mais 2 larguras do seu dragão).", min = 0, max = 100) public static double busca_raio_extra = 8.0;
+    @V(value = "Ticks depois de se soltarem até poderem se agarrar de novo.", min = 0, max = 10000) public static int recarga_novo_agarrao = 100;
+    @V(value = "Velocidade com que se afastam ao soltar.", min = 0, max = 5) public static double empurrao_ao_soltar = 0.8;
+    @V(value = "Fração da vida abaixo da qual quem tenta soltar é tido como derrotado e foge.", min = 0, max = 1) public static float derrotado_vida = 0.35f;
+    @V(value = "Ao se separarem e voltarem a circular, a firmeza volta a pelo menos esta fração da inicial.", min = 0, max = 1) public static float firmeza_volta_reagrupar = 0.6f;
+    @V(value = "Ticks em que uma revanche ainda acontece depois de uma queda.", min = 0, max = 100000) public static int revanche_janela = 1600;
+    @V(value = "Distância máxima para a revanche.", min = 0, max = 1000) public static double revanche_distancia = 96.0;
+    @V(value = "Altura do voo que o dragão sem montador faz para voltar à revanche.", min = 0, max = 200) public static double revanche_decolar_altura = 24.0;
+    @V(value = "Revanche começa quando estão a até este múltiplo do alcance de agarrar.", min = 0, max = 20) public static double revanche_alcance_mult = 3.0;
+    @V(value = "Altura das nuvens (Overworld) para onde sobem para o duelo.", min = 0, max = 400) public static double subida_nuvens = 192.0;
+    @V(value = "Fora do Overworld: blocos acima do chão para onde sobem.", min = 0, max = 400) public static double subida_outros_mundos = 90.0;
+    @V(value = "Variação aleatória da altura do duelo (de -25 até este número -25).", min = 0, max = 400) public static int subida_variacao = 60;
+    @V(value = "Altura mínima do duelo acima do chão.", min = 0, max = 400) public static double subida_min_sobre_chao = 40.0;
+    @V(value = "Durante a subida, nunca abaixo desta altura acima do chão.", min = 0, max = 400) public static double subida_min_durante = 30.0;
+    @V(value = "Velocidade do giro circulando (radianos por tick).", min = 0, max = 1) public static float circular_velocidade = 0.028f;
+    @V(value = "Subida circulando: velocidade máxima (blocos por tick).", min = 0, max = 5) public static double subida_velocidade_max = 0.45;
+    @V(value = "Subida circulando: impulso a mais enquanto falta subir.", min = 0, max = 5) public static double subida_impulso = 0.08;
+    @V(value = "Ticks mínimos circulando antes da investida.", min = 0, max = 10000) public static int circular_min = 100;
+    @V(value = "Ticks máximos circulando (investem mesmo sem chegar ao topo).", min = 0, max = 100000) public static int circular_max = 1400;
+    @V(value = "Ticks da investida depois de circular.", min = 1, max = 400) public static int investida_duracao = 26;
+    @V(value = "Ticks da investida quando um ataca o outro direto no ar.", min = 1, max = 400) public static int investida_direta_duracao = 14;
+    @V(value = "Ticks máximos travados antes de se soltarem sozinhos.", min = 1, max = 100000) public static int agarrao_duracao_max = 600;
+    @V(value = "Velocidade do giro travados (radianos por tick).", min = 0, max = 2) public static float giro_velocidade = 0.1f;
+    @V(value = "Travados: velocidade de queda inicial (blocos por tick).", min = 0, max = 5) public static double queda_inicial = 0.12;
+    @V(value = "Travados: aceleração da queda por tick.", min = 0, max = 1) public static double queda_aceleracao = 0.012;
+    @V(value = "Travados: velocidade máxima de queda.", min = 0, max = 5) public static double queda_max = 0.55;
+    @V(value = "Blocos acima do chão (mais a altura do dragão) em que tentam se soltar antes da queda.", min = 0, max = 200) public static double chao_margem_soltar = 14.0;
+    @V(value = "Chance de se soltarem quando o chão se aproxima (senão os dois caem).", min = 0, max = 1) public static float chao_soltar_chance = 0.85f;
+    @V(value = "Blocos acima do chão em que os dois batem juntos.", min = 0, max = 50) public static double chao_margem_bater = 2.0;
+    @V(value = "Firmeza perdida por segundo travados.", min = 0, max = 100) public static float cansaco_por_segundo = 1.0f;
+    @V(value = "Firmeza perdida a mais por segundo com estamina abaixo de 10.", min = 0, max = 100) public static float cansaco_sem_folego = 5.0f;
+    @V(value = "Sem montador: chance por segundo de morder no agarrão.", min = 0, max = 1) public static float ia_morder_chance = 0.55f;
+    @V(value = "Sem montador: tenta soltar abaixo desta fração da vida.", min = 0, max = 1) public static float ia_soltar_vida = 0.35f;
+    @V(value = "Chance por segundo de jogar fora um montador sem sela.", min = 0, max = 1) public static float derrubar_montador_chance = 0.08f;
+    @V(value = "Chance a mais quando o dragão foi mordido naquele segundo.", min = 0, max = 1) public static float derrubar_montador_mordido = 0.07f;
+    @V(value = "Abaixo desta fração da vida o dragão perde o agarrão e cai.", min = 0, max = 1) public static float desiste_vida = 0.15f;
+    @V(value = "Chance por segundo de se separarem quando alguém tenta soltar: base.", min = 0, max = 1) public static float separar_chance_base = 0.1f;
+    @V(value = "Chance a mais por dragão tentando soltar.", min = 0, max = 1) public static float separar_chance_por_quem_solta = 0.15f;
+    @V(value = "Chance a mais: diferença de firmeza dividida por este número.", min = 1, max = 100000) public static float separar_chance_firmeza_div = 300.0f;
+    @V(value = "Estamina gasta por mordida no agarrão.", min = 0, max = 100) public static float mordida_estamina = 3.0f;
+    @V(value = "Ticks entre mordidas no agarrão.", min = 0, max = 400) public static int mordida_recarga = 16;
+    @V(value = "Firmeza que uma mordida tira do outro: mínimo.", min = 0, max = 100) public static float mordida_afrouxa_min = 2.0f;
+    @V(value = "Firmeza que uma mordida tira do outro: base.", min = 0, max = 100) public static float mordida_afrouxa_base = 5.0f;
+    @V(value = "Firmeza que uma mordida tira: a mais pela razão de tamanho mordedor/mordido.", min = 0, max = 100) public static float mordida_afrouxa_tamanho = 2.5f;
+    @V(value = "Terceiro dragão agarrado: firmeza que cada mordida tira, base.", min = 0, max = 100) public static float terceiro_afrouxa_base = 4.0f;
+    @V(value = "Terceiro dragão: a mais pela razão de tamanho.", min = 0, max = 100) public static float terceiro_afrouxa_tamanho = 2.0f;
+    @V(value = "Terceiro dragão: ticks entre mordidas.", min = 0, max = 400) public static int terceiro_recarga = 20;
+    @V(value = "Terceiro dragão sem montador: chance de morder quando pode.", min = 0, max = 1) public static float terceiro_ia_morder_chance = 0.6f;
+    @V(value = "Um dragão se agarra como terceiro a até este múltiplo do alcance.", min = 0, max = 20) public static double terceiro_alcance_mult = 1.5;
+    @V(value = "Sem montador, brigando no ar: a cada meio segundo, 1 chance em N de agarrar.", min = 1, max = 1000) public static int ia_agarrar_chance = 3;
+    @V(value = "Experiência de um dragão de estágio 5 morto (os mais novos dão bem menos: cresce ao cubo do estágio).", min = 0, max = 1000000) public static double xp_morte_adulto = 12000.0;
+    @V(value = "Ticks máximos caindo derrubado do céu.", min = 0, max = 100000) public static int queda_derrubado_max = 600;
+    @S(value = "par", desc = "Par de dragões (formado pelo rugido 2): chamado à distância, ajuda na briga e o mais novo seguindo o mais velho.")
+    @V(value = "Ticks até o primeiro chamado depois que o dragão carrega: mínimo.", min = 0, max = 1000000) public static int par_chamado_primeiro_min = 2400;
+    @V(value = "Ticks até o primeiro chamado: variação aleatória a mais.", min = 0, max = 1000000) public static int par_chamado_primeiro_variacao = 4800;
+    @V(value = "Ticks entre chamados: mínimo.", min = 0, max = 1000000) public static int par_chamado_intervalo_min = 3600;
+    @V(value = "Ticks entre chamados: variação aleatória a mais.", min = 0, max = 1000000) public static int par_chamado_intervalo_variacao = 6000;
+    @V(value = "Só se chamam quando estão mais longe que isto.", min = 0, max = 1000) public static double par_chamado_distancia_min = 24.0;
+    @V(value = "Segundos até o outro responder ao chamado.", min = 0, max = 20) public static float par_resposta_atraso = 1.2f;
+    @V(value = "Ticks em que um golpe recebido de outro dragão ainda conta como briga.", min = 0, max = 10000) public static int par_briga_lembra = 200;
+    @V(value = "Ajuda na briga: voa até o inimigo quando está mais longe que isto (mais a largura do dragão).", min = 0, max = 1000) public static double par_briga_voar_distancia = 32.0;
+    @V(value = "Ajuda na briga: chega voando a esta altura acima do inimigo.", min = 0, max = 100) public static double par_briga_voar_altura = 6.0;
+    @V(value = "Mais novo seguindo o mais velho: blocos de folga somados às larguras dos dois.", min = 0, max = 100) public static double segue_folga = 4.0;
+    @V(value = "Mais novo seguindo: levanta voo para alcançar quando o mais velho está mais longe que isto.", min = 0, max = 1000) public static double segue_voar_distancia = 40.0;
+    @V(value = "Mais novo seguindo: corre quando está mais longe que a folga mais isto.", min = 0, max = 1000) public static double segue_correr_distancia = 12.0;
+    @V(value = "Ticks em que o par ainda pede carinho junto depois que o primeiro pediu.", min = 0, max = 10000) public static int carinho_par_janela = 200;
+    // NUMBERS-END
+
+    // =====================================================================================================
+    // o arquivo
+    // =====================================================================================================
+    public static final ModConfigSpec SPEC;
+    private static final Map<Field, ModConfigSpec.ConfigValue<?>> VALUES = new LinkedHashMap<>();
+
+    static {
+        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+        b.comment("IaF Vivo: números de jogo.",
+                "Edite e salve: com o jogo aberto o arquivo é relido sozinho (alguns valores só valem para o que começar depois).",
+                "Apague uma linha para ela voltar ao padrão. 1 segundo = 20 ticks. Distâncias em blocos, salvo quando dito.",
+                "Estágios do Ice and Fire: 1-2 filhote, 3 jovem, 4-5 adulto. 'Tamanho' é a escala do dragão (cresce com a idade).");
+        boolean open = false;
+        try {
+            for (Field f : Num.class.getDeclaredFields()) {
+                V v = f.getAnnotation(V.class);
+                if (v == null) continue;
+                int mod = f.getModifiers();
+                if (!Modifier.isStatic(mod) || Modifier.isFinal(mod)) throw new IllegalStateException("Num." + f.getName() + " must be static and not final");
+                S s = f.getAnnotation(S.class);
+                if (s != null) {
+                    if (open) b.pop();
+                    b.comment(s.desc()).push(s.value());
+                    open = true;
+                }
+                Class<?> t = f.getType();
+                String name = f.getName();
+                ModConfigSpec.ConfigValue<?> cv;
+                if (t == int.class) {
+                    cv = b.comment(v.value() + range(v)).defineInRange(name, f.getInt(null), (int) Math.max(Integer.MIN_VALUE, v.min()), (int) Math.min(Integer.MAX_VALUE, v.max()));
+                } else if (t == long.class) {
+                    cv = b.comment(v.value() + range(v)).defineInRange(name, f.getLong(null), (long) v.min(), (long) v.max());
+                } else if (t == float.class) {
+                    cv = b.comment(v.value() + range(v)).defineInRange(name, (double) f.getFloat(null), v.min(), v.max());
+                } else if (t == double.class) {
+                    cv = b.comment(v.value() + range(v)).defineInRange(name, f.getDouble(null), v.min(), v.max());
+                } else if (t == boolean.class) {
+                    cv = b.comment(v.value()).define(name, f.getBoolean(null));
+                } else if (t == double[].class || t == float[].class || t == int[].class) {
+                    List<Double> def = new ArrayList<>();
+                    Object arr = f.get(null);
+                    int n = java.lang.reflect.Array.getLength(arr);
+                    for (int i = 0; i < n; i++) def.add(((Number) java.lang.reflect.Array.get(arr, i)).doubleValue());
+                    double lo = v.min(), hi = v.max();
+                    cv = b.comment(v.value() + range(v), "Lista de " + n + " valores (um por estágio, do 1 ao " + n + ").")
+                            .defineList(name, def, () -> 0.0, o -> o instanceof Number x && x.doubleValue() >= lo && x.doubleValue() <= hi);
+                } else {
+                    throw new IllegalStateException("Num." + name + ": type " + t + " not supported");
+                }
+                VALUES.put(f, cv);
+            }
+        } catch (IllegalAccessException e) {
+            throw new RuntimeException(e);
+        }
+        if (open) b.pop();
+        SPEC = b.build();
+    }
+
+    private static String range(V v) {
+        boolean lo = v.min() > -1e8, hi = v.max() < 1e8;
+        if (!lo && !hi) return "";
+        return " (" + (lo ? fmt(v.min()) : "...") + " a " + (hi ? fmt(v.max()) : "...") + ")";
+    }
+    private static String fmt(double d) { return d == Math.rint(d) ? Long.toString((long) d) : Double.toString(d); }
+
+    /** copia o que está no arquivo para os campos */
+    static void load() {
+        for (Map.Entry<Field, ModConfigSpec.ConfigValue<?>> e : VALUES.entrySet()) {
+            Field f = e.getKey();
+            Object o = e.getValue().get();
+            try {
+                Class<?> t = f.getType();
+                if (t == int.class) f.setInt(null, ((Number) o).intValue());
+                else if (t == long.class) f.setLong(null, ((Number) o).longValue());
+                else if (t == float.class) f.setFloat(null, ((Number) o).floatValue());
+                else if (t == double.class) f.setDouble(null, ((Number) o).doubleValue());
+                else if (t == boolean.class) f.setBoolean(null, (Boolean) o);
+                else {
+                    List<?> l = (List<?>) o;
+                    Object def = f.get(null);
+                    int n = java.lang.reflect.Array.getLength(def);
+                    if (l.size() != n) continue;          // wrong length: the default stays
+                    Object arr = java.lang.reflect.Array.newInstance(t.getComponentType(), n);
+                    for (int i = 0; i < n; i++) {
+                        double x = ((Number) l.get(i)).doubleValue();
+                        if (t == double[].class) java.lang.reflect.Array.setDouble(arr, i, x);
+                        else if (t == float[].class) java.lang.reflect.Array.setFloat(arr, i, (float) x);
+                        else java.lang.reflect.Array.setInt(arr, i, (int) Math.round(x));
+                    }
+                    f.set(null, arr);
+                }
+            } catch (IllegalAccessException | RuntimeException ex) {
+                org.slf4j.LoggerFactory.getLogger("iafvivo").warn("[IaF Vivo] numeros: {} could not be read ({}), default kept", f.getName(), ex.toString());
+            }
+        }
+    }
+
+    public static void register(net.neoforged.fml.ModContainer mc, net.neoforged.bus.api.IEventBus bus) {
+        mc.registerConfig(ModConfig.Type.COMMON, SPEC, "iafvivo-numeros.toml");
+        bus.addListener((ModConfigEvent.Loading e) -> { if (e.getConfig().getSpec() == SPEC) load(); });
+        bus.addListener((ModConfigEvent.Reloading e) -> { if (e.getConfig().getSpec() == SPEC) load(); });
+    }
+
+    /** o valor do estágio deste dragão (listas de 5: estágio 1 a 5) */
+    public static double st(double[] perStage, com.github.alexthe666.iceandfire.entity.EntityDragonBase d) {
+        return perStage[Math.max(0, Math.min(perStage.length - 1, d.getDragonStage() - 1))];
+    }
+}

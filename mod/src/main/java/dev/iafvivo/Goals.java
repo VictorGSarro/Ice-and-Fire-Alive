@@ -169,7 +169,7 @@ final class Goals {
 
         /** its partner just asked its owner: it asks too, if it can (until the given tick) */
         private static final Map<EntityDragonBase, Long> NUDGE = java.util.Collections.synchronizedMap(new WeakHashMap<>());
-        static void nudge(EntityDragonBase d) { NUDGE.put(d, d.level().getGameTime() + 200); }
+        static void nudge(EntityDragonBase d) { NUDGE.put(d, d.level().getGameTime() + Num.carinho_par_janela); }
         boolean nudged(long now) { Long n = NUDGE.get(d); return n != null && n > now; }
 
         net.minecraft.world.entity.player.Player owner() {

@@ -146,16 +146,16 @@ public final class Grapple {
     }
 
     static float size(EntityDragonBase d) { return Stride.size(d); }
-    static float baseGrip(EntityDragonBase d) { return Mth.clamp(55 + Combat.armourCut(d) * 40f + size(d) * 3f, 20, 100); }
+    static float baseGrip(EntityDragonBase d) { return Mth.clamp(Num.firmeza_base + Combat.armourCut(d) * Num.firmeza_por_armadura + size(d) * Num.firmeza_por_tamanho, Num.firmeza_min, Num.firmeza_max); }
     /** from its middle to its snout, as drawn (blocks) */
     static double len(EntityDragonBase d) { return 30 * d.getRenderSize() / 48.0; }
-    static double reach(EntityDragonBase a, EntityDragonBase b) { return len(a) + len(b) + 3; }
+    static double reach(EntityDragonBase a, EntityDragonBase b) { return len(a) + len(b) + Num.alcance_extra; }
 
     static boolean canSeize(EntityDragonBase a, EntityDragonBase b) {
         if (a == b || !b.isAlive() || locked(a) || locked(b) || !(b.isFlying() || b.isHovering()) || !(a.isFlying() || a.isHovering())) return false;
         if (a.isTame() && b.isTame() && DragonUtils.hasSameOwner(a, b)) return false;
         if (Roars.mate(a) == b) return false;                                    // its own pair
-        if (Stride.size(b) < Stride.size(a) * 0.6f || Stride.size(a) < Stride.size(b) * 0.6f) return false;   // a much smaller one goes in the talons (Talons)
+        if (Stride.size(b) < Stride.size(a) * Num.tamanho_razao_min || Stride.size(a) < Stride.size(b) * Num.tamanho_razao_min) return false;   // a much smaller one goes in the talons (Talons)
         if (Talons.held(a) || Talons.held(b) || Talons.holding(a) || Talons.holding(b)) return false;
         if (Acts.stunned(a) || Acts.stunned(b) || Acts.locked(a) || Acts.locked(b) || tumbling(a) >= 0 || tumbling(b) >= 0) return false;
         Long again = AGAIN.get(a);
@@ -167,7 +167,7 @@ public final class Grapple {
     /** the rider holds the attack in the air: the nearest flying dragon ahead within reach is seized */
     static boolean tryStart(EntityDragonBase d, ServerPlayer rider) {
         EntityDragonBase best = null; double bd = Double.MAX_VALUE;
-        for (EntityDragonBase o : d.level().getEntitiesOfClass(EntityDragonBase.class, d.getBoundingBox().inflate(d.getBbWidth() * 2 + 8))) {
+        for (EntityDragonBase o : d.level().getEntitiesOfClass(EntityDragonBase.class, d.getBoundingBox().inflate(d.getBbWidth() * 2 + Num.busca_raio_extra))) {
             if (!canSeize(d, o)) continue;
             double dd = o.distanceToSqr(d);
             if (dd < bd) { bd = dd; best = o; }
@@ -192,8 +192,8 @@ public final class Grapple {
         Pair p = new Pair();
         p.phase = phase;
         p.a = a; p.b = b; p.start = a.level().getGameTime();
-        p.gripA = Math.min(100, baseGrip(a) + 10); p.gripB = baseGrip(b);
-        p.stubbornA = a.getRandom().nextFloat() < 0.35f; p.stubbornB = b.getRandom().nextFloat() < 0.35f;
+        p.gripA = Math.min(100, baseGrip(a) + Num.firmeza_bonus_quem_agarra); p.gripB = baseGrip(b);
+        p.stubbornA = a.getRandom().nextFloat() < Num.teimoso_chance; p.stubbornB = b.getRandom().nextFloat() < Num.teimoso_chance;
         p.cx = (a.getX() + b.getX()) / 2; p.cz = (a.getZ() + b.getZ()) / 2;
         p.cy = (a.getY() + a.getBbHeight() / 2 + b.getY() + b.getBbHeight() / 2) / 2;
         p.yaw0 = (float) Math.atan2(b.getZ() - a.getZ(), b.getX() - a.getX());
@@ -204,7 +204,7 @@ public final class Grapple {
         for (EntityDragonBase x : new EntityDragonBase[]{a, b}) { x.setFlying(true); x.setHovering(false); x.getNavigation().stop(); x.setInSittingPose(false); }
         if (phase == 1) { a.level().playSound(null, a.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 3f, 0.7f); tellLocked(p); }
         if (phase == 0) sendClimb(p);
-        else if (phase == 2) beginCharge(p, 14, false);
+        else if (phase == 2) beginCharge(p, Num.investida_direta_duracao, false);
         else send(p, true, 0);
     }
 
@@ -227,8 +227,8 @@ public final class Grapple {
     static void aimClimb(Pair p) {
         var lvl = p.a.level();
         int floor = lvl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(p.cx), Mth.floor(p.cz));
-        double clouds = lvl.dimension() == net.minecraft.world.level.Level.OVERWORLD ? 192 : floor + 90;
-        p.top = Mth.clamp(clouds - 25 + p.a.getRandom().nextInt(61), floor + 40, lvl.getMaxBuildHeight() - 16);
+        double clouds = lvl.dimension() == net.minecraft.world.level.Level.OVERWORLD ? Num.subida_nuvens : floor + Num.subida_outros_mundos;
+        p.top = Mth.clamp(clouds - 25 + p.a.getRandom().nextInt(Num.subida_variacao + 1), floor + Num.subida_min_sobre_chao, lvl.getMaxBuildHeight() - 16);
         p.climbFrom = p.cy;
     }
     /** circling: the climb (from, to) rides in the grip fields, for the rider's bar */
@@ -276,13 +276,13 @@ public final class Grapple {
     static void bite(Pair p, boolean byA) {
         EntityDragonBase att = byA ? p.a : p.b, def = byA ? p.b : p.a;
         long now = att.level().getGameTime();
-        if (p.phase != 1 || (byA ? p.biteA : p.biteB) > now || !Ride.spend(att, 3)) return;
-        if (byA) p.biteA = now + 16; else p.biteB = now + 16;
+        if (p.phase != 1 || (byA ? p.biteA : p.biteB) > now || !Ride.spend(att, Num.mordida_estamina)) return;
+        if (byA) p.biteA = now + Num.mordida_recarga; else p.biteB = now + Num.mordida_recarga;
         Acts.play(att, Acts.BITE_AIR, 0, 0);
         BITING = true;
         try { def.hurt(att.damageSources().mobAttack(att), Combat.damage(att) * Combat.vsDragon(att, def)); } finally { BITING = false; }
         // a bite loosens the other's grip, a bigger biter more; armour worn helps it hold on a little
-        float loosen = Math.max(2f, (5f + 2.5f * size(att) / Math.max(0.5f, size(def))) * (1f - Combat.armourCut(def)));
+        float loosen = Math.max(Num.mordida_afrouxa_min, (Num.mordida_afrouxa_base + Num.mordida_afrouxa_tamanho * size(att) / Math.max(0.5f, size(def))) * (1f - Combat.armourCut(def)));
         if (byA) { p.gripB -= loosen; p.bitB = true; } else { p.gripA -= loosen; p.bitA = true; }
         att.level().playSound(null, def.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.HOSTILE, 2f, 0.6f);
     }
@@ -301,11 +301,11 @@ public final class Grapple {
     static boolean regroup(Pair p) {
         boolean aRuns = p.relA || (!p.relB && p.a.getHealth() / p.a.getMaxHealth() < p.b.getHealth() / p.b.getMaxHealth());
         EntityDragonBase runner = aRuns ? p.a : p.b;
-        boolean beaten = !ridden(runner) && (aRuns ? p.relA : p.relB) && runner.getHealth() < runner.getMaxHealth() * 0.35f;
+        boolean beaten = !ridden(runner) && (aRuns ? p.relA : p.relB) && runner.getHealth() < runner.getMaxHealth() * Num.derrotado_vida;
         if (beaten) return false;
         p.phase = 0; p.start = p.a.level().getGameTime(); p.fall = 0; p.pulled = false; p.modeA = 0; p.modeB = 0;
         p.relA = false; p.relB = false;
-        p.gripA = Math.max(p.gripA, baseGrip(p.a) * 0.6f); p.gripB = Math.max(p.gripB, baseGrip(p.b) * 0.6f);
+        p.gripA = Math.max(p.gripA, baseGrip(p.a) * Num.firmeza_volta_reagrupar); p.gripB = Math.max(p.gripB, baseGrip(p.b) * Num.firmeza_volta_reagrupar);
         p.cx = (p.a.getX() + p.b.getX()) / 2; p.cz = (p.a.getZ() + p.b.getZ()) / 2;
         p.yaw0 = (float) Math.atan2(p.b.getZ() - p.a.getZ(), p.b.getX() - p.a.getX()); p.angle = 0f;
         p.cy = (p.a.getY() + p.a.getBbHeight() / 2 + p.b.getY() + p.b.getBbHeight() / 2) / 2;
@@ -321,11 +321,11 @@ public final class Grapple {
         PAIRS.remove(p);
         PARTNER.remove(p.a); PARTNER.remove(p.b);
         long now = p.a.level().getGameTime();
-        AGAIN.put(p.a, now + 100); AGAIN.put(p.b, now + 100);
+        AGAIN.put(p.a, now + Num.recarga_novo_agarrao); AGAIN.put(p.b, now + Num.recarga_novo_agarrao);
         boolean aFalls = how == A_FALLS || how == BOTH_FALL, bFalls = how == B_FALLS || how == BOTH_FALL;
         Vec3 apart = p.b.position().subtract(p.a.position()).multiply(1, 0, 1).normalize();
-        if (aFalls) { p.a.setFlying(false); p.a.setHovering(false); TUMBLE.put(p.a, now); } else p.a.setDeltaMovement(apart.scale(-0.8));
-        if (bFalls) { p.b.setFlying(false); p.b.setHovering(false); TUMBLE.put(p.b, now); } else p.b.setDeltaMovement(apart.scale(0.8));
+        if (aFalls) { p.a.setFlying(false); p.a.setHovering(false); TUMBLE.put(p.a, now); } else p.a.setDeltaMovement(apart.scale(-Num.empurrao_ao_soltar));
+        if (bFalls) { p.b.setFlying(false); p.b.setHovering(false); TUMBLE.put(p.b, now); } else p.b.setDeltaMovement(apart.scale(Num.empurrao_ao_soltar));
         send(p, false, (aFalls ? F_A_FALLS : 0) | (bFalls ? F_B_FALLS : 0));
         // broken apart: whoever wanted out (or is the worse hurt) really flees, and leaves the other alone
         if (how == SEPARATE) {               // only a beaten one is let go of this way (regroup said no)
@@ -337,8 +337,8 @@ public final class Grapple {
         if (aFalls || bFalls) {
             for (EntityDragonBase x : new EntityDragonBase[]{p.a, p.b}) {
                 EntityDragonBase o = x == p.a ? p.b : p.a;
-                boolean fine = x.isAlive() && !x.isModelDead() && (ridden(x) || x.getHealth() >= x.getMaxHealth() * 0.35f);
-                if (fine && o.isAlive() && !o.isModelDead()) REMATCH.put(x, new Object[]{o, now + 1600});
+                boolean fine = x.isAlive() && !x.isModelDead() && (ridden(x) || x.getHealth() >= x.getMaxHealth() * Num.derrotado_vida);
+                if (fine && o.isAlive() && !o.isModelDead()) REMATCH.put(x, new Object[]{o, now + (long) Num.revanche_janela});
                 else { REMATCH.remove(x); REMATCH.remove(o); break; }
             }
         }
@@ -362,10 +362,10 @@ public final class Grapple {
                     if (Math.abs(look) > 0.25f) p.top = Mth.clamp(p.top + look * 0.5, p.climbFrom - 40, a.level().getMaxBuildHeight() - 16);
                 }
             int floor = a.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(p.cx), Mth.floor(p.cz));
-            p.top = Math.max(p.top, floor + 30);
-            p.angle += 0.028f;
+            p.top = Math.max(p.top, floor + Num.subida_min_durante);
+            p.angle += Num.circular_velocidade;
             double gap = p.top - p.cy;
-            p.cy += Mth.clamp(gap * 0.05, -0.3, 0.45) + (gap > 0 ? 0.08 : 0);
+            p.cy += Mth.clamp(gap * 0.05, -0.3, Num.subida_velocidade_max) + (gap > 0 ? Num.subida_impulso : 0);
             if (p.cy > p.top && gap > -0.1) p.cy = p.top;
             double wide = span * (1.6 + 0.6 * Math.sin(t * 0.045));
             double bob = Math.sin(t * 0.08) * 1.5;
@@ -376,10 +376,10 @@ public final class Grapple {
             boolean steering = false;
             for (EntityDragonBase x : new EntityDragonBase[]{a, b})
                 if (ridden(x) && x.getPassengers().get(0) instanceof Player r && Math.abs(r.getXRot()) > 25f) steering = true;
-            if ((Math.abs(p.top - p.cy) < 1.5 && t > 100 && !steering) || t > 1400) {
+            if ((Math.abs(p.top - p.cy) < 1.5 && t > Num.circular_min && !steering) || t > Num.circular_max) {
                 // the charge: the one above (now) stoops, the other rolls onto its back, talons up
                 p.chargeFrom = wide;
-                beginCharge(p, 26, true);
+                beginCharge(p, Num.investida_duracao, true);
             }
             return;
         }
@@ -416,11 +416,11 @@ public final class Grapple {
             }
             return;
         }
-        if (t > 600) { end(p, SEPARATE); return; }
+        if (t > Num.agarrao_duracao_max) { end(p, SEPARATE); return; }
         // talons locked, as eagles do: wings flailing they spin down together, turning round and round (the pair's
         // line wheeling) and tumbling over and back, now one on top, now the other, falling faster and faster
-        p.angle += 0.1f;
-        p.fall = Math.min(0.55, (p.fall <= 0 ? 0.12 : p.fall) + 0.012);
+        p.angle += Num.giro_velocidade;
+        p.fall = Math.min(Num.queda_max, (p.fall <= 0 ? Num.queda_inicial : p.fall) + Num.queda_aceleracao);
         p.cy -= p.fall;
         double phi = LOCK_TILT * Math.cos(t * 0.08), sgn = p.aStoops ? -1 : 1;
         double dx = Math.cos(p.yaw0 + p.angle) * Math.cos(phi), dz = Math.sin(p.yaw0 + p.angle) * Math.cos(phi), dy = sgn * Math.sin(phi);
@@ -429,24 +429,24 @@ public final class Grapple {
         // the ground coming up: like eagles they let go just before it and fly up again (back to circling); now and
         // then they hold on too long and both crash
         int ground = a.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(p.cx), Mth.floor(p.cz));
-        if (p.cy - ground < Math.max(a.getBbHeight(), b.getBbHeight()) * 0.8 + 2) { end(p, BOTH_FALL); return; }
-        if (p.cy - ground < Math.max(a.getBbHeight(), b.getBbHeight()) + 14 + p.fall * 10 && p.gripA > 0 && p.gripB > 0 && !p.pulled) {
+        if (p.cy - ground < Math.max(a.getBbHeight(), b.getBbHeight()) * 0.8 + Num.chao_margem_bater) { end(p, BOTH_FALL); return; }
+        if (p.cy - ground < Math.max(a.getBbHeight(), b.getBbHeight()) + Num.chao_margem_soltar + p.fall * 10 && p.gripA > 0 && p.gripB > 0 && !p.pulled) {
             p.pulled = true;
-            if (a.getRandom().nextFloat() < 0.85f) { end(p, SEPARATE); return; }
+            if (a.getRandom().nextFloat() < Num.chao_soltar_chance) { end(p, SEPARATE); return; }
         }
         if (t % 20 != 19) return;
         // a round: grips tire (faster when out of breath); the riderless choose; letting go may come off
-        p.gripA -= 1 + (Ride.stamina(a) < 10 ? 5 : 0);              // grips tire slowly (out of breath, fast)
-        p.gripB -= 1 + (Ride.stamina(b) < 10 ? 5 : 0);
-        if (!ridden(a)) { if (a.getRandom().nextFloat() < 0.55f) bite(p, true); p.relA = !p.stubbornA && a.getHealth() < a.getMaxHealth() * 0.35f; }
+        p.gripA -= Num.cansaco_por_segundo + (Ride.stamina(a) < 10 ? Num.cansaco_sem_folego : 0);              // grips tire slowly (out of breath, fast)
+        p.gripB -= Num.cansaco_por_segundo + (Ride.stamina(b) < 10 ? Num.cansaco_sem_folego : 0);
+        if (!ridden(a)) { if (a.getRandom().nextFloat() < Num.ia_morder_chance) bite(p, true); p.relA = !p.stubbornA && a.getHealth() < a.getMaxHealth() * Num.ia_soltar_vida; }
         else if (p.modeA == 1) bite(p, true);                       // the rider chose to bite: it keeps at it
-        if (!ridden(b)) { if (b.getRandom().nextFloat() < 0.55f) bite(p, false); p.relB = !p.stubbornB && b.getHealth() < b.getMaxHealth() * 0.35f; }
+        if (!ridden(b)) { if (b.getRandom().nextFloat() < Num.ia_morder_chance) bite(p, false); p.relB = !p.stubbornB && b.getHealth() < b.getMaxHealth() * Num.ia_soltar_vida; }
         else if (p.modeB == 1) bite(p, false);
         // a rider without a saddle (or body armour) may be thrown off by the shaking
         for (boolean isA : new boolean[]{true, false}) {
             EntityDragonBase x = isA ? a : b;
             boolean bitten = isA ? p.bitA : p.bitB;
-            if (ridden(x) && !Saddle.strapped(x) && x.getRandom().nextFloat() < 0.08f + (bitten ? 0.07f : 0f)) {
+            if (ridden(x) && !Saddle.strapped(x) && x.getRandom().nextFloat() < Num.derrubar_montador_chance + (bitten ? Num.derrubar_montador_mordido : 0f)) {
                 Player r = (Player) x.getPassengers().get(0);
                 r.stopRiding();
                 r.push((x.getRandom().nextFloat() - 0.5f) * 1.2f, 0.3f, (x.getRandom().nextFloat() - 0.5f) * 1.2f);
@@ -455,14 +455,14 @@ public final class Grapple {
             }
         }
         p.bitA = false; p.bitB = false;
-        boolean aGone = p.gripA <= 0 || a.getHealth() < a.getMaxHealth() * 0.15f, bGone = p.gripB <= 0 || b.getHealth() < b.getMaxHealth() * 0.15f;
+        boolean aGone = p.gripA <= 0 || a.getHealth() < a.getMaxHealth() * Num.desiste_vida, bGone = p.gripB <= 0 || b.getHealth() < b.getMaxHealth() * Num.desiste_vida;
         if (a.isModelDead() || a.getHealth() <= 0) { end(p, A_FALLS); return; }          // killed: only it falls
         if (b.isModelDead() || b.getHealth() <= 0) { end(p, B_FALLS); return; }
         if (aGone && bGone) { end(p, BOTH_FALL); return; }
         if (aGone) { end(p, A_FALLS); return; }
         if (bGone) { end(p, B_FALLS); return; }
         int letting = (p.relA ? 1 : 0) + (p.relB ? 1 : 0);
-        if (letting > 0 && a.getRandom().nextFloat() < 0.10f + 0.15f * letting + Math.abs(p.gripA - p.gripB) / 300f) { end(p, SEPARATE); return; }
+        if (letting > 0 && a.getRandom().nextFloat() < Num.separar_chance_base + Num.separar_chance_por_quem_solta * letting + Math.abs(p.gripA - p.gripB) / Num.separar_chance_firmeza_div) { end(p, SEPARATE); return; }
         send(p, true, 0);
     }
 
@@ -533,7 +533,7 @@ public final class Grapple {
         if (h == null) return;
         sendHelp(d, h.on, false);
         Vec3 away = d.position().subtract(h.on.position()).normalize();
-        d.setDeltaMovement(away.scale(0.8));
+        d.setDeltaMovement(away.scale(Num.empurrao_ao_soltar));
         d.setFlying(true);
     }
     static void sendHelp(EntityDragonBase d, EntityDragonBase on, boolean onOff) {
@@ -558,18 +558,18 @@ public final class Grapple {
         Vec3 at = c.add(away.scale(sep));
         place(d, at.x, at.y, at.z, on);
         long now = d.level().getGameTime();
-        if (now >= h.nextBite && (ridden(d) ? h.mode == 1 : d.getRandom().nextFloat() < 0.6f) && p.phase == 1) helperBite(h, d);
+        if (now >= h.nextBite && (ridden(d) ? h.mode == 1 : d.getRandom().nextFloat() < Num.terceiro_ia_morder_chance) && p.phase == 1) helperBite(h, d);
     }
     static void helperBite(Help h) { for (var en : HELPERS.entrySet()) if (en.getValue() == h) { helperBite(h, en.getKey()); return; } }
     static void helperBite(Help h, EntityDragonBase d) {
         long now = d.level().getGameTime();
         Pair p = pairOf(h.on);
-        if (p == null || p.phase != 1 || now < h.nextBite || !Ride.spend(d, 3)) return;
-        h.nextBite = now + 20;
+        if (p == null || p.phase != 1 || now < h.nextBite || !Ride.spend(d, Num.mordida_estamina)) return;
+        h.nextBite = now + Num.terceiro_recarga;
         Acts.play(d, Acts.BITE_AIR, 0, 0);
         BITING = true;
         try { h.on.hurt(d.damageSources().mobAttack(d), Combat.damage(d) * Combat.vsDragon(d, h.on)); } finally { BITING = false; }
-        float loosen = Math.max(2f, (4f + 2f * size(d) / Math.max(0.5f, size(h.on))) * (1f - Combat.armourCut(h.on)));
+        float loosen = Math.max(Num.mordida_afrouxa_min, (Num.terceiro_afrouxa_base + Num.terceiro_afrouxa_tamanho * size(d) / Math.max(0.5f, size(h.on))) * (1f - Combat.armourCut(h.on)));
         if (p.a == h.on) p.gripA -= loosen; else p.gripB -= loosen;
         d.level().playSound(null, h.on.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.HOSTILE, 2f, 0.7f);
     }
@@ -580,7 +580,7 @@ public final class Grapple {
     /** a grown dragon is worth as much as the ender dragon; the younger, far less (a hatchling next to nothing) */
     static int deathXp(EntityDragonBase d) {
         double k = Mth.clamp(d.getDragonStage(), 1, 5) / 5.0;
-        return (int) Math.round(12000 * k * k * k);
+        return (int) Math.round(Num.xp_morte_adulto * k * k * k);
     }
 
     /** a dragon died: everyone who was fighting it (locked on it, holding it, or who hurt it last) hears of it */
@@ -599,14 +599,14 @@ public final class Grapple {
         if (m == null) return;
         EntityDragonBase o = (EntityDragonBase) m[0];
         if ((long) m[1] < now || !d.isAlive() || !o.isAlive() || o.isModelDead() || d.isModelDead() || o.isRemoved() || o.level() != d.level() || Goals.Flee.fleeing(d)
-                || o.distanceTo(d) > 96) { REMATCH.remove(d); return; }
+                || o.distanceTo(d) > Num.revanche_distancia) { REMATCH.remove(d); return; }
         if (locked(d) || locked(o) || Acts.stunned(d) || Acts.locked(d) || tumbling(d) >= 0) return;
         boolean air = d.isFlying() || d.isHovering();
         if (!ridden(d)) {
             d.setTarget(o);
-            if (!air && !Acts.stunned(d)) Goals.flyTo(d, d.position().add(0, 24, 0));
+            if (!air && !Acts.stunned(d)) Goals.flyTo(d, d.position().add(0, Num.revanche_decolar_altura, 0));
         }
-        if (air && (o.isFlying() || o.isHovering()) && o.distanceTo(d) < reach(d, o) * 3 && !Acts.stunned(o) && !Acts.locked(o) && tumbling(o) < 0) {
+        if (air && (o.isFlying() || o.isHovering()) && o.distanceTo(d) < reach(d, o) * Num.revanche_alcance_mult && !Acts.stunned(o) && !Acts.locked(o) && tumbling(o) < 0) {
             REMATCH.remove(d); REMATCH.remove(o);
             start(d, o, 0);
         }
@@ -662,14 +662,14 @@ public final class Grapple {
             // knocked out of the sky: it falls all the way (Acts stuns it where it lands)
             Long fell = TUMBLE.get(d);
             if (fell != null) {
-                if (now - fell > 600) TUMBLE.remove(d);
+                if (now - fell > Num.queda_derrubado_max) TUMBLE.remove(d);
                 else if (!locked(d)) { d.setFlying(false); d.setHovering(false); }
             }
             if (d.tickCount % 20 == 5) Goals.Flee.chase(d);
             if (d.tickCount % 10 == 3) rematch(d, now);
             // wild (and riderless) dragons fighting in the air seize each other now and then
-            if (d.tickCount % 10 == 0 && !ridden(d) && d.getTarget() instanceof EntityDragonBase t && d.getRandom().nextInt(3) == 0) {
-                if (pairOf(t) != null && !locked(d) && (d.isFlying() || d.isHovering()) && d.distanceTo(t) < reach(d, t) * 1.5) join(d, t);   // its quarry is locked with another: it clings on too
+            if (d.tickCount % 10 == 0 && !ridden(d) && d.getTarget() instanceof EntityDragonBase t && d.getRandom().nextInt(Math.max(1, Num.ia_agarrar_chance)) == 0) {
+                if (pairOf(t) != null && !locked(d) && (d.isFlying() || d.isHovering()) && d.distanceTo(t) < reach(d, t) * Num.terceiro_alcance_mult) join(d, t);   // its quarry is locked with another: it clings on too
                 else if (canSeize(d, t)) start(d, t, 2);
                 else if ((d.isFlying() || d.isHovering()) && t.distanceTo(d) < reach(d, t) + 2 && Talons.snatchable(d, t)) Talons.take(d, t);   // a much smaller one: in the talons
             }

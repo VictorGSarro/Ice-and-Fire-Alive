@@ -92,7 +92,7 @@ public final class Combat {
 
     private static final java.util.Map<EntityDragonBase, Long> READY = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     /** ticks between blows: a small dragon strikes more often */
-    static int cooldown(EntityDragonBase d) { return Mth.clamp(Math.round(8 + 3 * Stride.size(d)), 8, 32); }
+    static int cooldown(EntityDragonBase d) { return Mth.clamp(Math.round(Num.recarga_base + Num.recarga_por_tamanho * Stride.size(d)), Num.recarga_min, Num.recarga_max); }
 
     static void input(EntityDragonBase d, ServerPlayer rider, int action) {
         if (action >= GRAPPLE_BITE) { Grapple.input(d, rider, action); return; }
@@ -107,23 +107,23 @@ public final class Combat {
         Long ready = READY.get(d);
         if (ready != null && now < ready) return;
         boolean air = d.isFlying() || d.isHovering();
-        float cost = air ? (action == HOLD || action == HOLD_BACK ? 10 : 8) : switch (action) { case DOUBLE -> 14; case HOLD -> 12; case HOLD_BACK -> 10; default -> 6; };
+        float cost = air ? (action == HOLD || action == HOLD_BACK ? Num.estamina_segurar_ar : Num.estamina_garras_ar) : switch (action) { case DOUBLE -> Num.estamina_sacudir; case HOLD -> Num.estamina_asa; case HOLD_BACK -> Num.estamina_rabada; default -> Num.estamina_mordida; };
         if (!Ride.spend(d, cost)) { rider.displayClientMessage(net.minecraft.network.chat.Component.translatable("iafvivo.hud.tired"), true); return; }
-        READY.put(d, now + cooldown(d) + (action == DOUBLE ? 30 : 0));
+        READY.put(d, now + cooldown(d) + (action == DOUBLE ? Num.recarga_extra_sacudir : 0));
         if (air) {
             if (Lock.target(d) instanceof EntityDragonBase t && Grapple.locked(t) && Grapple.partner(t) != null && Grapple.partner(t) != d
-                    && d.distanceTo(t) < Grapple.reach(d, t) * 1.5 && Grapple.join(d, t)) return;   // the one locked on is in a hold: cling on too
+                    && d.distanceTo(t) < Grapple.reach(d, t) * Num.terceiro_alcance_mult && Grapple.join(d, t)) return;   // the one locked on is in a hold: cling on too
             if (Grapple.tryStart(d, rider)) return;                  // a flying dragon its size in reach: straight into the hold
             Acts.play(d, Acts.CLAWS, 0, 0);
             // the talons: what is too small to wrestle (and too big to die of it) is taken and carried off; the rest is raked
-            later(d, 0.6f, x -> { if (!Talons.grab(x)) strike(x, front(x, 0.9f, 1.4f).move(0, -x.getBbHeight() * 0.4, 0), 1.3f, 0.6f, 0.3f); });
+            later(d, 0.6f, x -> { if (!Talons.grab(x)) strike(x, front(x, Num.garras_ar_alcance, Num.garras_ar_largura).move(0, -x.getBbHeight() * 0.4, 0), Num.garras_ar_dano, Num.garras_ar_empurrao, Num.garras_ar_ergue); });
             return;
         }
         switch (action) {
             case DOUBLE -> { Acts.play(d, Acts.SHAKE, 0, 0); later(d, 0.45f, Shake::seize); }
-            case HOLD -> { Acts.play(d, Acts.WINGS, 0, 0); later(d, 0.76f, x -> strike(x, front(x, 1.25f, 1.6f), 1.0f, 2.2f, 0.5f)); }
+            case HOLD -> { Acts.play(d, Acts.WINGS, 0, 0); later(d, 0.76f, x -> strike(x, front(x, Num.asa_alcance, Num.asa_largura), Num.asa_dano, Num.asa_empurrao, Num.asa_ergue)); }
             case HOLD_BACK -> { Acts.play(d, Acts.TAIL, 0, 0); later(d, 0.7f, Combat::tailSweep); }
-            default -> { Acts.play(d, Acts.BITE, 0, 0); later(d, 0.38f, x -> strike(x, head(x, 1.35f), 1.0f, 0.4f, 0.1f)); }
+            default -> { Acts.play(d, Acts.BITE, 0, 0); later(d, 0.38f, x -> strike(x, head(x, Num.mordida_alcance), Num.mordida_dano, Num.mordida_empurrao, Num.mordida_ergue)); }
         }
     }
 
@@ -162,9 +162,9 @@ public final class Combat {
 
     /** much smaller than the dragon (not a player): one blow kills it */
     static boolean fatal(EntityDragonBase d, LivingEntity t) {
-        if (t instanceof Player || d.getDragonStage() < 2) return false;
+        if (t instanceof Player || d.getDragonStage() < Num.mata_num_golpe_estagio_min) return false;
         double mine = d.getBbWidth() * d.getBbWidth() * d.getBbHeight(), its = t.getBbWidth() * t.getBbWidth() * t.getBbHeight();
-        return its * 12 < mine;
+        return its * Num.mata_num_golpe_volume < mine;
     }
 
     /**
@@ -173,8 +173,8 @@ public final class Combat {
      */
     public static float vsDragon(EntityDragonBase att, LivingEntity t) {
         if (!(t instanceof EntityDragonBase o)) return 1f;
-        float r = Mth.clamp(Stride.size(att) / Math.max(0.3f, Stride.size(o)), 0.5f, 2.5f);
-        return 0.55f * (float) Math.pow(r, 1.5);
+        float r = Mth.clamp(Stride.size(att) / Math.max(0.3f, Stride.size(o)), Num.dragao_dano_razao_min, Num.dragao_dano_razao_max);
+        return Num.dragao_dano_mult * (float) Math.pow(r, Num.dragao_dano_expoente);
     }
 
     /**
@@ -185,11 +185,11 @@ public final class Combat {
         var a = d.getAttribute(Attributes.ARMOR);
         if (a == null) return 0f;
         double worn = Math.max(0, d.getArmorValue() - a.getBaseValue());
-        return (float) Mth.clamp(worn * 0.012, 0, 0.33);
+        return (float) Mth.clamp(worn * Num.armadura_corte_por_ponto, 0, Num.armadura_corte_max);
     }
     static float damage(EntityDragonBase d) {
         var a = d.getAttribute(Attributes.ATTACK_DAMAGE);
-        return (a != null ? (float) a.getValue() : 4f + 2f * d.getDragonStage()) * 1.6f;
+        return (a != null ? (float) a.getValue() : Num.dano_sem_atributo_base + Num.dano_sem_atributo_por_estagio * d.getDragonStage()) * Num.dano_mult_geral;
     }
 
     static void hit(EntityDragonBase d, LivingEntity t, float mul, double knock, double lift, Vec3 dir) {
@@ -222,7 +222,7 @@ public final class Combat {
     /** the tail sweeps round behind: everything within its length, behind the hips, flung sideways */
     static void tailSweep(EntityDragonBase d) {
         float b = bpu(d);
-        double len = 46 * b;
+        double len = Num.rabada_comprimento * b;
         Vec3 f = fwd(d), c = d.position();
         AABB box = new AABB(c, c).inflate(len, Math.max(2, 8 * b), len);
         for (LivingEntity t : foes(d, box)) {
@@ -230,7 +230,7 @@ public final class Combat {
             double dist = to.horizontalDistance();
             if (dist > len || dist < 1e-3 || to.multiply(1, 0, 1).normalize().dot(f) > -0.2) continue;   // behind only
             Vec3 side = new Vec3(-f.z, 0, f.x);
-            hit(d, t, 1.2f, 1.6, 0.35, side.scale(Math.signum(to.dot(side)) == 0 ? 1 : Math.signum(to.dot(side))));
+            hit(d, t, Num.rabada_dano, Num.rabada_empurrao, Num.rabada_ergue, side.scale(Math.signum(to.dot(side)) == 0 ? 1 : Math.signum(to.dot(side))));
         }
         d.level().playSound(null, d.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.NEUTRAL, 2f, 0.5f);
     }
@@ -247,8 +247,8 @@ public final class Combat {
 
         static void seize(EntityDragonBase d) {
             LivingEntity best = null; double bd = Double.MAX_VALUE;
-            for (LivingEntity t : foes(d, head(d, 1.4f))) {
-                if (t.getBbWidth() * t.getBbHeight() > d.getBbWidth() * d.getBbHeight() * 0.5) continue;   // too big to shake
+            for (LivingEntity t : foes(d, head(d, Num.sacudir_alcance))) {
+                if (t.getBbWidth() * t.getBbHeight() > d.getBbWidth() * d.getBbHeight() * Num.sacudir_tamanho_max) continue;   // too big to shake
                 double dd = t.distanceToSqr(d);
                 if (dd < bd) { bd = dd; best = t; }
             }
@@ -265,11 +265,11 @@ public final class Combat {
             for (int i = HELD.size() - 1; i >= 0; i--) {
                 Held h = HELD.get(i);
                 long t = h.d().level().getGameTime() - h.start();
-                if (!h.d().isAlive() || !h.t().isAlive() || t > 42) {
+                if (!h.d().isAlive() || !h.t().isAlive() || t > Num.sacudir_duracao) {
                     HELD.remove(i);
                     if (h.t().isAlive()) {       // thrown aside, limp: the bite's full weight now (what was spared in the jaws too)
                         Vec3 f = fwd(h.d());
-                        h.t().push(-f.z * 1.6 + f.x * 0.6, 0.7, f.x * 1.6 + f.z * 0.6);
+                        h.t().push(-f.z * Num.sacudir_arremesso + f.x * 0.6, Num.sacudir_arremesso_ergue, f.x * Num.sacudir_arremesso + f.z * 0.6);
                         h.t().hurtMarked = true;
                         Ragdoll.send(h.t(), 50, false);
                         h.t().invulnerableTime = 0;
@@ -285,9 +285,9 @@ public final class Combat {
                 h.t().teleportTo(at.x, at.y, at.z);
                 h.t().setDeltaMovement(Vec3.ZERO);
                 h.t().fallDistance = 0;
-                if (t % 7 == 3) {
+                if (t % Num.sacudir_intervalo == Num.sacudir_intervalo / 2) {
                     float before = h.t().getHealth();
-                    hit(h.d(), h.t(), 0.6f, 0, 0, Vec3.ZERO, true);
+                    hit(h.d(), h.t(), Num.sacudir_dano, 0, 0, Vec3.ZERO, true);
                     if (h.t().getHealth() >= before - 0.01f) h.spare(0.6f);   // would have killed it: owed at the throw
                 }
             }
