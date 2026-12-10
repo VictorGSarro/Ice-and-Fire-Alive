@@ -160,6 +160,46 @@ public final class Num {
     @V(value = "Mais novo seguindo: levanta voo para alcançar quando o mais velho está mais longe que isto.", min = 0, max = 1000) public static double segue_voar_distancia = 40.0;
     @V(value = "Mais novo seguindo: corre quando está mais longe que a folga mais isto.", min = 0, max = 1000) public static double segue_correr_distancia = 12.0;
     @V(value = "Ticks em que o par ainda pede carinho junto depois que o primeiro pediu.", min = 0, max = 10000) public static int carinho_par_janela = 200;
+    @S(value = "voo_montado", desc = "Voo do dragão montado (roda no jogo de quem monta). Velocidades em blocos por tick; 'cruzeiro' é a velocidade normal com W.")
+    @V(value = "Cruzeiro: multiplica a velocidade de movimento do dragão.", min = 0, max = 50) public static double voo_cruzeiro_base = 5.2;
+    @V(value = "Cruzeiro: a mais para os dragões mais rápidos da espécie (de 0 até isto).", min = 0, max = 50) public static double voo_cruzeiro_bonus = 1.5;
+    @V(value = "Espaço (impulso): velocidade ganha por tick, em fração do cruzeiro.", min = 0, max = 1) public static double voo_impulso = 0.07;
+    @V(value = "W: velocidade ganha por tick até o cruzeiro, em fração do cruzeiro.", min = 0, max = 1) public static double voo_acelerar_w = 0.03;
+    @V(value = "Descendo: velocidade ganha por tick (fração do cruzeiro, vezes a inclinação).", min = 0, max = 1) public static double voo_ganho_mergulho = 0.025;
+    @V(value = "Subindo: velocidade perdida por tick (fração do cruzeiro, vezes a inclinação).", min = 0, max = 1) public static double voo_perda_subida = 0.012;
+    @V(value = "Curva acima do cruzeiro: velocidade perdida por grau virado.", min = 0, max = 1) public static double voo_perda_curva = 0.004;
+    @V(value = "Freio (S ou Shift): velocidade perdida por tick, em fração do cruzeiro.", min = 0, max = 1) public static double voo_freio = 0.06;
+    @V(value = "Graus por tick que o nariz acompanha a câmera (menor = mais lento para mergulhar).", min = 0.1, max = 90) public static float voo_giro_nariz = 6.0f;
+    @V(value = "Velocidade mínima sem frear, em fração do cruzeiro.", min = 0, max = 5) public static double voo_velocidade_min = 0.2;
+    @V(value = "Velocidade máxima, em fração do cruzeiro.", min = 0, max = 10) public static double voo_velocidade_max = 1.6;
+    @V(value = "Velocidade máxima de subida, em fração do cruzeiro.", min = 0, max = 5) public static double voo_subida_max = 0.75;
+    @V(value = "A/D voando: deslocamento para o lado, em fração do cruzeiro.", min = 0, max = 5) public static double voo_lateral = 0.25;
+    @V(value = "Quanto a velocidade real se aproxima da desejada por tick (maior = mais seco).", min = 0.01, max = 1) public static double voo_resposta = 0.15;
+    @V(value = "Ticks de impulso com estamina cheia.", min = 1, max = 100000) public static float voo_estamina_impulso = 70.0f;
+    @V(value = "Ticks planando para recuperar a estamina toda.", min = 1, max = 100000) public static float voo_estamina_planando = 120.0f;
+    @V(value = "Ticks voando sem impulso (e sem planar) para recuperar a estamina toda.", min = 1, max = 100000) public static float voo_estamina_outros = 200.0f;
+    @S(value = "vinculo", desc = "Vínculo com o dono, de -100 a 100. Faixas: ódio abaixo de -60, antipatia abaixo de -20, carinho acima de 40, amor acima de 80.")
+    @V(value = "Vínculo de um dragão com um dono novo.", min = -100, max = 100) public static float vinculo_inicial = 20.0f;
+    @V(value = "Abaixo disto: ódio (sai do ninho, desobedece muito).", min = -100, max = 100) public static float vinculo_faixa_odio = -60.0f;
+    @V(value = "Abaixo disto: antipatia.", min = -100, max = 100) public static float vinculo_faixa_antipatia = -20.0f;
+    @V(value = "Acima disto: carinho (pede carinho sozinho).", min = -100, max = 100) public static float vinculo_faixa_carinho = 40.0f;
+    @V(value = "Acima disto: amor.", min = -100, max = 100) public static float vinculo_faixa_amor = 80.0f;
+    @V(value = "Chance de desobedecer uma ordem com ódio.", min = 0, max = 1) public static float desobedece_odio = 0.6f;
+    @V(value = "Chance de desobedecer uma ordem com antipatia.", min = 0, max = 1) public static float desobedece_antipatia = 0.25f;
+    @V(value = "Vínculo ganho com carinho quando ele pediu.", min = -100, max = 100) public static float carinho_pedido = 5.0f;
+    @V(value = "Vínculo ganho com carinho (uma vez por minuto).", min = -100, max = 100) public static float carinho_normal = 3.0f;
+    @V(value = "Vínculo ganho com carinho repetido dentro do mesmo minuto.", min = -100, max = 100) public static float carinho_repetido = 0.3f;
+    @V(value = "Vínculo ganho comendo da mão do dono com fome abaixo de 50.", min = -100, max = 100) public static float comida_com_fome = 3.0f;
+    @V(value = "Vínculo ganho comendo da mão do dono sem fome.", min = -100, max = 100) public static float comida_sem_fome = 1.5f;
+    @V(value = "Vínculo perdido quando acordado (uma vez a cada 2 minutos).", min = -100, max = 100) public static float acordado = -2.0f;
+    @V(value = "Vínculo perdido numa queda forte com o dono montado.", min = -100, max = 100) public static float queda_forte = -3.0f;
+    @V(value = "Vínculo ganho por minuto voando com o dono.", min = -100, max = 100) public static float voo_montado = 0.5f;
+    @V(value = "Vínculo perdido quando o dono o leva a menos de 25% da vida (uma vez a cada 30 s).", min = -100, max = 100) public static float vida_critica = -5.0f;
+    @V(value = "Vínculo perdido por minuto com fome zerada.", min = -100, max = 100) public static float passando_fome = -1.0f;
+    @V(value = "Vínculo ganho a cada 5 minutos pelo ouro e prata perto do ninho: máximo.", min = -100, max = 100) public static float metal_no_ninho_max = 3.0f;
+    @V(value = "Vínculo ganho por bloco de ouro e prata perto do ninho.", min = -100, max = 100) public static float metal_no_ninho_por_bloco = 0.15f;
+    @V(value = "Vínculo perdido quando o dono bate nele.", min = -100, max = 100) public static float golpe_do_dono = -4.0f;
+    @V(value = "Vínculo ganho por presa caçada com o dono a menos de 32 blocos.", min = -100, max = 100) public static float caca_com_dono_perto = 1.0f;
     // NUMBERS-END
 
     // =====================================================================================================

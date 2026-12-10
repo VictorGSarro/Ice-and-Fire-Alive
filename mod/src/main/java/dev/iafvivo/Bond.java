@@ -42,12 +42,12 @@ public final class Bond {
         CompoundTag t = tag(d);
         UUID o = d.getOwnerUUID();
         if (o == null) return 0f;
-        if (!t.hasUUID("bondOwner") || !t.getUUID("bondOwner").equals(o)) { t.putUUID("bondOwner", o); t.putFloat("bond", 20f); }
+        if (!t.hasUUID("bondOwner") || !t.getUUID("bondOwner").equals(o)) { t.putUUID("bondOwner", o); t.putFloat("bond", Num.vinculo_inicial); }
         return t.getFloat("bond");
     }
 
     public static int tier(EntityDragonBase d) { return tierOf(get(d)); }
-    static int tierOf(float b) { return b < -60 ? HATE : b < -20 ? DISLIKE : b > 80 ? LOVE : b > 40 ? AFFECTION : NEUTRAL; }
+    static int tierOf(float b) { return b < Num.vinculo_faixa_odio ? HATE : b < Num.vinculo_faixa_antipatia ? DISLIKE : b > Num.vinculo_faixa_amor ? LOVE : b > Num.vinculo_faixa_carinho ? AFFECTION : NEUTRAL; }
 
     public static void add(EntityDragonBase d, float v) {
         if (d.level().isClientSide || !d.isTame() || d.getOwnerUUID() == null || v == 0) return;
@@ -73,7 +73,7 @@ public final class Bond {
     /** whether it does what it is told (dislike: sometimes not; hate: mostly not) */
     public static boolean obeys(EntityDragonBase d) {
         int t = tier(d);
-        float no = t == HATE ? 0.6f : t == DISLIKE ? 0.25f : 0f;
+        float no = t == HATE ? Num.desobedece_odio : t == DISLIKE ? Num.desobedece_antipatia : 0f;
         return no == 0f || d.getRandom().nextFloat() >= no;
     }
 
@@ -100,15 +100,15 @@ public final class Bond {
 
     /** stroked by its owner: much more when it asked for it; repeated strokes count less */
     public static void stroked(EntityDragonBase d, boolean asked) {
-        if (asked) add(d, 5f);
-        else add(d, ready(d, "stroke", 1200) ? 3f : 0.3f);
+        if (asked) add(d, Num.carinho_pedido);
+        else add(d, ready(d, "stroke", 1200) ? Num.carinho_normal : Num.carinho_repetido);
     }
     /** fed from the hand: more when hungry */
-    public static void fed(EntityDragonBase d) { add(d, d.getHunger() < 50 ? 3f : 1.5f); }
+    public static void fed(EntityDragonBase d) { add(d, d.getHunger() < 50 ? Num.comida_com_fome : Num.comida_sem_fome); }
     /** something done to it while asleep: woken again and again it gets cross */
-    public static void disturbed(EntityDragonBase d) { if (!ready(d, "wake", 2400)) add(d, -2f); }
+    public static void disturbed(EntityDragonBase d) { if (!ready(d, "wake", 2400)) add(d, Num.acordado); }
     /** a hard fall under a rider (driven where it shouldn't go) */
-    public static void hardFall(EntityDragonBase d) { if (d.getControllingPassenger() == d.getOwner() && d.getOwner() != null) add(d, -3f); }
+    public static void hardFall(EntityDragonBase d) { if (d.getControllingPassenger() == d.getOwner() && d.getOwner() != null) add(d, Num.queda_forte); }
 
     private static final Set<Block> METAL = Set.of(Blocks.IRON_BLOCK, Blocks.GOLD_BLOCK, Blocks.COPPER_BLOCK, Blocks.DIAMOND_BLOCK,
             Blocks.EMERALD_BLOCK, Blocks.NETHERITE_BLOCK, Blocks.RAW_GOLD_BLOCK, Blocks.RAW_IRON_BLOCK);
@@ -121,9 +121,9 @@ public final class Bond {
             if (!(e.getEntity() instanceof EntityDragonBase d) || d.level().isClientSide || !d.isTame() || d.tickCount % 20 != 11) return;
             LivingEntity o = d.getOwner();
             boolean ridden = o != null && d.getControllingPassenger() == o;
-            if (ridden && (d.isFlying() || d.isHovering()) && ready(d, "fly", 1200)) add(d, 0.5f);
-            if (ridden && d.getHealth() < d.getMaxHealth() * 0.25f && ready(d, "crit", 600)) add(d, -5f);
-            if (d.getHunger() <= 0 && ready(d, "starve", 1200)) add(d, -1f);
+            if (ridden && (d.isFlying() || d.isHovering()) && ready(d, "fly", 1200)) add(d, Num.voo_montado);
+            if (ridden && d.getHealth() < d.getMaxHealth() * 0.25f && ready(d, "crit", 600)) add(d, Num.vida_critica);
+            if (d.getHunger() <= 0 && ready(d, "starve", 1200)) add(d, Num.passando_fome);
             if (d.hasHomePosition && d.homePos != null && d.tickCount % 200 == 11) {
                 BlockPos h = d.homePos.getPosition();
                 boolean home = d.blockPosition().closerThan(h, 40) && d.homePos.getDimension().equals(d.level().dimension().location().toString());
@@ -131,7 +131,7 @@ public final class Bond {
                     int n = 0;
                     for (BlockPos p : BlockPos.betweenClosed(h.offset(-5, -2, -5), h.offset(5, 3, 5)))
                         if (METAL.contains(d.level().getBlockState(p).getBlock())) n++;
-                    if (n > 0) add(d, Math.min(3f, n * 0.15f));
+                    if (n > 0) add(d, Math.min(Num.metal_no_ninho_max, n * Num.metal_no_ninho_por_bloco));
                 }
                 if (home && tier(d) == LOVE) {
                     for (LivingEntity x : d.level().getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(h).inflate(24),
@@ -149,7 +149,7 @@ public final class Bond {
         public static void hurt(LivingDamageEvent.Post e) { dev.iafvivo.Safe.run("Bond.hurt", () -> hurt$(e)); }
         static void hurt$(LivingDamageEvent.Post e) {
             if (e.getEntity() instanceof EntityDragonBase d && d.isTame() && !d.level().isClientSide
-                    && e.getSource().getEntity() != null && e.getSource().getEntity() == d.getOwner() && ready(d, "hit", 10)) add(d, -4f);
+                    && e.getSource().getEntity() != null && e.getSource().getEntity() == d.getOwner() && ready(d, "hit", 10)) add(d, Num.golpe_do_dono);
         }
 
         /** prey caught with its owner close by */
@@ -157,7 +157,7 @@ public final class Bond {
         public static void kill(LivingDeathEvent e) { dev.iafvivo.Safe.run("Bond.kill", () -> kill$(e)); }
         static void kill$(LivingDeathEvent e) {
             if (e.getSource().getEntity() instanceof EntityDragonBase d && d.isTame() && e.getEntity() instanceof Animal
-                    && d.getOwner() != null && d.getOwner().distanceToSqr(d) < 32 * 32) add(d, 1f);
+                    && d.getOwner() != null && d.getOwner().distanceToSqr(d) < 32 * 32) add(d, Num.caca_com_dono_perto);
         }
     }
 }

@@ -49,7 +49,7 @@ public final class Flight {
     private static void travel0(EntityDragonBase d, Player rider) {
         St st = state(d);
         float attr = (float) d.getAttributeValue(Attributes.MOVEMENT_SPEED);
-        double vmax = attr * (5.2 + Mth.clampedMap(attr, d.minimumSpeed, d.maximumSpeed, 0.0, 1.5));   // cruise
+        double vmax = attr * (Num.voo_cruzeiro_base + Mth.clampedMap(attr, d.minimumSpeed, d.maximumSpeed, 0.0, Num.voo_cruzeiro_bonus));   // cruise
         Vec3 v = d.getDeltaMovement();
         float yaw = d.getYRot() * Mth.DEG_TO_RAD;
         double fx = -Mth.sin(yaw), fz = Mth.cos(yaw), lx = fz, lz = -fx;
@@ -83,17 +83,17 @@ public final class Flight {
         float[] lock = aim || brake ? null : Lock.lockSteer(d, rider.getYRot(), rider.getXRot());
         if (lock != null) wantPitch = lock[1];                     // locked on: up or down after the target
         if (Float.isNaN(st.pitch)) st.pitch = wantPitch;
-        st.pitch += Mth.clamp(wantPitch - st.pitch, -6f, 6f);
+        st.pitch += Mth.clamp(wantPitch - st.pitch, -Num.voo_giro_nariz, Num.voo_giro_nariz);
         float pitch = st.pitch;
         double sinP = Mth.sin(pitch * Mth.DEG_TO_RAD);
         double sp = st.speed;
-        if (boost) sp += vmax * 0.07;
-        if (forward > 0 && sp < vmax) sp += vmax * 0.03;
-        if (!brake) sp += vmax * (sinP > 0 ? 0.025 : 0.012) * sinP;  // diving speeds it up, climbing slows it a little
+        if (boost) sp += vmax * Num.voo_impulso;
+        if (forward > 0 && sp < vmax) sp += vmax * Num.voo_acelerar_w;
+        if (!brake) sp += vmax * (sinP > 0 ? Num.voo_ganho_mergulho : Num.voo_perda_subida) * sinP;  // diving speeds it up, climbing slows it a little
         // turning bleeds speed (a fast dragon slows down to make its turn)
-        if (!Float.isNaN(st.lastYaw) && sp > vmax) sp -= vmax * 0.004 * Math.abs(Mth.wrapDegrees(d.getYRot() - st.lastYaw));
+        if (!Float.isNaN(st.lastYaw) && sp > vmax) sp -= vmax * Num.voo_perda_curva * Math.abs(Mth.wrapDegrees(d.getYRot() - st.lastYaw));
         st.lastYaw = d.getYRot();
-        if (brake) sp -= vmax * 0.06;
+        if (brake) sp -= vmax * Num.voo_freio;
         // coming down near the ground (20 blocks): wings open, it brakes and comes in to land
         double ground = groundBelow(d, 24);
         // close to the ground and coming down: the landing (its animation sets the pace: flare, touch down); space
@@ -103,7 +103,7 @@ public final class Flight {
         if (st.land >= 0f) { landing(d, st, vmax, v, ground); return; }
         boolean flare = !boost && v.y < -0.2 && ground < 20;
         if (flare) sp -= (sp - vmax * 0.3) * 0.08;
-        sp = Mth.clamp(sp, brake ? 0 : vmax * 0.2, vmax * 1.6);
+        sp = Mth.clamp(sp, brake ? 0 : vmax * Num.voo_velocidade_min, vmax * Num.voo_velocidade_max);
         st.speed = (float) sp;
         Vec3 target;
         if (aim) {
@@ -113,11 +113,11 @@ public final class Flight {
             target = Vec3.ZERO;                                      // wings flared: stop in the air
         } else {
             target = Vec3.directionFromRotation(pitch, d.getYRot()).scale(sp);
-            if (target.y > vmax * 0.75) target = new Vec3(target.x, vmax * 0.75, target.z);
+            if (target.y > vmax * Num.voo_subida_max) target = new Vec3(target.x, vmax * Num.voo_subida_max, target.z);
             if (flare && target.y < -0.3) target = new Vec3(target.x, -0.3, target.z);
             if (d.isGoingDown()) target = target.add(0, -vmax * 0.5, 0);
         }
-        if (!aim) target = target.add(lx * side * vmax * 0.25, 0, lz * side * vmax * 0.25);   // aiming: A/D turn instead
+        if (!aim) target = target.add(lx * side * vmax * Num.voo_lateral, 0, lz * side * vmax * Num.voo_lateral);   // aiming: A/D turn instead
         st.airTicks++;
         boolean touch = st.airTicks > 20 && ground < 1.3 && v.y < -0.02;
         if (touch) {                                              // touched down (slowly, without a landing run): back on its feet
@@ -127,7 +127,7 @@ public final class Flight {
             st.speed = -1f; st.pitch = Float.NaN; st.diving = false; st.airTicks = 0; st.landBySpace = false;
         } else if (brake && v.length() < 0.15) { d.setHovering(true); d.setFlying(false); }   // stopped: hovering
         else if (!brake) { d.setFlying(true); d.setHovering(false); }
-        v = v.add(target.subtract(v).scale(0.15));
+        v = v.add(target.subtract(v).scale(Num.voo_resposta));
         d.move(MoverType.SELF, v);
         if (d.horizontalCollision) { v = new Vec3(v.x, 0.1, v.z); st.speed *= 0.6f; }
         d.setDeltaMovement(v);
@@ -138,7 +138,7 @@ public final class Flight {
         st.diving = !boost && !aim && !flare && !touch && (st.diving ? pitch > 15f && v.y < -0.08 : pitch > 25f && v.y < -0.2);
         boolean glideNow = !boost && !brake && !flare && !st.diving && hv > vmax * 0.3;
         st.gliding = glideNow && (st.gliding ? v.y <= 0.15 : v.y <= 0.05);
-        st.stamina = Mth.clamp(st.stamina + (boost ? -1f / 70f : st.gliding ? 1f / 120f : 1f / 200f), 0f, 1f);
+        st.stamina = Mth.clamp(st.stamina + (boost ? -1f / Num.voo_estamina_impulso : st.gliding ? 1f / Num.voo_estamina_planando : 1f / Num.voo_estamina_outros), 0f, 1f);
         if (Ride.clientDragon == d.getId()) st.stamina = Ride.clientStamina / 100f;   // the dragon's own stamina (server)
     }
 

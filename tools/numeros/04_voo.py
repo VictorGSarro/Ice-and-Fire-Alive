@@ -1,0 +1,35 @@
+SECTION=("voo_montado","Voo do dragão montado (roda no jogo de quem monta). Velocidades em blocos por tick; 'cruzeiro' é a velocidade normal com W.")
+FIELDS=[
+("double","voo_cruzeiro_base",5.2,"Cruzeiro: multiplica a velocidade de movimento do dragão.",0,50),
+("double","voo_cruzeiro_bonus",1.5,"Cruzeiro: a mais para os dragões mais rápidos da espécie (de 0 até isto).",0,50),
+("double","voo_impulso",0.07,"Espaço (impulso): velocidade ganha por tick, em fração do cruzeiro.",0,1),
+("double","voo_acelerar_w",0.03,"W: velocidade ganha por tick até o cruzeiro, em fração do cruzeiro.",0,1),
+("double","voo_ganho_mergulho",0.025,"Descendo: velocidade ganha por tick (fração do cruzeiro, vezes a inclinação).",0,1),
+("double","voo_perda_subida",0.012,"Subindo: velocidade perdida por tick (fração do cruzeiro, vezes a inclinação).",0,1),
+("double","voo_perda_curva",0.004,"Curva acima do cruzeiro: velocidade perdida por grau virado.",0,1),
+("double","voo_freio",0.06,"Freio (S ou Shift): velocidade perdida por tick, em fração do cruzeiro.",0,1),
+("float","voo_giro_nariz",6,"Graus por tick que o nariz acompanha a câmera (menor = mais lento para mergulhar).",0.1,90),
+("double","voo_velocidade_min",0.2,"Velocidade mínima sem frear, em fração do cruzeiro.",0,5),
+("double","voo_velocidade_max",1.6,"Velocidade máxima, em fração do cruzeiro.",0,10),
+("double","voo_subida_max",0.75,"Velocidade máxima de subida, em fração do cruzeiro.",0,5),
+("double","voo_lateral",0.25,"A/D voando: deslocamento para o lado, em fração do cruzeiro.",0,5),
+("double","voo_resposta",0.15,"Quanto a velocidade real se aproxima da desejada por tick (maior = mais seco).",0.01,1),
+("float","voo_estamina_impulso",70,"Ticks de impulso com estamina cheia.",1,100000),
+("float","voo_estamina_planando",120,"Ticks planando para recuperar a estamina toda.",1,100000),
+("float","voo_estamina_outros",200,"Ticks voando sem impulso (e sem planar) para recuperar a estamina toda.",1,100000),
+]
+F='Flight.java'
+REPL={F:[
+("double vmax = attr * (5.2 + Mth.clampedMap(attr, d.minimumSpeed, d.maximumSpeed, 0.0, 1.5));","double vmax = attr * (Num.voo_cruzeiro_base + Mth.clampedMap(attr, d.minimumSpeed, d.maximumSpeed, 0.0, Num.voo_cruzeiro_bonus));"),
+("if (boost) sp += vmax * 0.07;","if (boost) sp += vmax * Num.voo_impulso;"),
+("if (forward > 0 && sp < vmax) sp += vmax * 0.03;","if (forward > 0 && sp < vmax) sp += vmax * Num.voo_acelerar_w;"),
+("if (!brake) sp += vmax * (sinP > 0 ? 0.025 : 0.012) * sinP;","if (!brake) sp += vmax * (sinP > 0 ? Num.voo_ganho_mergulho : Num.voo_perda_subida) * sinP;"),
+("sp -= vmax * 0.004 * Math.abs(","sp -= vmax * Num.voo_perda_curva * Math.abs("),
+("if (brake) sp -= vmax * 0.06;","if (brake) sp -= vmax * Num.voo_freio;"),
+("st.pitch += Mth.clamp(wantPitch - st.pitch, -6f, 6f);","st.pitch += Mth.clamp(wantPitch - st.pitch, -Num.voo_giro_nariz, Num.voo_giro_nariz);"),
+("sp = Mth.clamp(sp, brake ? 0 : vmax * 0.2, vmax * 1.6);","sp = Mth.clamp(sp, brake ? 0 : vmax * Num.voo_velocidade_min, vmax * Num.voo_velocidade_max);"),
+("if (target.y > vmax * 0.75) target = new Vec3(target.x, vmax * 0.75, target.z);","if (target.y > vmax * Num.voo_subida_max) target = new Vec3(target.x, vmax * Num.voo_subida_max, target.z);"),
+("target = target.add(lx * side * vmax * 0.25, 0, lz * side * vmax * 0.25);","target = target.add(lx * side * vmax * Num.voo_lateral, 0, lz * side * vmax * Num.voo_lateral);"),
+("v = v.add(target.subtract(v).scale(0.15));\n        d.move(MoverType.SELF, v);","v = v.add(target.subtract(v).scale(Num.voo_resposta));\n        d.move(MoverType.SELF, v);"),
+("(boost ? -1f / 70f : st.gliding ? 1f / 120f : 1f / 200f)","(boost ? -1f / Num.voo_estamina_impulso : st.gliding ? 1f / Num.voo_estamina_planando : 1f / Num.voo_estamina_outros)"),
+]}
