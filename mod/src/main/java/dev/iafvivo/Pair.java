@@ -41,6 +41,12 @@ public final class Pair {
         return theirs == null || theirs.equals(d.getUUID());
     }
 
+    // ---------------------------------------------------------------- called along
+    private static final java.util.Map<EntityDragonBase, Long> CALLED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /** its rider rode past the partner and called with the gentle roar (2): the partner keeps with it for a while */
+    static void callAlong(EntityDragonBase m) { CALLED.put(m, m.level().getGameTime() + Num.par_chamado_tempo); }
+    static boolean called(EntityDragonBase d) { Long u = CALLED.get(d); return u != null && d.level().getGameTime() < u; }
+
     static boolean wandering(EntityDragonBase d) {
         return d.getCommand() == 0 && !d.isOrderedToSit() && !Orders.toNest(d);
     }
@@ -319,6 +325,7 @@ public final class Pair {
         EntityDragonBase leader() {
             EntityDragonBase m = Roars.mate(d);
             if (m == null || !m.isAlive() || m.isModelDead() || m.level() != d.level()) return null;
+            if (called(d)) return d.isTame() && d.isOrderedToSit() ? null : m;    // called along with the gentle roar: it comes, whatever their ages
             if (m.getAgeInDays() <= d.getAgeInDays()) return null;                 // it is the older one (or the same age)
             if (d.isTame() && !wandering(d) || m.isTame() && !wandering(m)) return null;
             return m;
@@ -341,12 +348,12 @@ public final class Pair {
             EntityDragonBase m = leader();
             if (m == null) return false;
             double dist = m.distanceTo(d);
-            return dist > Num.segue_longe || turn() && dist > keep(m);   // far off: it always comes back toward the other
+            return dist > Num.segue_longe || (called(d) || turn()) && dist > keep(m);   // far off: it always comes back toward the other
         }
         @Override public boolean canContinueToUse() {
             EntityDragonBase m = leader();
             return m != null && d.getTarget() == null && !d.isVehicle() && !d.isSleeping() && !Acts.locked(d) && !Grapple.locked(d) && !walking(d) && !Dance.dancing(d)
-                    && m.distanceTo(d) > keep(m) * 0.7 && (turn() || m.distanceTo(d) > Num.segue_longe * 0.6);
+                    && m.distanceTo(d) > keep(m) * 0.7 && (called(d) || turn() || m.distanceTo(d) > Num.segue_longe * 0.6);
         }
         @Override public boolean requiresUpdateEveryTick() { return true; }
         @Override public void start() { repath = 0; }

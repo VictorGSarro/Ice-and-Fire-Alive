@@ -104,6 +104,10 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
   (viram, ou o outro levanta e vai até este); com tamanhos parecidos, uma noite vai um, na outra vai o outro. Cauda
   de quem dorme em cima desce só até a do outro; cabeça de quem dorme por baixo não vira mais para cima. Para
   aprovar: 8 animações de transição (sentar, deitar, levantar do sono, trocas de asa).
+  Dança: só começa com os dois já voando (no chão dão cabeçada); sobem batendo as asas e descem planando em ondas;
+  mais lenta; inclinação suave, sem virar de costas nem entortar; ao soltar as garras, os dois saem do giro na hora
+  (seção `danca_aerea_3`). Dragões de fogo e de raio nunca pousam nem andam na água e decolam se caírem nela.
+  Montado, passar pelo parceiro e dar o rugido 2 faz ele vir junto por um tempo (seção `par_chamado`).
 
 O build do GitHub confere o jar compilado contra o 0.60.14 de `releases/`: mesmas classes e mesmas assinaturas,
 fora `Ride.K_LANDED` e `Flight.travel0`, que só mudam a forma do código.

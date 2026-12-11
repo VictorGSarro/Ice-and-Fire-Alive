@@ -168,6 +168,9 @@ public final class Roars {
         if (mate(d) != mate) {
             pair(d, mate);
             say(rider, "iafvivo.roar.paired", d.getDisplayName(), mate.getDisplayName());
+        } else if (mate.distanceTo(d) < Num.par_chamado_raio && !mate.isSleeping() && !(mate.isTame() && mate.isOrderedToSit())) {
+            Pair.callAlong(mate);                            // ridden past its partner: the partner comes along for a while
+            say(rider, "iafvivo.roar.follow", mate.getDisplayName());
         }
     }
     static CompoundTag tag(EntityDragonBase d) { return Orders.tag(d); }

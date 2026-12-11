@@ -69,6 +69,10 @@ public final class ActClient {
             }
             case Acts.DANCE_ROLL -> Moves.start(m, new Clip[]{Clip.ROLL_IN, Clip.ROLL_HELD, Clip.ROLL_OUT}, new float[]{0f, p.hold(), 0f}, 0.4f, 6);
             case Acts.DANCE_CLAWS -> Moves.start(m, new Clip[]{Clip.CLAWS_IN, Clip.CLAWS_HELD, Clip.CLAWS_OUT}, new float[]{0f, p.hold(), 0f}, 0.4f, 6);
+            case Acts.DANCE_LET_GO -> {                                      // let go: out of the roll / the talons from here (never left on its back)
+                Clip c = Moves.actClip(m);
+                if (c == Clip.ROLL_HELD || c == Clip.CLAWS_HELD) m.segLen[m.segI] = m.segT;
+            }
             case Acts.SLEEP_END -> {
                 Clip c = Moves.actClip(m);
                 if (c == Clip.SLEEP_TOP || c == Clip.SLEEP_SIDE || c == Clip.SLEEP_SIDE_R || c == Clip.SLEEP_UNDER || c == Clip.SLEEP_TUCK) m.segLen[m.segI] = m.segT + 1.2f;   // getting up out of it slowly

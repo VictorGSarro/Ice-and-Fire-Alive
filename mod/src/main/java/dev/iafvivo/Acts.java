@@ -32,7 +32,7 @@ public final class Acts {
             NUZZLE = 17, NUZZLE_R = 18, NUZZLE_RUB = 19, NUZZLE_RUB_R = 20,   // the pair: a head bump (the partner on its left / right), then rubbing necks walking on
             SLEEP_TOP = 21, SLEEP_SIDE = 22, SLEEP_SIDE_R = 23, SLEEP_END = 24,
             DANCE = 25, DANCE_OFF = 26, DANCE_ROLL = 27, DANCE_CLAWS = 28,
-            SLEEP_UNDER = 29, SLEEP_TUCK = 30;   // the one already asleep, its partner lying on its back / against its right side   // the dance in the air: its wings (hold: 0 flap, 1 glide, 2 dive) and partner, the end; the roll and the talons (hold: seconds locked)   // the pair asleep: on the other's back, against it (it on the left / right), and up again
+            SLEEP_UNDER = 29, SLEEP_TUCK = 30, DANCE_LET_GO = 31;   // the one already asleep, its partner lying on its back / against its right side   // the dance in the air: its wings (hold: 0 flap, 1 glide, 2 dive) and partner, the end; the roll and the talons (hold: seconds locked)   // the pair asleep: on the other's back, against it (it on the left / right), and up again
 
     /** server -> everyone near: play an act (hold: how long it lies dazed after a fall, s) */
     /** target: what it roars at / sniffs (its head follows it), or -1 */
@@ -65,7 +65,7 @@ public final class Acts {
             case NUZZLE_RUB, NUZZLE_RUB_R -> 3.8f;
             case SLEEP_TOP, SLEEP_SIDE, SLEEP_SIDE_R, SLEEP_UNDER, SLEEP_TUCK -> hold;
             case SLEEP_END -> 0.35f;
-            case DANCE, DANCE_OFF -> 0f;
+            case DANCE, DANCE_OFF, DANCE_LET_GO -> 0f;
             case DANCE_ROLL, DANCE_CLAWS -> 0.9f + hold + 1.0f;
             default -> 2.8f;
         };

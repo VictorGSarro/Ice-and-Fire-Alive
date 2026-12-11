@@ -367,7 +367,8 @@ public final class Alive {
         s.lift = ease(s.lift, s.tLift, 1.5f + 6f * el, (0.4f + 3f * el) * dt, dt);
         s.roll = ease(s.roll, planted ? s.tRoll : 0f, 3f, 0.6f * dt, dt);
         float yawRateTick = s.yawVel / 20f;
-        float leanT = air ? Mth.clamp((float) -Math.atan(speed * yawRateTick / 0.06) * 0.7f, -0.6f, 0.6f) : 0f;   // banks into the turn
+        boolean dancing = ActClient.dance(d) != null;
+        float leanT = air && !dancing ? Mth.clamp((float) -Math.atan(speed * yawRateTick / 0.06) * 0.7f, -0.6f, 0.6f) : 0f;   // banks into the turn
         s.lean = ease(s.lean, leanT, air ? 2.2f : 6f, (air ? 0.9f : 2f) * dt, dt);   // in the air the bank rolls in and out slowly
         // ridden flight: nose up when climbing, nose down when descending (a steep descent is a dive, wings folded)
         float fp = 0f;
@@ -455,7 +456,7 @@ public final class Alive {
             float g = s.danceW;
             double vy = d.getY() - d.yo, vh = Math.sqrt((d.getX() - d.xo) * (d.getX() - d.xo) + (d.getZ() - d.zo) * (d.getZ() - d.zo));
             s.danceP = approach(s.danceP, (float) -Math.atan2(vy, Math.max(0.4, vh)) * 0.5f, 1.2f, dt);
-            s.danceB = approach(s.danceB, Mth.clamp(-s.yawVel * 0.3f, -0.5f, 0.5f), 1.2f, dt);
+            s.danceB = approach(s.danceB, Mth.clamp(-s.yawVel * 0.2f, -0.3f, 0.3f), 1.0f, dt);   // a gentle bank only: never onto its side or back
             add(model, "BodyUpper", s.danceP * g, 0f, s.danceB * g);
             Entity o = dance != null ? d.level().getEntity(dance[0]) : null;
             if (o != null && !Moves.acting(s.mv)) Lie.face(model, toModel(d, o.getEyePosition(partial), bpu, partial), 0.15f * g, 0f);   // a glance, not the neck bent round
@@ -473,7 +474,7 @@ public final class Alive {
         }
         // ---- turning in the air: the whole body curves into the turn: the chest leads, the hips and tail swing out
         // behind, the neck looks into it (the bank is added with the lean below) ----
-        s.fTurn = approach(s.fTurn, air ? Mth.clamp(s.yawVel / 1.6f, -1f, 1f) : 0f, 2.2f, dt);
+        s.fTurn = approach(s.fTurn, air ? Mth.clamp(s.yawVel / 1.6f, -1f, 1f) * (1f - 0.7f * s.danceW) : 0f, 2.2f, dt);   // dancing: hardly bent
         if (Math.abs(s.fTurn) > 0.002f) {
             add(model, "BodyLower", 0f, -0.3f * s.fTurn, 0.08f * s.fTurn);
             for (int i = 0; i < NECK.length; i++) add(model, NECK[i], 0f, 0.35f * s.fTurn * NECK_YAW_W[i], 0f);

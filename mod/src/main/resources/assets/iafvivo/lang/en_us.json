@@ -63,6 +63,7 @@
   "item.iafvivo.dragon_saddle.desc": "Goes in the body armour slot. Keeps the rider on in an air fight.",
   "iafvivo.roar.far_found": "%s player(s) spotted",
   "iafvivo.roar.no_mate": "No dragon of the other sex answered",
+  "iafvivo.roar.follow": "%s comes along",
   "iafvivo.roar.paired": "%s and %s are now a pair",
   "iafvivo.roar.no_rival": "No locked rival to challenge",
   "iafvivo.roar.backs_off": "%s backs off",

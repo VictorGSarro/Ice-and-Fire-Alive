@@ -242,12 +242,12 @@ public final class Num {
     @V(value = "Quando dá dos dois jeitos: chance (0 a 1) de deitar nas costas do outro em vez de do lado.", min = 0, max = 1) public static double sono_em_cima_chance = 0.5;
     @V(value = "Ticks deitados juntos até mudarem de posição (virar, ou o outro ir até este): mínimo.", min = 200, max = 1000000) public static int sono_troca_min = 3600;
     @V(value = "Ticks até mudarem de posição: variação aleatória a mais.", min = 0, max = 1000000) public static int sono_troca_variacao = 3600;
-    @S(value = "danca_aerea_2", desc = "A dança aérea do par: espiral subindo, voo espelhado, mergulho juntos, a passagem rente com a virada, garras presas girando devagar, soltam e voam espelhados mais um pouco.")
+    @S(value = "danca_aerea_3", desc = "A dança aérea do par: espiral subindo, voo espelhado, mergulho juntos, a passagem rente com a virada, garras presas girando devagar, soltam e voam espelhados mais um pouco.")
     @V(value = "Ticks entre danças: mínimo.", min = 0, max = 10000000) public static int danca_intervalo_min = 2400;
     @V(value = "Ticks entre danças: variação aleatória a mais.", min = 0, max = 10000000) public static int danca_intervalo_variacao = 3600;
     @V(value = "Só começa se os dois estiverem a menos disto (e um deles já voando).", min = 0, max = 256) public static double danca_distancia = 48.0;
     @V(value = "Altura mínima sobre o chão: o mergulho para e as garras soltam antes de chegar nela.", min = 0, max = 200) public static int danca_altura_min = 30;
-    @V(value = "Velocidade no caminho da dança (blocos por tick).", min = 0.05, max = 3) public static double danca_velocidade = 1.2;
+    @V(value = "Velocidade no caminho da dança (blocos por tick).", min = 0.05, max = 3) public static double danca_velocidade = 0.9;
     @V(value = "Raio da espiral além do tamanho deles.", min = 0, max = 100) public static double danca_raio = 6.0;
     @V(value = "Ticks da subida em espiral.", min = 0, max = 10000) public static int danca_espiral = 200;
     @V(value = "Altura acima do chão onde a dança acontece (a espiral sobe ou desce até ela).", min = 10, max = 300) public static double danca_altura = 80.0;
@@ -265,7 +265,8 @@ public final class Num {
     @V(value = "Ticks de cada vez no revezamento: um bate as asas enquanto o outro plana.", min = 10, max = 1000) public static int danca_bater_planar = 40;
     @V(value = "Distância entre os dois presos, em parte da soma das alturas (menor = mais colados).", min = 0.2, max = 2) public static double danca_agarrado_folga = 1.3;
     @V(value = "Ticks de voo espelhado depois de soltar, antes de cada um seguir.", min = 0, max = 10000) public static int danca_espelho_final = 160;
-    @V(value = "Ticks de cada vez no voo espelhado: um bate as asas enquanto o outro plana (maior = trocas mais calmas).", min = 20, max = 1000) public static int danca_espelho_troca = 100;
+    @V(value = "Voo espelhado: altura das ondas (sobem batendo as asas, descem planando), em blocos.", min = 0, max = 50) public static double danca_onda_altura = 8.0;
+    @V(value = "Voo espelhado: ticks de cada onda (subida e descida).", min = 40, max = 2000) public static int danca_onda_ticks = 200;
     @S(value = "pairar", desc = "Dragões nunca ficam parados no ar sozinhos: só o jogador faz eles pairarem (montado, flauta). Parado no alto por um tempo, ele volta a voar para a frente.")
     @V(value = "Altura sobre o chão a partir da qual a regra vale (mais baixo é pouso ou decolagem).", min = 0, max = 64) public static double pairar_altura = 6.0;
     @V(value = "Ticks parado no ar antes de voltar a voar.", min = 5, max = 1000) public static int pairar_maximo = 20;
@@ -284,6 +285,10 @@ public final class Num {
     @V(value = "Desnível máximo (blocos) sob o corpo num ponto do caminho.", min = 0, max = 20) public static int caminho_desnivel = 2;
     @V(value = "Ticks parado tentando andar até abrir as asas para sair dali.", min = 20, max = 10000) public static int caminho_preso = 60;
     @V(value = "Caindo de mais alto que isto (blocos), abre as asas e desce voando.", min = 2, max = 100) public static double caminho_queda = 4.0;
+    @S(value = "par_chamado", desc = "Passar pelo parceiro montado e dar o rugido suave (tecla 2): ele vem junto por um tempo.")
+    @V(value = "Ticks que o parceiro segue depois de chamado (20 = 1 s).", min = 100, max = 24000) public static int par_chamado_tempo = 1200;
+    @V(value = "Distância máxima (blocos) do parceiro para ele ser chamado.", min = 4, max = 128) public static double par_chamado_raio = 32.0;
+
     // NUMBERS-END
 
     // =====================================================================================================

@@ -42,6 +42,7 @@ public final class Ground {
             int x = Mth.floor(p.getX() + 0.5 + a[0] * r), z = Mth.floor(p.getZ() + 0.5 + a[1] * r);
             int g = lvl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             lo = Math.min(lo, g); hi = Math.max(hi, g);
+            if (!Water.ok(d) && Water.wet(d, x, z)) return false;   // fire and lightning dragons keep out of water
             for (int y = 0; y < h; y++) {                       // nothing over its back there (a cave roof, branches, a wall)
                 BlockPos q = new BlockPos(x, p.getY() + y, z);
                 if (!lvl.getBlockState(q).getCollisionShape(lvl, q).isEmpty()) return false;
