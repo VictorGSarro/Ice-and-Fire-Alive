@@ -16,7 +16,10 @@ Depois de aprovada, a animação vai para `mod/src/main/resources/assets/iafvivo
   com a asa da direita (o lado para onde ele curva o pescoço, onde o parceiro deita) dobrada e colada ao corpo, como
   as aves dormem.
 - `dormir_por_baixo.json`: quem já está dormindo quando o parceiro deita nas costas dele. Mais achatado, as duas asas
-  dobradas e coladas ao corpo, pernas um pouco abertas.
+  dobradas e coladas ao corpo, pernas um pouco abertas. Versão 2: mais baixa, sem ficar empinado.
+
+No jogo a cauda de todas as poses de sono do par fica de fora da animação: ela cai sozinha no chão ou por cima do
+outro e às vezes muda de lugar ou bate de leve. O que a cauda faz nestes arquivos só aparece no editor.
 
 Já aprovadas e no jogo: `cabecada`, `dormir_em_cima`, `dormir_ao_lado` (com as versões espelhadas `_dir`),
 `danca_virada` e `danca_garras_cima` (divididas em `_entrar`, `_agarrado` e `_soltar`).

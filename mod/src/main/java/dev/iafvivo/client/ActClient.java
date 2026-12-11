@@ -64,20 +64,20 @@ public final class ActClient {
             case Acts.SLEEP_TOP, Acts.SLEEP_SIDE, Acts.SLEEP_SIDE_R -> {      // asleep with its partner: the whole pose, kept while the server keeps sending it
                 Clip c = p.act() == Acts.SLEEP_TOP ? Clip.SLEEP_TOP : p.act() == Acts.SLEEP_SIDE ? Clip.SLEEP_SIDE : Clip.SLEEP_SIDE_R;
                 if (Moves.actClip(m) == c) m.segLen[m.segI] = m.segT + p.hold();
-                else Moves.start(m, new Clip[]{c}, new float[]{p.hold()}, 0.8f, 2);
+                else Moves.start(m, new Clip[]{c}, new float[]{p.hold()}, 1.5f, 7);   // 7: the whole pose but the tail (that one lies as it falls)
             }
             case Acts.DANCE_ROLL -> Moves.start(m, new Clip[]{Clip.ROLL_IN, Clip.ROLL_HELD, Clip.ROLL_OUT}, new float[]{0f, p.hold(), 0f}, 0.4f, 6);
             case Acts.DANCE_CLAWS -> Moves.start(m, new Clip[]{Clip.CLAWS_IN, Clip.CLAWS_HELD, Clip.CLAWS_OUT}, new float[]{0f, p.hold(), 0f}, 0.4f, 6);
             case Acts.SLEEP_END -> {
                 Clip c = Moves.actClip(m);
-                if (c == Clip.SLEEP_TOP || c == Clip.SLEEP_SIDE || c == Clip.SLEEP_SIDE_R) m.segLen[m.segI] = m.segT + 0.35f;
+                if (c == Clip.SLEEP_TOP || c == Clip.SLEEP_SIDE || c == Clip.SLEEP_SIDE_R) m.segLen[m.segI] = m.segT + 1.2f;   // getting up out of it slowly
             }
             case Acts.BITE -> Moves.start(m, new Clip[]{Clip.BITE}, null, 0.1f, 0);
             case Acts.SHAKE -> Moves.start(m, new Clip[]{Clip.SHAKE_PREY}, null, 0.1f, 0);
             case Acts.TAIL -> Moves.start(m, new Clip[]{Clip.TAIL_WHIP}, null, 0.1f, 0);
             case Acts.WINGS -> Moves.start(m, new Clip[]{Clip.WING_BUFFET}, null, 0.1f, 0);
-            case Acts.CLAWS -> Moves.start(m, new Clip[]{Clip.AIR_CLAWS}, null, 0.1f, 2);
-            case Acts.BITE_AIR -> Moves.start(m, new Clip[]{Clip.BITE}, new float[]{1.0f}, 0.08f, 1);
+            case Acts.CLAWS -> Moves.start(m, new Clip[]{Clip.AIR_CLAWS}, null, 0.25f, 2);
+            case Acts.BITE_AIR -> Moves.start(m, new Clip[]{Clip.BITE}, new float[]{1.0f}, 0.18f, 1);
             default -> Moves.start(m, new Clip[]{Clip.ROAR}, null, 0.2f, 0);
         }
     }

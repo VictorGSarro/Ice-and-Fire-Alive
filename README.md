@@ -12,7 +12,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | Pasta | O que é |
 |---|---|
 | `releases/` | O jar 0.60.14 antigo, feito à mão. As versões novas saem na página **Releases** do GitHub (ver abaixo). |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.66.0**. |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.67.0**. |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
@@ -83,6 +83,13 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
   e mergulhar mais suaves; sem tremer (o rumo da dança não briga mais com o do Ice and Fire), pescoço quase reto e
   mais folga entre os dois presos pelas garras. A seção do config da dança virou `danca_aerea_2` (volta aos novos
   padrões). Para aprovar: rugido distante v2, `dormir_asa_recolhida`, `dormir_por_baixo` e `dormir_abraco`.
+- 0.67.0: transições. Ficar de pé, sentar, deitar para dormir, acordar e levantar voo passam de uma pose para a outra
+  devagar, osso por osso (nunca de um salto). Sono do par entra e sai devagar, com a cauda fora da animação: cai
+  onde cai, no chão ou por cima do outro, e às vezes muda de lugar ou bate de leve; deitados de lado, o corpo fica
+  rente ao chão e as pernas, pescoço e asas se moldam ao terreno. A cauda acordada nunca pula de uma pose para outra
+  e tem sempre uma onda lenta. No voo, a inclinação nas curvas e ao subir ou descer muda mais devagar; os golpes no
+  ar entram e saem mais suaves. Mordida: pega qualquer bicho ao alcance do pescoço, mais alto ou mais baixo (a
+  cabeça vai até ele).
 
 O build do GitHub confere o jar compilado contra o 0.60.14 de `releases/`: mesmas classes e mesmas assinaturas,
 fora `Ride.K_LANDED` e `Flight.travel0`, que só mudam a forma do código.

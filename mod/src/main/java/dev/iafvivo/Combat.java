@@ -123,7 +123,15 @@ public final class Combat {
             case DOUBLE -> { Acts.play(d, Acts.SHAKE, 0, 0); later(d, 0.45f, Shake::seize); }
             case HOLD -> { Acts.play(d, Acts.WINGS, 0, 0); later(d, 0.76f, x -> strike(x, front(x, Num.asa_alcance, Num.asa_largura), Num.asa_dano, Num.asa_empurrao, Num.asa_ergue)); }
             case HOLD_BACK -> { Acts.play(d, Acts.TAIL, 0, 0); later(d, 0.7f, Combat::tailSweep); }
-            default -> { Acts.play(d, Acts.BITE, 0, 0); later(d, 0.38f, x -> strike(x, head(x, Num.mordida_alcance), Num.mordida_dano, Num.mordida_empurrao, Num.mordida_ergue)); }
+            default -> {
+                // whatever the neck can reach, high or low: the head goes to it (the client aims the jaws) and the bite lands on it
+                LivingEntity t = biteTarget(d, Num.mordida_alcance);
+                Acts.play(d, Acts.BITE, 0, 0, t);
+                later(d, 0.38f, x -> {
+                    if (t != null && t.isAlive() && inNeckReach(x, t, Num.mordida_alcance)) strike(x, t.getBoundingBox().inflate(0.6), Num.mordida_dano, Num.mordida_empurrao, Num.mordida_ergue);
+                    else strike(x, head(x, Num.mordida_alcance), Num.mordida_dano, Num.mordida_empurrao, Num.mordida_ergue);
+                });
+            }
         }
     }
 
@@ -136,6 +144,32 @@ public final class Combat {
         Vec3 c = d.position().add(fwd(d).scale(29 * b * reach)).add(0, (Hitbox.GROUND - 11.3f) * b, 0);
         double r = Math.max(1.6, 9 * b);                                // generous: the jaws reach round what is in front
         return new AABB(c, c).inflate(r, r * 1.2, r);
+    }
+    /** how far the head gets from the chest with the neck stretched, any way it bends (blocks) */
+    static double neckReach(EntityDragonBase d, float reach) { float b = bpu(d); return 29 * b * reach + Math.max(1.6, 9 * b); }
+    /** within the neck's reach: in front (or under its chest), from the ground at its feet up to the head held high */
+    static boolean inNeckReach(EntityDragonBase d, LivingEntity t, float reach) {
+        double r = neckReach(d, reach), half = t.getBbWidth() * 0.5;
+        AABB tb = t.getBoundingBox();
+        Vec3 to = tb.getCenter().subtract(d.position());
+        double h = to.horizontalDistance();
+        if (h - half > r) return false;
+        if (h > d.getBbWidth() * 0.5 + half + 0.5 && to.multiply(1, 0, 1).normalize().dot(fwd(d)) < 0.15) return false;   // not behind or beside it
+        double headUp = (Hitbox.GROUND - 11.3f) * bpu(d);                  // the head's height standing
+        return tb.maxY >= d.getY() - 1.0 && tb.minY <= d.getY() + headUp + r * 0.75;
+    }
+    /** what a bite goes for: the one locked on if the neck reaches it, else the nearest thing it reaches */
+    static LivingEntity biteTarget(EntityDragonBase d, float reach) {
+        if (Lock.target(d) instanceof LivingEntity l && foe(d, l) && inNeckReach(d, l, reach)) return l;
+        double r = neckReach(d, reach);
+        Vec3 head = d.position().add(fwd(d).scale(r * 0.6)).add(0, (Hitbox.GROUND - 11.3f) * bpu(d), 0);
+        LivingEntity best = null; double bd = Double.MAX_VALUE;
+        for (LivingEntity t : foes(d, d.getBoundingBox().inflate(r + 2, r + 2, r + 2))) {
+            if (!inNeckReach(d, t, reach)) continue;
+            double k = t.getBoundingBox().getCenter().distanceToSqr(head);
+            if (k < bd) { bd = k; best = t; }
+        }
+        return best;
     }
     /** a wide box ahead of the chest (the wings' claws), reach in body lengths */
     static AABB front(EntityDragonBase d, float reach, float wide) {

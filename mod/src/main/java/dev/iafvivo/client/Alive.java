@@ -59,6 +59,9 @@ public final class Alive {
         float askW, askT, freeT, hurtW;          // hurtW: under half its health, worn out (head low, tail dragging)                 // freeT: ticks falling free out of the sky                        // asking to be stroked: the head held out low; how long it has been asking
         float grabW;                             // in a hold in the air
         float danceW;                            // dancing in the air with its partner
+        final Blend.St blend = new Blend.St();
+        final float[] smX = new float[TAIL.length], smY = new float[TAIL.length];   // the tail's pose eased (never a jump)
+        float tailNext, tailThump = -1000f, tailShift, tailShiftT;                // asleep: when it next stirs; its last thump; where it lies     // easing from one way of holding itself to the next
         float danceP, danceB;                    // its nose up / down and its bank in the dance, eased (raw they shook)
         float sniffW;                            // nose to the ground
         float eatAt;                             // eating after a sniff (age)
@@ -307,7 +310,7 @@ public final class Alive {
         boolean actUpper = mode == 1 || mode >= 3 && mode <= 5 || (mode == 0 && (air || sitting || asleep || d.isInWater() || speed > 0.03));
         // on its feet an act is hybrid: its motion on top of the living pose (steps, the body on the terrain, the tail),
         // the legs fitted to the ground after; only a fall (lying flat) takes the whole body
-        int actHow = actUpper || perched ? 1 : mode == 2 ? 2 : 0;
+        int actHow = actUpper || perched ? 1 : mode == 2 || mode == 7 ? 2 : 0;
         if (Moves.acting(s.mv) && actHow == 2) walking = false;
         Gait.Rest rest = walking ? Gait.rest(model) : null;
         if (rest == null) walking = false;
@@ -365,14 +368,14 @@ public final class Alive {
         s.roll = ease(s.roll, planted ? s.tRoll : 0f, 3f, 0.6f * dt, dt);
         float yawRateTick = s.yawVel / 20f;
         float leanT = air ? Mth.clamp((float) -Math.atan(speed * yawRateTick / 0.06) * 0.7f, -0.6f, 0.6f) : 0f;   // banks into the turn
-        s.lean = ease(s.lean, leanT, 6f, 2f * dt, dt);
+        s.lean = ease(s.lean, leanT, air ? 2.2f : 6f, (air ? 0.9f : 2f) * dt, dt);   // in the air the bank rolls in and out slowly
         // ridden flight: nose up when climbing, nose down when descending (a steep descent is a dive, wings folded)
         float fp = 0f;
         if (air && d.getControllingPassenger() instanceof net.minecraft.world.entity.player.Player) {
             Vec3 mv = d.getDeltaMovement();
             fp = Mth.clamp((float) -Math.atan2(mv.y, Math.max(0.2, mv.horizontalDistance())), -1.1f, 1.0f);
         }
-        s.fpitch = ease(s.fpitch, fp, 2.5f, 1.2f * dt, dt);
+        s.fpitch = ease(s.fpitch, fp, 1.8f, 0.8f * dt, dt);
 
         // ---- neck and tail: ours on its feet; Ice and Fire's in the air, sitting and asleep. In attacks and roars
         // the neck is blended into Ice and Fire's, the tail stays ours (it keeps the body's inertia, only swings harder) ----
@@ -470,7 +473,7 @@ public final class Alive {
         }
         // ---- turning in the air: the whole body curves into the turn: the chest leads, the hips and tail swing out
         // behind, the neck looks into it (the bank is added with the lean below) ----
-        s.fTurn = approach(s.fTurn, air ? Mth.clamp(s.yawVel / 1.6f, -1f, 1f) : 0f, 4f, dt);
+        s.fTurn = approach(s.fTurn, air ? Mth.clamp(s.yawVel / 1.6f, -1f, 1f) : 0f, 2.2f, dt);
         if (Math.abs(s.fTurn) > 0.002f) {
             add(model, "BodyLower", 0f, -0.3f * s.fTurn, 0.08f * s.fTurn);
             for (int i = 0; i < NECK.length; i++) add(model, NECK[i], 0f, 0.35f * s.fTurn * NECK_YAW_W[i], 0f);
@@ -577,15 +580,36 @@ public final class Alive {
             Gait.sitOnGround(model, d, bpu, partial, !asleep, true, !asleep);   // Ice and Fire's pose, each limb end put onto the ground (asleep the wings stay wrapped as they are)
         }
 
-        // ---- tail: asleep it lies still (Ice and Fire's swaying averaged out, only a breath of motion) ----
-        float avgK = 1f - (float) Math.exp(-0.4f * dt);
+        // ---- tail: asleep it lies where it fell (Ice and Fire's swaying averaged out), now and then it shifts over to
+        // another spot or gives a slow, gentle thump; awake it never jumps from one pose to the next, and a slow wave
+        // always runs down it ----
+        float avgK = 1f - (float) Math.exp(-0.4f * dt), smK = 1f - (float) Math.exp(-3f * dt);
+        if (asleep) {
+            if (age >= s.tailNext) {
+                s.tailNext = age + 400 + s.rnd.nextInt(700);
+                if (s.rnd.nextInt(3) == 0) s.tailThump = age;                        // a slow thump
+                else s.tailShiftT = (s.rnd.nextFloat() - 0.5f) * 0.5f;              // over to another spot
+            }
+        } else { s.tailShiftT = 0f; s.tailNext = Math.max(s.tailNext, age + 200); }
+        s.tailShift = approach(s.tailShift, s.tailShiftT, 0.5f, dt);
+        float thump = age - s.tailThump < 40f ? Mth.sin((age - s.tailThump) / 40f * Mth.PI) : 0f;
+        float wave = asleep ? 0f : air ? 0.035f : 0.05f;
         for (int i = 0; i < TAIL.length; i++) {
             AdvancedModelBox tb = model.getCube(TAIL[i]);
             if (tb == null) continue;
-            if (!s.avgInit) { s.avgX[i] = tb.rotateAngleX; s.avgY[i] = tb.rotateAngleY; }
+            if (!s.avgInit) { s.avgX[i] = tb.rotateAngleX; s.avgY[i] = tb.rotateAngleY; s.smX[i] = tb.rotateAngleX; s.smY[i] = tb.rotateAngleY; }
             s.avgX[i] += (tb.rotateAngleX - s.avgX[i]) * avgK;
             s.avgY[i] += (tb.rotateAngleY - s.avgY[i]) * avgK;
-            if (asleep) { tb.rotateAngleX = s.avgX[i]; tb.rotateAngleY = s.avgY[i] + 0.006f * Mth.sin(age * 0.05f - i * 0.5f); }
+            s.smX[i] += Clip.wrap(tb.rotateAngleX - s.smX[i]) * smK;
+            s.smY[i] += Clip.wrap(tb.rotateAngleY - s.smY[i]) * smK;
+            float along = (i + 1f) / TAIL.length;
+            if (asleep) {
+                tb.rotateAngleX = s.avgX[i] - 0.05f * thump * along;
+                tb.rotateAngleY = s.avgY[i] + s.tailShift * along + 0.006f * Mth.sin(age * 0.05f - i * 0.5f);
+            } else {
+                tb.rotateAngleX = s.smX[i] + wave * 0.4f * Mth.sin(age * 0.037f - i * 0.6f + 1.3f);
+                tb.rotateAngleY = s.smY[i] + wave * along * Mth.sin(age * 0.045f - i * 0.55f);
+            }
         }
         s.avgInit = true;
         // ---- tail: on its feet, the physical chain (Tail); in the air and sitting Ice and Fire's pose, which drags
@@ -643,19 +667,29 @@ public final class Alive {
         if (planted && !asleep) headSpot(model, d, s, bpu, partial);
         // ---- an act over all of it; knocked flat, the body bends onto the ground under it ----
         Moves.act(model, s.mv, actHow, dt);
+        // lying with its partner: the pose as drawn, then the body flat on the ground under it (never in it), the limbs
+        // put down, and the tail left to fall where it falls: onto the ground, over the other
+        if (s.mv.mode == 7 && Moves.acting(s.mv) && !air && !d.isInWater()) {
+            if (Moves.actClip(s.mv) == Clip.SLEEP_TOP) Lie.drapeTail(model, d, bpu, s.mv.lieCache);
+            else {
+                Lie.sleepBody(model, d, bpu, s.mv.lieCache);
+                Gait.sitOnGround(model, d, bpu, partial, false, true, false);
+                Lie.sleepChains(model, d, bpu, s.mv.lieCache);
+            }
+        }
         if (s.mv.lie > 0.01f && !air) Lie.bend(model, d, bpu, s.mv.lie, s.mv.lieCache);
         // what it roars at (or sniffs) it faces: the head follows it, eye to eye in a challenge
         Entity at = Moves.acting(s.mv) && s.mv.target >= 0 ? d.level().getEntity(s.mv.target) : null;
         if (at == null && Moves.actClip(s.mv) == Clip.ROAR && s.focus != null && s.focus.isAlive()) at = s.focus;
         if (at != null && !watchable(d, at, 32 + 3 * dev.iafvivo.Stride.size(d))) at = null;     // never its rider, nothing behind or far off
         if (s.faceAt != null && !watchable(d, s.faceAt, 40 + 3 * dev.iafvivo.Stride.size(d))) s.faceAt = null;
-        s.faceW = approach(s.faceW, at != null && !asleep ? s.mv.actW : 0f, 4f, dt);
+        s.faceW = approach(s.faceW, at != null && !asleep ? s.mv.actW : 0f, Moves.actClip(s.mv) == Clip.BITE ? 14f : 4f, dt);
         if (at != null) { s.faceAt = at; }
         if (Moves.actClip(s.mv) == Clip.ROAR_FAR && s.mv.actW > 0.01f && !air)
             Lie.face(model, new Vector3f(0f, dev.iafvivo.Hitbox.GROUND - 80f, -30f), 0.85f * s.mv.actW, 0f);
         if (s.faceW > 0.01f && s.faceAt != null && s.faceAt.isAlive()) {
             Vec3 eye = s.faceAt.getEyePosition(partial);
-            boolean rude = Moves.actClip(s.mv) == Clip.ROAR_CHALLENGE;
+            boolean rude = Moves.actClip(s.mv) == Clip.ROAR_CHALLENGE || Moves.actClip(s.mv) == Clip.BITE;   // a bite: the jaws right onto it, high or low
             Lie.face(model, toModel(d, eye, bpu, partial), s.faceW, rude ? 1f : 0f);
         }
         // the pair's head bump: the forehead brought to the other's head, whatever its size and the ground between them
@@ -714,6 +748,9 @@ public final class Alive {
         }
         // ---- a real neck: however it was bent (looking, roaring, reaching), no joint goes past what a neck can do ----
         if (!asleep && s.mv.lie < 0.01f) Lie.limitNeck(model);
+        // ---- standing, sitting, lying down, waking, flying: the change is eased, never a snap ----
+        int posture = perched ? Blend.PERCH : air ? Blend.AIR : asleep || waking ? Blend.SLEEP : d.isInWater() ? Blend.SWIM : sitting ? Blend.SIT : Blend.STAND;
+        Blend.apply(model, s.blend, posture, dt);
     }
 
     /** a point in the world in this dragon's model units (y down, the head toward -z, +x its left) */

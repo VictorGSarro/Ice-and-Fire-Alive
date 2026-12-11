@@ -58,7 +58,7 @@ final class Moves {
      * The act over everything (last of all the layers): the whole body, or (sitting, in the air, moving) only as a
      * change of the neck, jaw and tail. Sets how flat on the ground it lies (lie) for the bend onto the terrain.
      */
-    /** how: 0 hybrid (the clip's motion added onto the living pose, the legs left to the feet), 1 neck and tail only, 2 the whole pose */
+    /** how: 0 hybrid (the clip's motion added onto the living pose, the legs left to the feet), 1 neck and tail only, 2 the whole pose (mode 7: lying, all but the tail) */
     static void act(TabulaModel model, St m, int how, float dt) {
         boolean upper = how != 2 && m.mode != 6;       // (relative to its first frame; the dance in the air starts some of its clips rolled over)
         if (m.seq == null) { m.lie = 0f; m.actW = 0f; return; }
@@ -71,7 +71,7 @@ final class Moves {
         Clip c = m.seq[m.segI];
         boolean last = m.segI == m.seq.length - 1;
         float w = Math.min(m.segI == 0 ? Mth.clamp(m.segT / m.fadeIn, 0f, 1f) : 1f,
-                last ? Mth.clamp((m.segLen[m.segI] - m.segT) / (m.mode == 6 ? 0.6f : 0.35f), 0f, 1f) : 1f);
+                last ? Mth.clamp((m.segLen[m.segI] - m.segT) / endFade(m, c), 0f, 1f) : 1f);
         m.segFade = Math.min(1f, m.segFade + dt / (m.mode == 6 ? 0.5f : 0.25f));
         c.sample(model, m.segT, m.a, upper);
         Clip.Pose out = m.a;
@@ -95,11 +95,19 @@ final class Moves {
             AdvancedModelBox body = model.getCube("BodyUpper");
             if (body != null) body.rotationPointY -= out.lift * w;
         }
+        else if (m.mode == 7) put(model, out, w, n -> !(n.startsWith("Tail") || n.equals("Club")));
         else put(model, out, w);
         float lie = c == Clip.IMPACT ? smooth((m.segT - 0.15f) / 0.25f) : c == Clip.DOWN ? 1f : c == Clip.GET_UP ? 1f - smooth((m.segT - 0.2f) / 0.9f) : 0f;
         m.lie = how != 2 ? 0f : lie * w;
     }
 
+    /** how long the end of an act fades back into the living pose (s): slow out of lying down and out of the air's moves */
+    static float endFade(St m, Clip c) {
+        if (m.mode == 7) return 1.2f;
+        if (m.mode == 6) return 0.6f;
+        if (c == Clip.AIR_CLAWS) return 0.5f;
+        return 0.35f;
+    }
     static boolean leg(String n) { return n.startsWith("Thigh") || n.startsWith("Leg") || n.startsWith("Toe") || n.startsWith("Foot"); }
     static boolean wing(String n) { return n.startsWith("arm") || n.startsWith("finger"); }
     static boolean neck(String n) { return n.startsWith("Neck") || n.equals("Head"); }
@@ -197,8 +205,9 @@ final class Moves {
         }
     }
 
-    private static void put(TabulaModel model, Clip.Pose p, float w) {
-        Clip.set(model, p, w, n -> true);
+    private static void put(TabulaModel model, Clip.Pose p, float w) { put(model, p, w, n -> true); }
+    private static void put(TabulaModel model, Clip.Pose p, float w, java.util.function.Predicate<String> which) {
+        Clip.set(model, p, w, which);
         AdvancedModelBox body = model.getCube("BodyUpper");
         if (body != null) body.rotationPointY = Mth.lerp(w, body.rotationPointY, body.defaultPositionY - p.lift);
     }

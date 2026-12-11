@@ -236,6 +236,16 @@ final class Lie {
         chains(m, d, bpu, 1f, c, new String[][]{NECK, TAIL, WING_R, WING_L}, new Vector3f[]{HEAD_END, TAIL_END, CLAW_R, CLAW_L}, new int[]{0, 1, 0, 0});
     }
 
+    /** lying on top of the other: the body stays where it is held, only the tail falls toward the ground below */
+    static void drapeTail(TabulaModel m, EntityDragonBase d, float bpu, Cache c) {
+        AdvancedModelBox body = m.getCube("BodyUpper");
+        if (body == null || m.getCube("Tail5") == null) return;
+        long tick = d.level().getGameTime() / c.every;
+        if (tick != c.tick) { c.tick = tick; c.h.clear(); }
+        c.flatRoot = local(body);
+        chains(m, d, bpu, 1f, c, new String[][]{TAIL}, new Vector3f[]{TAIL_END}, new int[]{1});
+    }
+
     static boolean body(TabulaModel m, EntityDragonBase d, float bpu, float w, Cache c, boolean roll) {
         c.flatRoot = null;
         if (w <= 0.01f) return false;
