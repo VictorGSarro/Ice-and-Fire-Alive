@@ -165,7 +165,7 @@ final class Goals {
     static final class Ask extends Goal {
         final EntityDragonBase d;
         long next, until, nextCall; int phase, repath;
-        Ask(EntityDragonBase d) { this.d = d; setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); next = d.level().getGameTime() + 1200 + d.getRandom().nextInt(3600); }
+        Ask(EntityDragonBase d) { this.d = d; setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); next = d.level().getGameTime() + Num.carinho_pedir_primeiro + d.getRandom().nextInt(Math.max(1, Num.carinho_pedir_primeiro)); }
 
         /** its partner just asked its owner: it asks too, if it can (until the given tick) */
         private static final Map<EntityDragonBase, Long> NUDGE = java.util.Collections.synchronizedMap(new WeakHashMap<>());
@@ -193,7 +193,7 @@ final class Goals {
         @Override public void start() { phase = 0; repath = 0; until = d.level().getGameTime() + 400; NUDGE.remove(d); }
         @Override public void stop() {
             // asked (stroked or not): a good while before the next time; never got there: it tries again soon
-            next = d.level().getGameTime() + (phase == 1 ? 4800 + d.getRandom().nextInt(4800) : 600 + d.getRandom().nextInt(600));
+            next = d.level().getGameTime() + (phase == 1 ? Num.carinho_pedir_intervalo + d.getRandom().nextInt(Math.max(1, Num.carinho_pedir_intervalo)) : 2400 + d.getRandom().nextInt(2400));
             if (Acts.asking(d)) Acts.play(d, Acts.ASK, 0, 0);
             d.getNavigation().stop();
         }

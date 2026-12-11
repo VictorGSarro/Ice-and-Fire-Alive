@@ -12,7 +12,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | Pasta | O que é |
 |---|---|
 | `releases/` | O jar 0.60.14 antigo, feito à mão. As versões novas saem na página **Releases** do GitHub (ver abaixo). |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.68.0**. |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.69.0**. |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
@@ -95,6 +95,15 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
   (`dormir_abraco`); quem já dormia recolhe a asa daquele lado (`dormir_asa_recolhida`), ou fica mais achatado com
   as asas guardadas quando o outro deita nas costas dele (`dormir_por_baixo`). Asas, pescoço e cauda deitados nunca
   afundam no chão.
+- 0.69.0: segundo teste do sono e do par. Cada um do par anda pelo seu caminho; só de vez em quando o mais novo
+  acompanha o mais velho (ou quando ficam longe), sempre com mais espaço entre os dois (seção `par_caminhos`).
+  Sozinhos, preferem chão plano e aberto e desistem de caminhos por onde não cabem; caindo de uma beira ou presos,
+  abrem as asas e descem voando (seção `caminho`). Pedem carinho bem menos (seção `carinho_pedir`). Cabeçadas
+  voltam: mais frequentes, e param de frente na distância em que só as testas se encostam (seção `par_carinho_2`).
+  Dormir junto: lado a lado ou em cima é sorteado quando os dois jeitos cabem; depois de um tempo mudam de posição
+  (viram, ou o outro levanta e vai até este); com tamanhos parecidos, uma noite vai um, na outra vai o outro. Cauda
+  de quem dorme em cima desce só até a do outro; cabeça de quem dorme por baixo não vira mais para cima. Para
+  aprovar: 8 animações de transição (sentar, deitar, levantar do sono, trocas de asa).
 
 O build do GitHub confere o jar compilado contra o 0.60.14 de `releases/`: mesmas classes e mesmas assinaturas,
 fora `Ride.K_LANDED` e `Flight.travel0`, que só mudam a forma do código.

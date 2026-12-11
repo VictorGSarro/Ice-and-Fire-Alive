@@ -21,7 +21,7 @@ public final class NoHover {
     static void check(EntityDragonBase d) {
         boolean still = d.isHovering() && !d.isFlying() && d.isAlive() && !d.isModelDead()
                 && !(d.getControllingPassenger() instanceof Player) && !d.isVehicle() && !d.isPassenger()
-                && !FluteDown.descending(d) && !Dance.dancing(d) && !Grapple.locked(d) && !d.isSleeping() && !d.isInWater();
+                && !FluteDown.descending(d) && !Ground.flyingDown(d) && !Dance.dancing(d) && !Grapple.locked(d) && !d.isSleeping() && !d.isInWater();
         if (!still) { STILL.remove(d); return; }
         Vec3 v = d.getDeltaMovement();
         if (v.y < -0.04 || Flight.groundBelow(d, 16) < Num.pairar_altura) { STILL.remove(d); return; }   // coming down, or low: landing / taking off

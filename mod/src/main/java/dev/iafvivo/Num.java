@@ -225,10 +225,10 @@ public final class Num {
     @V(value = "Vida curada por bocado: máximo.", min = 0, max = 1000) public static float comida_cura_max = 10.0f;
     @V(value = "Pontos de uma presa favorita caçada.", min = 0, max = 1000) public static int caca_favorita = 10;
     @V(value = "Pontos de outra presa caçada.", min = 0, max = 1000) public static int caca_comum = 5;
-    @S(value = "par_carinho", desc = "Carinho entre o par: a cabeçada de gato e, com tamanhos parecidos, esfregar o pescoço andando.")
-    @V(value = "Ticks até a primeira cabeçada depois que o dragão carrega: mínimo.", min = 0, max = 1000000) public static int cabecada_primeira = 1200;
-    @V(value = "Ticks entre cabeçadas do par: mínimo.", min = 0, max = 1000000) public static int cabecada_intervalo_min = 3600;
-    @V(value = "Ticks entre cabeçadas: variação aleatória a mais.", min = 0, max = 1000000) public static int cabecada_intervalo_variacao = 6000;
+    @S(value = "par_carinho_2", desc = "Carinho entre o par: a cabeçada de gato e, com tamanhos parecidos, esfregar o pescoço andando.")
+    @V(value = "Ticks até a primeira cabeçada depois que o dragão carrega: mínimo.", min = 0, max = 1000000) public static int cabecada_primeira = 600;
+    @V(value = "Ticks entre cabeçadas do par: mínimo.", min = 0, max = 1000000) public static int cabecada_intervalo_min = 2400;
+    @V(value = "Ticks entre cabeçadas: variação aleatória a mais.", min = 0, max = 1000000) public static int cabecada_intervalo_variacao = 3600;
     @V(value = "Só vai até o parceiro se ele estiver a menos disto (mais a largura do dragão).", min = 0, max = 1000) public static double cabecada_distancia = 20.0;
     @V(value = "Esfregam o pescoço andando quando o maior tem no máximo este tanto do tamanho do menor; senão é só a cabeçada.", min = 1, max = 10) public static float cabecada_esfregar_razao = 1.25f;
     @V(value = "Velocidade andando enquanto esfregam o pescoço.", min = 0, max = 3) public static double cabecada_esfregar_velocidade = 0.45;
@@ -239,6 +239,9 @@ public final class Num {
     @V(value = "Encostado do lado: distância entre os dois, em parte da soma das larguras (menor = mais colados).", min = 0, max = 2) public static double sono_lado_encosto = 0.4;
     @V(value = "Ticks andando até o parceiro antes de desistir e dormir onde está.", min = 20, max = 100000) public static int sono_desistir = 600;
     @V(value = "Ticks de espera depois de desistir ou de acordar até tentar de novo.", min = 0, max = 1000000) public static int sono_espera = 1200;
+    @V(value = "Quando dá dos dois jeitos: chance (0 a 1) de deitar nas costas do outro em vez de do lado.", min = 0, max = 1) public static double sono_em_cima_chance = 0.5;
+    @V(value = "Ticks deitados juntos até mudarem de posição (virar, ou o outro ir até este): mínimo.", min = 200, max = 1000000) public static int sono_troca_min = 3600;
+    @V(value = "Ticks até mudarem de posição: variação aleatória a mais.", min = 0, max = 1000000) public static int sono_troca_variacao = 3600;
     @S(value = "danca_aerea_2", desc = "A dança aérea do par: espiral subindo, voo espelhado, mergulho juntos, a passagem rente com a virada, garras presas girando devagar, soltam e voam espelhados mais um pouco.")
     @V(value = "Ticks entre danças: mínimo.", min = 0, max = 10000000) public static int danca_intervalo_min = 2400;
     @V(value = "Ticks entre danças: variação aleatória a mais.", min = 0, max = 10000000) public static int danca_intervalo_variacao = 3600;
@@ -266,6 +269,21 @@ public final class Num {
     @S(value = "pairar", desc = "Dragões nunca ficam parados no ar sozinhos: só o jogador faz eles pairarem (montado, flauta). Parado no alto por um tempo, ele volta a voar para a frente.")
     @V(value = "Altura sobre o chão a partir da qual a regra vale (mais baixo é pouso ou decolagem).", min = 0, max = 64) public static double pairar_altura = 6.0;
     @V(value = "Ticks parado no ar antes de voltar a voar.", min = 5, max = 1000) public static int pairar_maximo = 20;
+    @S(value = "par_caminhos", desc = "Cada um do par anda pelo seu caminho; só de vez em quando o mais novo acompanha o mais velho, e eles nunca andam colados.")
+    @V(value = "Distância mínima entre os dois andando, em parte da soma das meias larguras.", min = 0, max = 10) public static double par_distancia_min = 2.0;
+    @V(value = "Acompanhando: blocos de folga somados às larguras dos dois.", min = 0, max = 100) public static double segue_distancia_folga = 10.0;
+    @V(value = "Ticks acompanhando o outro de cada vez: mínimo.", min = 20, max = 1000000) public static int segue_vez_min = 400;
+    @V(value = "Ticks acompanhando: variação aleatória a mais.", min = 0, max = 1000000) public static int segue_vez_variacao = 600;
+    @V(value = "Ticks cada um no seu caminho entre uma vez e outra: mínimo.", min = 0, max = 1000000) public static int segue_pausa_min = 2400;
+    @V(value = "Ticks cada um no seu caminho: variação aleatória a mais.", min = 0, max = 1000000) public static int segue_pausa_variacao = 3600;
+    @V(value = "Mais longe que isto um do outro, o mais novo volta para perto sempre.", min = 8, max = 1000) public static double segue_longe = 64.0;
+    @S(value = "carinho_pedir", desc = "De quanto em quanto tempo ele vai até o dono pedir carinho.")
+    @V(value = "Ticks até o primeiro pedido depois que o dragão carrega: mínimo (mais uma variação do mesmo tanto).", min = 0, max = 1000000) public static int carinho_pedir_primeiro = 6000;
+    @V(value = "Ticks entre pedidos: mínimo (mais uma variação do mesmo tanto).", min = 0, max = 1000000) public static int carinho_pedir_intervalo = 12000;
+    @S(value = "caminho", desc = "Por onde ele anda sozinho: prefere chão plano e aberto, evita onde não cabe (onde teria que quebrar blocos); preso ou na beira de uma queda, abre as asas e desce voando.")
+    @V(value = "Desnível máximo (blocos) sob o corpo num ponto do caminho.", min = 0, max = 20) public static int caminho_desnivel = 2;
+    @V(value = "Ticks parado tentando andar até abrir as asas para sair dali.", min = 20, max = 10000) public static int caminho_preso = 60;
+    @V(value = "Caindo de mais alto que isto (blocos), abre as asas e desce voando.", min = 2, max = 100) public static double caminho_queda = 4.0;
     // NUMBERS-END
 
     // =====================================================================================================
