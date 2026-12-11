@@ -17,6 +17,8 @@ import net.minecraft.util.Mth;
  *   yawn (when sleepy) or a snort and a shake of the head.
  */
 final class Moves {
+    /** gliding, flapping, diving, hovering: how long one takes to blend into the next (s); long and soft, no snapping */
+    static final float AIR_FADE = 0.8f;
     private Moves() {}
 
     static final class St {
@@ -69,8 +71,8 @@ final class Moves {
         Clip c = m.seq[m.segI];
         boolean last = m.segI == m.seq.length - 1;
         float w = Math.min(m.segI == 0 ? Mth.clamp(m.segT / m.fadeIn, 0f, 1f) : 1f,
-                last ? Mth.clamp((m.segLen[m.segI] - m.segT) / 0.35f, 0f, 1f) : 1f);
-        m.segFade = Math.min(1f, m.segFade + dt / 0.25f);
+                last ? Mth.clamp((m.segLen[m.segI] - m.segT) / (m.mode == 6 ? 0.6f : 0.35f), 0f, 1f) : 1f);
+        m.segFade = Math.min(1f, m.segFade + dt / (m.mode == 6 ? 0.5f : 0.25f));
         c.sample(model, m.segT, m.a, upper);
         Clip.Pose out = m.a;
         if (m.prevSeg != null && m.segFade < 1f) {
@@ -163,14 +165,14 @@ final class Moves {
             // a new pose has to be asked for a moment (0.2 s) before it starts: a state that flicks for a tick or two
             // (glide → flap → glide) never shows
             if (want != m.cand) { m.cand = want; m.candT = 0f; } else m.candT += dt;
-            if (m.cand != m.cur && m.candT >= 0.2f) m.cur = m.cand;
+            if (m.cand != m.cur && m.candT >= 0.25f) m.cur = m.cand;
             m.airMix.putIfAbsent(m.cur, 0f);
-            // each clip fades in or out from where it is (0.45 s end to end); all of them showing are averaged
+            // each clip fades in or out from where it is (AIR_FADE end to end); all of them showing are averaged
             float rate = beatRate(d), total = 0f;
             boolean first = true;
             for (var it = m.airMix.entrySet().iterator(); it.hasNext(); ) {
                 var en = it.next(); Clip c = en.getKey();
-                float wt = c == m.cur ? Math.min(1f, en.getValue() + dt / 0.45f) : Math.max(0f, en.getValue() - dt / 0.45f);
+                float wt = c == m.cur ? Math.min(1f, en.getValue() + dt / AIR_FADE) : Math.max(0f, en.getValue() - dt / AIR_FADE);
                 if (wt <= 0f) { it.remove(); continue; }
                 en.setValue(wt);
                 float tc = m.t.getOrDefault(c, 0f) + dt * (c == Clip.FLAP || c == Clip.HOVER ? rate : 1f);

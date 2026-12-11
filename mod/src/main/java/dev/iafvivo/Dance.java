@@ -37,6 +37,7 @@ public final class Dance {
         Vec3 c;                                      // the spiral's middle, then the pair's middle as it flies on
         double ang, heading;                         // round the spiral; the way the pair flies (radians)
         int wingLow = -1, wingHigh = -1;
+        float yawLow = Float.NaN, yawHigh = Float.NaN;   // its own way, kept here: Ice and Fire turns them in between, which made them shake
         D(EntityDragonBase low, EntityDragonBase high) { this.low = low; this.high = high; }
     }
     private static final List<D> DANCES = new ArrayList<>();
@@ -114,7 +115,7 @@ public final class Dance {
             }
             case DIVE -> {
                 x.heading += Math.toRadians(Num.danca_curva * 0.5);
-                x.c = x.c.add(fwd(x.heading).scale(v * 1.2)).add(0, -v * 0.5, 0);
+                x.c = x.c.add(fwd(x.heading).scale(v * 1.2)).add(0, -v * 0.4, 0);
                 boolean low = x.c.y - ground(x.low, x.c.x, x.c.z) < Num.danca_altura_min + stack(x) * 2;
                 if (x.t >= Num.danca_mergulho || low) next(x, x.low.getRandom().nextDouble() < Num.danca_pontas_chance ? TIPS : PASS);
             }
@@ -152,7 +153,7 @@ public final class Dance {
             boolean lowBeats = (x.t / Math.max(10, Num.danca_bater_planar)) % 2 == 0;
             wl = lowBeats ? FLAP : GLIDE; wh = lowBeats ? GLIDE : FLAP;
         } else if (x.phase == MIRROR || x.phase == MIRROR2) {
-            boolean glide = (x.t / 50) % 2 == 1;                          // flying along: now and then both glide, as one
+            boolean glide = (x.t / Math.max(20, Num.danca_espelho_troca)) % 2 == 1;                          // flying along: now and then both glide, as one
             wl = glide ? GLIDE : FLAP; wh = wl;
         }
         if (x.t % 40 == 0) { x.wingLow = -1; x.wingHigh = -1; }                    // told again now and then (someone may have just come near)
@@ -206,7 +207,10 @@ public final class Dance {
             Vec3 dir = x.phase == SPIRAL ? new Vec3(-Math.sin(x.ang), 0, Math.cos(x.ang)).scale(low ? 1 : -1) : fwd(x.heading);   // round the spiral, each after the other
             yaw = (float) Math.toDegrees(Math.atan2(dir.z, dir.x)) - 90f;
         }
-        yaw = d.getYRot() + Mth.clamp(Mth.wrapDegrees(yaw - d.getYRot()), -10f, 10f);
+        float was = low ? x.yawLow : x.yawHigh;
+        if (Float.isNaN(was)) was = d.getYRot();
+        yaw = was + Mth.clamp(Mth.wrapDegrees(yaw - was), -6f, 6f);
+        if (low) x.yawLow = yaw; else x.yawHigh = yaw;
         d.moveTo(at.x, at.y - d.getBbHeight() * 0.5, at.z, yaw, 0f);
         d.yBodyRot = yaw; d.yHeadRot = yaw;
         d.setDeltaMovement(to.scale(0.35));

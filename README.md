@@ -12,7 +12,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | Pasta | O que é |
 |---|---|
 | `releases/` | O jar 0.60.14 antigo, feito à mão. As versões novas saem na página **Releases** do GitHub (ver abaixo). |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.65.0**. |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.66.0**. |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
@@ -76,6 +76,13 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
   presos pelas garras seguem andando enquanto giram. Seguindo no ar, o mais novo ganha impulso para acompanhar o mais
   velho e, se o mais velho para no ar, para do lado em vez de rodear. Os dois não se atravessam mais (se afastam
   quando ficam colados). Comida assada também na aba de itens do Ice and Fire no criativo.
+- 0.66.0: segundo teste do Victor. Dragões nunca ficam parados no ar sozinhos (só montados ou com a flauta): parado
+  no alto, volta a voar (seção `pairar` do config). O espaço entre o par só vale com os dois acordados; quem vai
+  dormir junto anda direto até o lado direito do parceiro (onde ele curva o pescoço) e deita, também se estiver
+  domado e sentado. Dança mais alta (80 blocos), mais longa e um pouco mais rápida; trocas entre bater asas, planar
+  e mergulhar mais suaves; sem tremer (o rumo da dança não briga mais com o do Ice and Fire), pescoço quase reto e
+  mais folga entre os dois presos pelas garras. A seção do config da dança virou `danca_aerea_2` (volta aos novos
+  padrões). Para aprovar: rugido distante v2, `dormir_asa_recolhida`, `dormir_por_baixo` e `dormir_abraco`.
 
 O build do GitHub confere o jar compilado contra o 0.60.14 de `releases/`: mesmas classes e mesmas assinaturas,
 fora `Ride.K_LANDED` e `Flight.travel0`, que só mudam a forma do código.

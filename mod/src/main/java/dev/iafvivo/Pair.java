@@ -22,7 +22,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  * - both left to wander: the younger keeps with the older, on foot or in the air (FollowMate);
  * - one fighting a dragon: the other always comes to help, however far, as long as it is loaded;
  * - both asleep near each other: the smaller one gets up and sleeps on the other's back, or against it when the
- *   other is much bigger (SleepWith).
+ *   other is much bigger (walk, from the tick).
  */
 public final class Pair {
     private Pair() {}
@@ -180,63 +180,66 @@ public final class Pair {
         hold(d, b);
     }
 
-    /** its partner asleep (and it asleep too): it gets up, walks to it and lies down on its back or against it */
-    static final class SleepWith extends Goal {
-        final EntityDragonBase d;
-        EntityDragonBase m; boolean top; int side, t; long until;
-        SleepWith(EntityDragonBase d) { this.d = d; setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP)); }
+    /**
+     * Its partner asleep (and it asleep too): it gets up, walks to it and lies down on its back or against it.
+     * Run from the tick (not a goal: Ice and Fire holds a sleeping dragon's goals and pathing), walking straight there.
+     */
+    static final class Walk { final EntityDragonBase m; final boolean top; final int side; final long until; Vec3 last; int stuck;
+        Walk(EntityDragonBase m, boolean top, int side, long until) { this.m = m; this.top = top; this.side = side; this.until = until; } }
+    private static final Map<EntityDragonBase, Walk> WALKS = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+    static boolean walking(EntityDragonBase d) { return WALKS.containsKey(d); }
 
-        EntityDragonBase partner() {
-            if (!d.isSleeping() || bedded(d) || !free(d) || d.isOrderedToSit() || !d.onGround() || Rest.resting(d) || Grapple.locked(d)) return null;
-            Long n = NEXT_SLEEP.get(d);
-            if (n != null && n > d.level().getGameTime()) return null;
-            EntityDragonBase o = Roars.mate(d);
-            if (o == null || !o.isSleeping() || bedded(o) || o.level() != d.level() || o.isVehicle() || o.isInWater() || o.isModelDead()) return null;
-            if (!mover(d, o) || o.distanceTo(d) > Num.sono_juntar_distancia) return null;
-            return o;
+    static EntityDragonBase sleepPartner(EntityDragonBase d) {
+        if (!d.isSleeping() || bedded(d) || walking(d) || !d.isAlive() || d.isModelDead() || d.isVehicle() || d.isPassenger() || d.isInWater()
+                || Goals.air(d) || Rest.resting(d) || Grapple.locked(d) || d.isTame() && d.getCommand() == 2) return null;
+        Long n = NEXT_SLEEP.get(d);
+        if (n != null && n > d.level().getGameTime()) return null;
+        EntityDragonBase o = Roars.mate(d);
+        if (o == null || !o.isSleeping() || bedded(o) || walking(o) || o.level() != d.level() || o.isVehicle() || o.isInWater() || o.isModelDead()) return null;
+        if (!mover(d, o) || o.distanceTo(d) > Num.sono_juntar_distancia) return null;
+        return o;
+    }
+    static void startWalk(EntityDragonBase d, EntityDragonBase m) {
+        WALKS.put(d, new Walk(m, topOf(d, m), -1, d.level().getGameTime() + Num.sono_desistir));     // always on its right: where its head curls in its sleep
+        d.setInSittingPose(false);
+    }
+    static void stopWalk(EntityDragonBase d, boolean sleepHere) {
+        Walk w = WALKS.remove(d);
+        NEXT_SLEEP.put(d, d.level().getGameTime() + Num.sono_espera);
+        if (sleepHere && w != null && w.m.isAlive() && w.m.isSleeping()) d.setInSittingPose(true);
+    }
+    /** a step toward its place beside the sleeper, every tick, kept awake meanwhile */
+    static void walk(EntityDragonBase d, Walk w) {
+        EntityDragonBase m = w.m;
+        long now = d.level().getGameTime();
+        if (!m.isAlive() || m.isRemoved() || !m.isSleeping() || m.level() != d.level() || d.getTarget() != null || d.isVehicle() || d.hurtTime > 0) { stopWalk(d, false); return; }
+        if (now > w.until) { stopWalk(d, true); return; }                                       // could not get there: asleep where it is
+        if (d.isSleeping()) d.setInSittingPose(false);
+        Vec3 g = beside(d, m, w.side, w.top ? 0.5 : Num.sono_lado_encosto);
+        Vec3 to = new Vec3(g.x - d.getX(), 0, g.z - d.getZ());
+        double dist = to.length();
+        double reach = w.top ? 1.0 + d.getBbWidth() * 0.3 : 0.6 + d.getBbWidth() * 0.1;
+        if (dist < reach || w.top && d.distanceTo(m) < (d.getBbWidth() + m.getBbWidth()) * 0.5 + 1.0) {
+            WALKS.remove(d);
+            settle(d, m, w.top, w.side);
+            return;
         }
-        @Override public boolean canUse() {
-            if (d.tickCount % 40 != 17) return false;
-            m = partner();
-            return m != null;
-        }
-        @Override public boolean canContinueToUse() {
-            return m != null && m.isAlive() && m.isSleeping() && !bedded(d) && free(d) && d.getTarget() == null && d.level().getGameTime() < until;
-        }
-        @Override public boolean requiresUpdateEveryTick() { return true; }
-        @Override public void start() {
-            until = d.level().getGameTime() + Num.sono_desistir;
-            top = topOf(d, m); side = sideOf(d, m); t = 0;
-            d.setInSittingPose(false);
-        }
-        @Override public void tick() {
-            if (d.isSleeping()) d.setInSittingPose(false);
-            Vec3 g = beside(d, m, side, top ? 0.5 : Num.sono_lado_encosto);
-            double reach = top ? 1.5 + d.getBbWidth() * 0.3 : 1.0 + d.getBbWidth() * 0.15;
-            double dx = d.getX() - g.x, dz = d.getZ() - g.z;
-            if (dx * dx + dz * dz < reach * reach || top && d.distanceTo(m) < (d.getBbWidth() + m.getBbWidth()) * 0.5 + 1.0) {
-                settle(d, m, top, side);
-                return;
-            }
-            if (t++ % 10 == 0 || d.getNavigation().isDone()) d.getNavigation().moveTo(g.x, g.y, g.z, 0.8);
-            d.getLookControl().setLookAt(m, 10f, 10f);
-        }
-        @Override public void stop() {
-            d.getNavigation().stop();
-            if (!bedded(d)) {
-                NEXT_SLEEP.put(d, d.level().getGameTime() + Num.sono_espera);
-                if (m != null && m.isAlive() && m.isSleeping() && free(d) && d.getTarget() == null) d.setInSittingPose(true);   // could not get there: asleep where it is
-            }
-            m = null;
-        }
+        double sp = Math.min(dist, 0.12 + 0.02 * Stride.size(d));
+        float yaw = (float) Math.toDegrees(Math.atan2(to.z, to.x)) - 90f;
+        yaw = d.getYRot() + net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(yaw - d.getYRot()), -8f, 8f);
+        d.setYRot(yaw); d.yBodyRot = yaw; d.yHeadRot = yaw;
+        d.getNavigation().stop();
+        d.move(net.minecraft.world.entity.MoverType.SELF, to.scale(sp / dist).add(0, d.onGround() ? 0 : -0.3, 0));
+        if (w.last != null && d.position().distanceToSqr(w.last) < 0.0004) { if (++w.stuck > 40) { stopWalk(d, true); return; } } else w.stuck = 0;
+        w.last = d.position();
     }
 
     // ---------------------------------------------------------------- room between them
     /** never through each other: closer than their bodies allow, it moves itself off (each of the two does) */
     static void space(EntityDragonBase d) {
-        if (bedded(d) || Dance.dancing(d) || Grapple.locked(d) || d.isSleeping() || d.isPassenger() || !d.isAlive() || NUZZLED.containsKey(d)) return;
+        if (bedded(d) || walking(d) || Dance.dancing(d) || Grapple.locked(d) || d.isSleeping() || d.isPassenger() || !d.isAlive() || NUZZLED.containsKey(d)) return;
         EntityDragonBase m = Roars.mate(d);
-        if (m == null || m.level() != d.level() || bedded(m) || Dance.dancing(m) || NUZZLED.containsKey(m) || m.isPassenger()) return;
+        if (m == null || m.level() != d.level() || m.isSleeping() || bedded(m) || walking(m) || Dance.dancing(m) || NUZZLED.containsKey(m) || m.isPassenger()) return;   // only both awake
         double need = (d.getBbWidth() + m.getBbWidth()) * 0.5 * Num.par_espaco;
         boolean air = Goals.air(d) && Goals.air(m);
         Vec3 away = d.position().subtract(m.position());
@@ -257,10 +260,14 @@ public final class Pair {
             if (!(e.getEntity() instanceof EntityDragonBase d) || d.level().isClientSide) return;
             Bed b = BEDS.get(d);
             if (b != null) { keep(d, b); return; }
+            Walk w = WALKS.get(d);
+            if (w != null) { walk(d, w); return; }
             if (d.tickCount % 2 == 0) space(d);
             if (d.tickCount % 5 == 1) { EntityDragonBase mm = Roars.mate(d); if (mm != null && Grapple.locked(mm)) help(d, mm); }   // its partner in a hold: it comes in quickly
             if (d.tickCount % 20 != 11) return;
             if (Orders.tag(d).getBoolean("pairSleep")) release(d, false);     // was lying with its partner when the world was saved
+            EntityDragonBase sp = sleepPartner(d);
+            if (sp != null) { startWalk(d, sp); return; }
             EntityDragonBase m = Roars.mate(d);
             if (m == null) return;
             help(d, m);
@@ -288,13 +295,13 @@ public final class Pair {
 
         @Override public boolean canUse() {
             if (!d.isAlive() || d.isVehicle() || d.isPassenger() || d.isSleeping() || Acts.locked(d) || Grapple.locked(d) || d.getTarget() != null
-                    || Goals.Flee.fleeing(d) || Dance.dancing(d)) return false;
+                    || Goals.Flee.fleeing(d) || Dance.dancing(d) || walking(d) || bedded(d)) return false;
             EntityDragonBase m = leader();
             return m != null && m.distanceTo(d) > keep(m);
         }
         @Override public boolean canContinueToUse() {
             EntityDragonBase m = leader();
-            return m != null && d.getTarget() == null && !d.isVehicle() && !d.isSleeping() && !Acts.locked(d) && !Grapple.locked(d)
+            return m != null && d.getTarget() == null && !d.isVehicle() && !d.isSleeping() && !Acts.locked(d) && !Grapple.locked(d) && !walking(d) && !Dance.dancing(d)
                     && m.distanceTo(d) > keep(m) * 0.7;
         }
         @Override public boolean requiresUpdateEveryTick() { return true; }
@@ -312,13 +319,6 @@ public final class Pair {
                 Vec3 back = flat > 1e-3 ? new Vec3(-dx / flat, 0, -dz / flat) : Vec3.ZERO;
                 Vec3 at = m.position().add(back.scale(keep)).add(0, leaderAir ? 0 : 6, 0);
                 Vec3 lv = m.getDeltaMovement();
-                if (leaderAir && lv.horizontalDistance() < 0.06 && flat < keep * 1.6) {
-                    // the leader holds still in the air: it holds still beside it too (no circling round it)
-                    if (!d.isHovering()) { d.setFlying(false); d.setHovering(true); }
-                    d.setDeltaMovement(d.getDeltaMovement().scale(0.5));
-                    d.flightManager.setFlightTarget(d.position());
-                    return;
-                }
                 Goals.flyTo(d, at);
                 // as fast as the leader, whatever their sizes: the gap closes with a push on top of its own flight
                 Vec3 gap = at.subtract(d.position());
@@ -365,7 +365,7 @@ public final class Pair {
             long now = d.level().getGameTime();
             Long next = NEXT_NUZZLE.get(d);
             if (next == null) { NEXT_NUZZLE.put(d, now + Num.cabecada_primeira + d.getRandom().nextInt(Math.max(1, Num.cabecada_intervalo_variacao))); return false; }
-            if (now < next || d.tickCount % 10 != 3 || Dance.dancing(d)) return false;
+            if (now < next || d.tickCount % 10 != 3 || Dance.dancing(d) || walking(d) || bedded(d)) return false;
             Long bumped = NUZZLED.get(d);
             if (bumped != null && bumped > now) return false;
             EntityDragonBase o = Roars.mate(d);

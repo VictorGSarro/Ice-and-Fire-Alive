@@ -66,8 +66,8 @@ public final class ActClient {
                 if (Moves.actClip(m) == c) m.segLen[m.segI] = m.segT + p.hold();
                 else Moves.start(m, new Clip[]{c}, new float[]{p.hold()}, 0.8f, 2);
             }
-            case Acts.DANCE_ROLL -> Moves.start(m, new Clip[]{Clip.ROLL_IN, Clip.ROLL_HELD, Clip.ROLL_OUT}, new float[]{0f, p.hold(), 0f}, 0.1f, 6);
-            case Acts.DANCE_CLAWS -> Moves.start(m, new Clip[]{Clip.CLAWS_IN, Clip.CLAWS_HELD, Clip.CLAWS_OUT}, new float[]{0f, p.hold(), 0f}, 0.1f, 6);
+            case Acts.DANCE_ROLL -> Moves.start(m, new Clip[]{Clip.ROLL_IN, Clip.ROLL_HELD, Clip.ROLL_OUT}, new float[]{0f, p.hold(), 0f}, 0.4f, 6);
+            case Acts.DANCE_CLAWS -> Moves.start(m, new Clip[]{Clip.CLAWS_IN, Clip.CLAWS_HELD, Clip.CLAWS_OUT}, new float[]{0f, p.hold(), 0f}, 0.4f, 6);
             case Acts.SLEEP_END -> {
                 Clip c = Moves.actClip(m);
                 if (c == Clip.SLEEP_TOP || c == Clip.SLEEP_SIDE || c == Clip.SLEEP_SIDE_R) m.segLen[m.segI] = m.segT + 0.35f;

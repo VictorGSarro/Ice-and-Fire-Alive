@@ -59,6 +59,7 @@ public final class Alive {
         float askW, askT, freeT, hurtW;          // hurtW: under half its health, worn out (head low, tail dragging)                 // freeT: ticks falling free out of the sky                        // asking to be stroked: the head held out low; how long it has been asking
         float grabW;                             // in a hold in the air
         float danceW;                            // dancing in the air with its partner
+        float danceP, danceB;                    // its nose up / down and its bank in the dance, eased (raw they shook)
         float sniffW;                            // nose to the ground
         float eatAt;                             // eating after a sniff (age)
         float faceW; Entity faceAt;               // facing what it roars at / sniffs
@@ -450,10 +451,11 @@ public final class Alive {
         if (s.danceW > 0.01f) {
             float g = s.danceW;
             double vy = d.getY() - d.yo, vh = Math.sqrt((d.getX() - d.xo) * (d.getX() - d.xo) + (d.getZ() - d.zo) * (d.getZ() - d.zo));
-            float pitch = (float) -Math.atan2(vy, Math.max(0.2, vh)) * 0.7f;
-            add(model, "BodyUpper", pitch * g, 0f, Mth.clamp(-s.yawVel * 0.35f, -0.6f, 0.6f) * g);
+            s.danceP = approach(s.danceP, (float) -Math.atan2(vy, Math.max(0.4, vh)) * 0.5f, 1.2f, dt);
+            s.danceB = approach(s.danceB, Mth.clamp(-s.yawVel * 0.3f, -0.5f, 0.5f), 1.2f, dt);
+            add(model, "BodyUpper", s.danceP * g, 0f, s.danceB * g);
             Entity o = dance != null ? d.level().getEntity(dance[0]) : null;
-            if (o != null && !Moves.acting(s.mv)) Lie.face(model, toModel(d, o.getEyePosition(partial), bpu, partial), 0.6f * g, 0f);
+            if (o != null && !Moves.acting(s.mv)) Lie.face(model, toModel(d, o.getEyePosition(partial), bpu, partial), 0.15f * g, 0f);   // a glance, not the neck bent round
         }
         // ---- falling out of the sky (knocked out of a hold, dropped, or just falling): spinning, wings flailing,
         // until it catches itself or hits the ground ----
