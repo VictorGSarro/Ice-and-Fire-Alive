@@ -49,6 +49,7 @@ public final class Alive {
     static final float HIP_FOLLOW = 0.6f;   // how much of the chest's rear the hips follow (the legs keep them on the ground)
 
     static final class State {
+        boolean wasSitting, wasAsleep, postureInit;            // for the moves between standing, sitting and lying down
         float lastAge = -1; long sampledTick = Long.MIN_VALUE; float lastYaw = Float.NaN;
         float tPitch, tLift, pitch, lift, yawVel, lean, fpitch, stepDy, tRoll, roll;
         final Moves.St mv = new Moves.St();      // the editor's animations mixed in
@@ -336,6 +337,24 @@ public final class Alive {
                     2.5f, Math.max(0.7f, 1.2f - 0.05f * dev.iafvivo.Stride.size(d)), false);
             if (fire && (!Moves.acting(s.mv) || s.mv.mode == 1)) Moves.start(s.mv, new Clip[]{Clip.FIRE_IN, Clip.FIRE}, new float[]{0.6f, 600f}, 0.15f, 1);
             else if (!fire && (Moves.actClip(s.mv) == Clip.FIRE || Moves.actClip(s.mv) == Clip.FIRE_IN)) Moves.start(s.mv, new Clip[]{Clip.FIRE_OUT}, null, 0.05f, 1);
+        }
+        // ---- sitting down, standing up, lying down to sleep, getting up: played as an animal does them ----
+        {
+            boolean ground = !air && !perched && !d.isInWater() && !d.isVehicle() && !d.isPassenger();
+            Clip move = null;
+            if (s.postureInit && ground && !Moves.acting(s.mv)) {
+                if (asleep && !s.wasAsleep) move = Clip.LIE_DOWN;
+                else if (!asleep && s.wasAsleep) move = Clip.WAKE_UP;
+                else if (!asleep && sitting && !s.wasSitting) move = Clip.SIT_IN;
+                else if (!asleep && !sitting && s.wasSitting && !waking) move = Clip.SIT_OUT;
+            }
+            if (move != null) { Moves.start(s.mv, new Clip[]{move}, null, 0.2f, 2); s.blend.quick = true; }
+            // it starts to move off (or takes off) in the middle: the move ends there, eased
+            Clip now = Moves.actClip(s.mv);
+            if (Clip.posture(now) && (!ground || speed > 0.08 || now == Clip.SIT_IN && !sitting || now == Clip.SIT_OUT && sitting
+                    || now == Clip.LIE_DOWN && !asleep || now == Clip.WAKE_UP && asleep))
+                s.mv.segLen[s.mv.segI] = Math.min(s.mv.segLen[s.mv.segI], s.mv.segT + 0.01f);
+            s.wasAsleep = asleep; s.wasSitting = sitting; s.postureInit = true;
         }
         int mode = s.mv.mode;
         boolean actUpper = mode == 1 || mode >= 3 && mode <= 5 || (mode == 0 && (air || sitting || asleep || d.isInWater() || speed > 0.03));

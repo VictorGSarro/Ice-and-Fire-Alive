@@ -12,7 +12,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | Pasta | O que é |
 |---|---|
 | `releases/` | O jar 0.60.14 antigo, feito à mão. As versões novas saem na página **Releases** do GitHub (ver abaixo). |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.70.0**. |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.71.0**. |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
@@ -95,6 +95,10 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
   (`dormir_abraco`); quem já dormia recolhe a asa daquele lado (`dormir_asa_recolhida`), ou fica mais achatado com
   as asas guardadas quando o outro deita nas costas dele (`dormir_por_baixo`). Asas, pescoço e cauda deitados nunca
   afundam no chão.
+- 0.71.0: as animações da 0.70.0 aprovadas entram no jogo. Sentar, levantar, deitar para dormir e acordar tocam as
+  transições novas (pisando, apoiando nas asas, fazendo força); se ele começar a andar ou decolar no meio, a transição
+  termina suave. No voo, planar ↔ bater e entrar/sair do mergulho tocam as transições das asas. Poses deitadas
+  corrigidas e a revisão de vida das outras 44 animações também estão no jogo.
 - 0.70.0: dormindo sozinho, o queixo desce até o chão; dedos das asas com vida (recolhidas balançam de leve nas pontas,
   mais ao andar; abertas no voo ficam firmes e só arqueiam um pouco contra o ar). Para aprovar em `anim/para-aprovar/`:
   as 8 transições refeitas (pisando, apoiando, fazendo força, soltando o peso; com GIFs em `previas/`), as 7 poses

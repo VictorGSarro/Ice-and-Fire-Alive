@@ -22,6 +22,7 @@ final class Moves {
     private Moves() {}
 
     static final class St {
+        Clip bridge; float bridgeT;               // the wings going from one way of flying to the next (glide to flap, into a dive...)
         Clip cur, one, cand;                      // the air clip played now; the one asked for (it must hold before it takes over)
         float airW, oneT, candT;
         final java.util.Map<Clip, Float> t = new java.util.HashMap<>();
@@ -160,7 +161,7 @@ final class Moves {
             if (m.one != null && m.one == Clip.LAND && !airNow && flown(d)) oneW = Mth.clamp((m.one.length - m.oneT) / 0.35f, 0f, 1f);
         }
         m.airW = Alive.approach(m.airW, airNow ? 1f : 0f, 6f, dt);
-        if (!airNow && m.one == null) { m.cur = null; m.cand = null; m.airMix.clear(); return; }
+        if (!airNow && m.one == null) { m.cur = null; m.cand = null; m.bridge = null; m.airMix.clear(); return; }
         Clip.Pose out = m.a;
         if (airNow) {
             boolean ridden = d.getControllingPassenger() instanceof net.minecraft.world.entity.player.Player;
@@ -173,7 +174,11 @@ final class Moves {
             // a new pose has to be asked for a moment (0.2 s) before it starts: a state that flicks for a tick or two
             // (glide → flap → glide) never shows
             if (want != m.cand) { m.cand = want; m.candT = 0f; } else m.candT += dt;
-            if (m.cand != m.cur && m.candT >= 0.25f) m.cur = m.cand;
+            if (m.cand != m.cur && m.candT >= 0.25f) {
+                Clip br = bridge(m.cur, m.cand);
+                if (br != null) { m.bridge = br; m.bridgeT = 0f; m.t.put(m.cand, 0f); }   // the new one goes on from where the change ends
+                m.cur = m.cand;
+            }
             m.airMix.putIfAbsent(m.cur, 0f);
             // each clip fades in or out from where it is (AIR_FADE end to end); all of them showing are averaged
             float rate = beatRate(d), total = 0f;
@@ -194,6 +199,15 @@ final class Moves {
                 else Clip.mix(m.a, p, sw / total, m.a);
             }
             if (first) return;
+            if (m.bridge != null) {
+                m.bridgeT += dt;
+                if (m.bridgeT >= m.bridge.length) m.bridge = null;
+                else {
+                    float bw = smooth(Math.min(m.bridgeT / 0.15f, (m.bridge.length - m.bridgeT) / 0.3f));
+                    m.bridge.sample(model, m.bridgeT, m.b, false);
+                    Clip.mix(out, m.b, bw, out);
+                }
+            }
             if (m.one != null && oneW > 0f) {
                 m.one.sample(model, m.oneT, m.b, false);
                 Clip.mix(out, m.b, oneW, out);
@@ -203,6 +217,14 @@ final class Moves {
             m.one.sample(model, m.oneT, m.b, false);
             put(model, m.b, LandFix.fade(oneW, m, dt));
         }
+    }
+
+    static Clip bridge(Clip from, Clip to) {
+        if (from == Clip.GLIDE && to == Clip.FLAP) return Clip.GLIDE_TO_FLAP;
+        if (from == Clip.FLAP && to == Clip.GLIDE) return Clip.FLAP_TO_GLIDE;
+        if (from == Clip.DIVE && (to == Clip.FLAP || to == Clip.GLIDE || to == Clip.HOVER)) return Clip.DIVE_OUT;
+        if ((from == Clip.FLAP || from == Clip.GLIDE) && to == Clip.DIVE) return Clip.DIVE_IN;
+        return null;
     }
 
     private static void put(TabulaModel model, Clip.Pose p, float w) { put(model, p, w, n -> true); }

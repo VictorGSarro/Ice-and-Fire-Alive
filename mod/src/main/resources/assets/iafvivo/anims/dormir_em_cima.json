@@ -4,13 +4,13 @@
  "loop": true,
  "smooth": true,
  "length": 4.0,
- "note": "graus, mudanca sobre a pose de descanso (eixos do Tabula); lift em unidades do modelo, + = sobe. Base: a pose de dormir do Ice and Fire. Par dormindo, o outro maior ou do mesmo tamanho: largado de barriga nas costas do outro, pernas e bracos soltos para os lados, pescoco caido para o lado e a cabeca deitada perto da cabeca do outro, asas fechadas. No jogo fica posto nas costas do outro.",
+ "note": "graus, mudanca sobre a pose de descanso (eixos do Tabula); lift em unidades do modelo, + = sobe. Base: a pose de dormir do Ice and Fire. Par dormindo, o outro maior ou do mesmo tamanho: largado de barriga nas costas do outro, pernas e bracos soltos para os lados, pescoco caido para o lado e a cabeca deitada perto da cabeca do outro, asas fechadas. No jogo fica posto nas costas do outro. | Revisada: assentada no chao (nada atravessa), queixo apoiado, pescoco e cauda deitados.",
  "frames": [
   {
    "time": 0.0,
    "bones": {
     "BodyUpper": [
-     1.82,
+     0.32,
      0.0,
      0.0
     ],
@@ -100,24 +100,24 @@
      0.0
     ],
     "Neck1": [
-     23.93,
+     21.68,
      0.0,
      0.0
     ],
     "Neck2": [
-     19.61,
+     16.61,
      8.0,
      0.0
     ],
     "Neck3": [
-     10.0,
+     4.0,
      30.09,
      0.0
     ],
     "Head": [
-     -21.25,
+     -24.25,
      17.87,
-     -5.84
+     -5.09
     ],
     "armL1": [
      -11.0,
@@ -166,7 +166,7 @@
    "time": 2.0,
    "bones": {
     "BodyUpper": [
-     0.82,
+     -0.68,
      0.0,
      0.0
     ],
@@ -256,24 +256,24 @@
      0.0
     ],
     "Neck1": [
-     24.53,
+     23.03,
      0.0,
      0.0
     ],
     "Neck2": [
-     19.61,
+     17.36,
      8.0,
      0.0
     ],
     "Neck3": [
-     10.0,
+     4.75,
      30.09,
      0.0
     ],
     "Head": [
-     -21.25,
+     -25.75,
      17.87,
-     -5.84
+     -5.09
     ],
     "armL1": [
      -11.0,

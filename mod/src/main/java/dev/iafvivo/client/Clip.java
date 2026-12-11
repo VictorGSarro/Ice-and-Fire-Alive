@@ -71,6 +71,12 @@ final class Clip {
             FIRE = load("fogo_rajada"), FIRE_OUT = load("fogo_rajada_fim"),
             ROAR_FAR = load("rugido_distante"), ROAR_GENTLE = load("rugido_gentil"), ROAR_CHALLENGE = load("rugido_desafio"), ROAR_FEAR = load("rugido_medo"),
             NUZZLE = load("cabecada"), NUZZLE_R = load("cabecada_dir"), NUZZLE_RUB = load("cabecada_esfregar"), NUZZLE_RUB_R = load("cabecada_esfregar_dir");
+    // changing how it holds itself, as an animal does it: stepping, leaning on the wings, pushing up, letting the weight down
+    static final Clip SIT_IN = load("sentar_entrar"), SIT_OUT = load("sentar_sair"), LIE_DOWN = load("dormir_deitar"), WAKE_UP = load("dormir_levantar");
+    // the wings in the air, from one way of flying to another
+    static final Clip GLIDE_TO_FLAP = load("asas_planar_para_bater"), FLAP_TO_GLIDE = load("asas_bater_para_planar"),
+            DIVE_OUT = load("asas_abrir_do_mergulho"), DIVE_IN = load("asas_fechar_para_mergulho");
+    static boolean posture(Clip c) { return c != null && (c == SIT_IN || c == SIT_OUT || c == LIE_DOWN || c == WAKE_UP); }
     static final Clip SLEEP_TOP = load("dormir_em_cima");          // the pair asleep: draped on the other's back
     static final Clip SLEEP_SIDE = load("dormir_ao_lado");          // against the much bigger one (it on the left)
     static final Clip SLEEP_SIDE_R = load("dormir_abraco");         // (it on the right, where the other's head curls: face to face, its arm over the other's back)

@@ -20,7 +20,7 @@ final class Blend {
     static final int STAND = 0, SIT = 1, SLEEP = 2, AIR = 3, PERCH = 4, SWIM = 5;
 
     static final class St {
-        int key = -1; float t = 1f, len = 1f; boolean have;
+        int key = -1; float t = 1f, len = 1f; boolean have, quick;   // quick: its own animation makes the change, only the seam is eased
         final float[][] from = new float[BONES.length][6], last = new float[BONES.length][6];
     }
 
@@ -37,8 +37,9 @@ final class Blend {
     static void apply(TabulaModel m, St s, int key, float dt) {
         if (s.key != -1 && key != s.key && s.have) {
             for (int i = 0; i < BONES.length; i++) System.arraycopy(s.last[i], 0, s.from[i], 0, 6);   // mid-change: from where it is now
-            s.len = length(s.key, key); s.t = 0f;
+            s.len = s.quick ? 0.25f : length(s.key, key); s.t = 0f;
         }
+        if (key != s.key || s.t >= s.len) s.quick = false;
         s.key = key;
         boolean easing = s.t < s.len && s.len > 0f;
         float k = 1f;

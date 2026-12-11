@@ -4,23 +4,23 @@
  "loop": true,
  "smooth": true,
  "length": 4.0,
- "note": "graus, mudanca sobre a pose de descanso. Quem ja esta dormindo, quando o parceiro deita nas costas dele: mais achatado, as duas asas dobradas e guardadas coladas ao corpo, pernas um pouco abertas; respira devagar.",
+ "note": "graus, mudanca sobre a pose de descanso. Quem ja esta dormindo, quando o parceiro deita nas costas dele: mais achatado, as duas asas dobradas e guardadas coladas ao corpo, pernas um pouco abertas; respira devagar. | Revisada: assentada no chao (nada atravessa), queixo apoiado, pescoco e cauda deitados.",
  "frames": [
   {
    "time": 0.0,
    "bones": {
     "BodyUpper": [
-     8.82,
+     7.32,
      0.0,
      0.0
     ],
     "BodyLower": [
-     -9.43,
+     -13.93,
      0.0,
      0.0
     ],
     "Tail1": [
-     -0.21,
+     -4.71,
      -10.43,
      -7.83
     ],
@@ -35,17 +35,17 @@
      -2.61
     ],
     "Tail4": [
-     0.0,
+     7.5,
      -23.48,
      0.0
     ],
     "Tail5": [
-     0.0,
+     1.5,
      -31.3,
      0.0
     ],
     "Club": [
-     0.0,
+     13.5,
      -28.7,
      -5.22
     ],
@@ -100,28 +100,28 @@
      0.0
     ],
     "Neck1": [
-     13.93,
+     4.93,
      0.0,
      0.0
     ],
     "Neck2": [
-     5.61,
+     13.11,
      0.0,
      0.0
     ],
     "Neck3": [
-     0.0,
+     -4.5,
      26.09,
      0.0
     ],
     "Head": [
-     -41.25,
+     -32.25,
      17.87,
-     -13.84
+     -18.34
     ],
     "armL1": [
      -21.0,
-     -38.0,
+     -38.75,
      -16.0
     ],
     "armL2": [
@@ -141,7 +141,7 @@
     ],
     "armR1": [
      -21.0,
-     38.0,
+     38.75,
      16.0
     ],
     "armR2": [
@@ -166,17 +166,17 @@
    "time": 2.0,
    "bones": {
     "BodyUpper": [
-     7.82,
+     4.82,
      0.0,
      0.0
     ],
     "BodyLower": [
-     -9.43,
+     -13.93,
      0.0,
      0.0
     ],
     "Tail1": [
-     -0.21,
+     -3.21,
      -10.43,
      -7.83
     ],
@@ -191,17 +191,17 @@
      -2.61
     ],
     "Tail4": [
-     0.0,
+     6.75,
      -23.48,
      0.0
     ],
     "Tail5": [
-     0.0,
+     11.25,
      -31.3,
      0.0
     ],
     "Club": [
-     0.0,
+     2.25,
      -28.7,
      -5.22
     ],
@@ -256,24 +256,24 @@
      0.0
     ],
     "Neck1": [
-     14.53,
+     5.53,
      0.0,
      0.0
     ],
     "Neck2": [
-     5.61,
+     16.11,
      0.0,
      0.0
     ],
     "Neck3": [
-     0.0,
+     -3.0,
      26.09,
      0.0
     ],
     "Head": [
-     -41.25,
+     -30.75,
      17.87,
-     -13.84
+     -9.34
     ],
     "armL1": [
      -21.0,
@@ -316,23 +316,23 @@
      4.0
     ]
    },
-   "lift": -5.6
+   "lift": -5.82
   },
   {
    "time": 4.0,
    "bones": {
     "BodyUpper": [
-     8.82,
+     7.32,
      0.0,
      0.0
     ],
     "BodyLower": [
-     -9.43,
+     -13.93,
      0.0,
      0.0
     ],
     "Tail1": [
-     -0.21,
+     -4.71,
      -10.43,
      -7.83
     ],
@@ -347,17 +347,17 @@
      -2.61
     ],
     "Tail4": [
-     0.0,
+     7.5,
      -23.48,
      0.0
     ],
     "Tail5": [
-     0.0,
+     1.5,
      -31.3,
      0.0
     ],
     "Club": [
-     0.0,
+     13.5,
      -28.7,
      -5.22
     ],
@@ -412,28 +412,28 @@
      0.0
     ],
     "Neck1": [
-     13.93,
+     4.93,
      0.0,
      0.0
     ],
     "Neck2": [
-     5.61,
+     13.11,
      0.0,
      0.0
     ],
     "Neck3": [
-     0.0,
+     -4.5,
      26.09,
      0.0
     ],
     "Head": [
-     -41.25,
+     -32.25,
      17.87,
-     -13.84
+     -18.34
     ],
     "armL1": [
      -21.0,
-     -38.0,
+     -38.75,
      -16.0
     ],
     "armL2": [
@@ -453,7 +453,7 @@
     ],
     "armR1": [
      -21.0,
-     38.0,
+     38.75,
      16.0
     ],
     "armR2": [
