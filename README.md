@@ -12,7 +12,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | Pasta | O que é |
 |---|---|
 | `releases/` | O jar 0.60.14 antigo, feito à mão. As versões novas saem na página **Releases** do GitHub (ver abaixo). |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.67.0**. |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.68.0**. |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
@@ -90,6 +90,11 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
   e tem sempre uma onda lenta. No voo, a inclinação nas curvas e ao subir ou descer muda mais devagar; os golpes no
   ar entram e saem mais suaves. Mordida: pega qualquer bicho ao alcance do pescoço, mais alto ou mais baixo (a
   cabeça vai até ele).
+- 0.68.0: entram as animações aprovadas. Rugido distante novo (sem a dobra na cauda e sem a boca tremendo). Sono do
+  par: quem deita do lado (sempre o lado direito do outro, para onde ele curva o pescoço) dorme abraçado
+  (`dormir_abraco`); quem já dormia recolhe a asa daquele lado (`dormir_asa_recolhida`), ou fica mais achatado com
+  as asas guardadas quando o outro deita nas costas dele (`dormir_por_baixo`). Asas, pescoço e cauda deitados nunca
+  afundam no chão.
 
 O build do GitHub confere o jar compilado contra o 0.60.14 de `releases/`: mesmas classes e mesmas assinaturas,
 fora `Ride.K_LANDED` e `Flight.travel0`, que só mudam a forma do código.

@@ -156,7 +156,11 @@ public final class Pair {
         d.setYRot(b.m.getYRot()); d.yBodyRot = b.m.yBodyRot; d.yHeadRot = b.m.yBodyRot;
         if (!d.isSleeping()) d.setInSittingPose(true);
         long now = d.level().getGameTime();
-        if (now >= b.resend) { b.resend = now + 500; Acts.play(d, b.act(), 30f, 0, b.m); }
+        if (now >= b.resend) {
+            b.resend = now + 500;
+            Acts.play(d, b.act(), 30f, 0, b.m);
+            if (b.m.isSleeping()) Acts.play(b.m, b.top ? Acts.SLEEP_UNDER : Acts.SLEEP_TUCK, 30f, 0, d);   // the other makes room: flatter, or its wing tucked in
+        }
     }
     /** up again: gravity back, off the other's back onto the ground beside it */
     static void release(EntityDragonBase d, boolean wake) {
@@ -168,6 +172,7 @@ public final class Pair {
         if (b == null) return;
         if (b.top) { Vec3 g = beside(d, b.m, b.side, 0.55); d.setPos(g.x, g.y, g.z); }
         Acts.play(d, Acts.SLEEP_END, 0, 0);
+        if (b.m.isAlive() && !b.m.isRemoved()) Acts.play(b.m, Acts.SLEEP_END, 0, 0);
         if (wake) d.setInSittingPose(false);
     }
     static void keep(EntityDragonBase d, Bed b) {

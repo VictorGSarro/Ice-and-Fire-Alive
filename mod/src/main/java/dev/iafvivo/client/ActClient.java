@@ -61,8 +61,9 @@ public final class ActClient {
             case Acts.NUZZLE_R -> Moves.start(m, new Clip[]{Clip.NUZZLE_R}, null, 0.15f, 0);
             case Acts.NUZZLE_RUB -> Moves.start(m, new Clip[]{Clip.NUZZLE_RUB}, null, 0.15f, 0);
             case Acts.NUZZLE_RUB_R -> Moves.start(m, new Clip[]{Clip.NUZZLE_RUB_R}, null, 0.15f, 0);
-            case Acts.SLEEP_TOP, Acts.SLEEP_SIDE, Acts.SLEEP_SIDE_R -> {      // asleep with its partner: the whole pose, kept while the server keeps sending it
-                Clip c = p.act() == Acts.SLEEP_TOP ? Clip.SLEEP_TOP : p.act() == Acts.SLEEP_SIDE ? Clip.SLEEP_SIDE : Clip.SLEEP_SIDE_R;
+            case Acts.SLEEP_TOP, Acts.SLEEP_SIDE, Acts.SLEEP_SIDE_R, Acts.SLEEP_UNDER, Acts.SLEEP_TUCK -> {      // asleep with its partner: the whole pose, kept while the server keeps sending it
+                Clip c = switch (p.act()) { case Acts.SLEEP_TOP -> Clip.SLEEP_TOP; case Acts.SLEEP_SIDE -> Clip.SLEEP_SIDE; case Acts.SLEEP_UNDER -> Clip.SLEEP_UNDER;
+                    case Acts.SLEEP_TUCK -> Clip.SLEEP_TUCK; default -> Clip.SLEEP_SIDE_R; };
                 if (Moves.actClip(m) == c) m.segLen[m.segI] = m.segT + p.hold();
                 else Moves.start(m, new Clip[]{c}, new float[]{p.hold()}, 1.5f, 7);   // 7: the whole pose but the tail (that one lies as it falls)
             }
@@ -70,7 +71,7 @@ public final class ActClient {
             case Acts.DANCE_CLAWS -> Moves.start(m, new Clip[]{Clip.CLAWS_IN, Clip.CLAWS_HELD, Clip.CLAWS_OUT}, new float[]{0f, p.hold(), 0f}, 0.4f, 6);
             case Acts.SLEEP_END -> {
                 Clip c = Moves.actClip(m);
-                if (c == Clip.SLEEP_TOP || c == Clip.SLEEP_SIDE || c == Clip.SLEEP_SIDE_R) m.segLen[m.segI] = m.segT + 1.2f;   // getting up out of it slowly
+                if (c == Clip.SLEEP_TOP || c == Clip.SLEEP_SIDE || c == Clip.SLEEP_SIDE_R || c == Clip.SLEEP_UNDER || c == Clip.SLEEP_TUCK) m.segLen[m.segI] = m.segT + 1.2f;   // getting up out of it slowly
             }
             case Acts.BITE -> Moves.start(m, new Clip[]{Clip.BITE}, null, 0.1f, 0);
             case Acts.SHAKE -> Moves.start(m, new Clip[]{Clip.SHAKE_PREY}, null, 0.1f, 0);

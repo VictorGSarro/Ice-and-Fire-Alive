@@ -675,6 +675,11 @@ public final class Alive {
                 Lie.sleepBody(model, d, bpu, s.mv.lieCache);
                 Gait.sitOnGround(model, d, bpu, partial, false, true, false);
                 Lie.sleepChains(model, d, bpu, s.mv.lieCache);
+                // whatever the pose drew: the folded wings, the neck and the tail never sink into the ground
+                Lie.keepAbove(model, d, bpu, s.mv.lieCache, Lie.WING_R, Lie.CLAW_R, 0, 0.5f);
+                Lie.keepAbove(model, d, bpu, s.mv.lieCache, Lie.WING_L, Lie.CLAW_L, 0, 0.5f);
+                Lie.keepAbove(model, d, bpu, s.mv.lieCache, Lie.NECK, Lie.HEAD_END, 0, 1.0f);
+                Lie.keepAbove(model, d, bpu, s.mv.lieCache, Lie.TAIL, Lie.TAIL_END, 1, 0.5f);
             }
         }
         if (s.mv.lie > 0.01f && !air) Lie.bend(model, d, bpu, s.mv.lie, s.mv.lieCache);

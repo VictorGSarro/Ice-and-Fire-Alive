@@ -73,7 +73,9 @@ final class Clip {
             NUZZLE = load("cabecada"), NUZZLE_R = load("cabecada_dir"), NUZZLE_RUB = load("cabecada_esfregar"), NUZZLE_RUB_R = load("cabecada_esfregar_dir");
     static final Clip SLEEP_TOP = load("dormir_em_cima");          // the pair asleep: draped on the other's back
     static final Clip SLEEP_SIDE = load("dormir_ao_lado");          // against the much bigger one (it on the left)
-    static final Clip SLEEP_SIDE_R = load("dormir_ao_lado_dir");    // (it on the right)
+    static final Clip SLEEP_SIDE_R = load("dormir_abraco");         // (it on the right, where the other's head curls: face to face, its arm over the other's back)
+    static final Clip SLEEP_UNDER = load("dormir_por_baixo");       // the one already asleep with the other on its back: flatter, wings in
+    static final Clip SLEEP_TUCK = load("dormir_asa_recolhida");    // the one already asleep with the other against it: that wing tucked in
     static final Clip ROLL_IN = load("danca_virada_entrar"), ROLL_HELD = load("danca_virada_agarrado"), ROLL_OUT = load("danca_virada_soltar");   // the dance: the lower one, on its back
     static final Clip CLAWS_IN = load("danca_garras_cima_entrar"), CLAWS_HELD = load("danca_garras_cima_agarrado"), CLAWS_OUT = load("danca_garras_cima_soltar");   // the upper one
 
