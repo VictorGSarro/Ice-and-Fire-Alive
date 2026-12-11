@@ -59,6 +59,7 @@ public final class Alive {
         float askW, askT, freeT, hurtW;          // hurtW: under half its health, worn out (head low, tail dragging)                 // freeT: ticks falling free out of the sky                        // asking to be stroked: the head held out low; how long it has been asking
         float grabW;                             // in a hold in the air
         float danceW;                            // dancing in the air with its partner
+        final float[] wingZ = {Float.NaN, Float.NaN}, arch = new float[2];   // the wings' last stroke angle; the air bending the fingers
         final Blend.St blend = new Blend.St();
         final float[] smX = new float[TAIL.length], smY = new float[TAIL.length];   // the tail's pose eased (never a jump)
         float tailNext, tailThump = -1000f, tailShift, tailShiftT;                // asleep: when it next stirs; its last thump; where it lies     // easing from one way of holding itself to the next
@@ -207,6 +208,36 @@ public final class Alive {
      * A dead dragon: falling it spins down like one beaten in a hold; on the ground it lies limp where it fell, its
      * body, neck and tail along the ground under it (looked at again only now and then: a body lying still)
      */
+    static final String[][] FINGER_TIPS = {{"fingerR.2", "fingerR2.2", "fingerR3.2", "fingerR4.2"}, {"fingerL1.2", "fingerL2.2", "fingerL3.2", "fingerL4.2"}};
+    static final String[][] FINGER_ROOTS = {{"fingerR1.1", "fingerR2.1", "fingerR3.1", "fingerR4.1"}, {"fingerL1.1", "fingerL2.1", "fingerL3.1", "fingerL4.1"}};
+    static void fingers(TabulaModel model, State s, boolean air, float walkW, float speed, float age, float dt) {
+        for (int w = 0; w < 2; w++) {
+            float side = w == 0 ? 1f : -1f;
+            AdvancedModelBox arm = model.getCube(w == 0 ? "armR1" : "armL1");
+            if (arm == null) continue;
+            float z = arm.rotateAngleZ, was = Float.isNaN(s.wingZ[w]) ? z : s.wingZ[w];
+            s.wingZ[w] = z;
+            if (air) {
+                // the stroke's speed bends the fingers back against the air, a little and firmly, easing in and out
+                float omega = dt > 1e-4f ? (z - was) / dt : 0f;
+                s.arch[w] = approach(s.arch[w], Mth.clamp(-omega * 0.025f, -0.12f, 0.12f), 6f, dt);
+                for (int f = 0; f < 4; f++) {
+                    float k = 0.6f + 0.15f * f;                                       // the long outer fingers give the most
+                    add(model, FINGER_TIPS[w][f], 0f, 0f, side * s.arch[w] * k);
+                    add(model, FINGER_ROOTS[w][f], 0f, 0f, side * s.arch[w] * k * 0.4f);
+                }
+            } else {
+                s.arch[w] = approach(s.arch[w], 0f, 3f, dt);
+                // relaxed: a slow sway at the tips, more while walking (each step shakes them), each finger a little late
+                float amp = 0.025f + 0.07f * walkW + 0.04f * Mth.clamp(speed * 4f, 0f, 1f) * (1f - walkW);
+                for (int f = 0; f < 4; f++) {
+                    float ph = age * (0.11f + 0.25f * walkW) - f * 0.55f + w * 1.3f;
+                    add(model, FINGER_TIPS[w][f], amp * 0.6f * Mth.sin(ph), 0f, side * amp * Mth.sin(ph * 0.9f + 0.7f));
+                }
+            }
+        }
+    }
+
     static void corpse(TabulaModel model, EntityDragonBase d, float age) {
         State s = STATES.computeIfAbsent(d, k -> { State n = new State(); n.rnd = new java.util.Random(d.getId() * 31L + 7); return n; });
         float dt = s.lastAge < 0 ? 0.05f : Mth.clamp((age - s.lastAge) / 20f, 0f, 0.1f);
@@ -623,7 +654,10 @@ public final class Alive {
         }
 
         // ---- asleep: neck, tail and the folded wings lie on the ground as it is (never in it, never over nothing) ----
-        if (asleep && !air && !d.isInWater()) Lie.sleepChains(model, d, bpu, s.mv.lieCache);
+        if (asleep && !air && !d.isInWater()) {
+            if (!Moves.acting(s.mv)) add(model, "Head", 0.27f, 0f, 0f);   // Ice and Fire's sleeping head looks up: the chin down onto the ground
+            Lie.sleepChains(model, d, bpu, s.mv.lieCache);
+        }
 
         // ---- neck and head: look around, follow things, sniff the air; lifted clear of the ground ----
         s.headUp = approach(s.headUp, s.tHeadUp, 8f, dt);
@@ -752,6 +786,9 @@ public final class Alive {
             float wag = 1f + 1.5f * nudge;
             for (int i = 0; i < TAIL.length; i++) add(model, TAIL[i], 0f, 0.1f * wag * s.askW * Mth.sin(age * 0.4f * wag - i * 0.6f), 0f);
         }
+        // ---- the wing's thin fingers: folded and relaxed, their tips sway gently as it moves (a step, a turn); spread
+        // out in flight they are held firm, only bowing a little against the air on a hard stroke ----
+        fingers(model, s, air, walking ? s.mv.walkW : 0f, (float) speed, age, dt);
         // ---- a real neck: however it was bent (looking, roaring, reaching), no joint goes past what a neck can do ----
         if (!asleep && s.mv.lie < 0.01f) Lie.limitNeck(model);
         // ---- standing, sitting, lying down, waking, flying: the change is eased, never a snap ----

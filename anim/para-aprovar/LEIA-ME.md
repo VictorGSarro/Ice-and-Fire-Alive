@@ -1,25 +1,30 @@
-# Animações esperando aprovação
+# Animações para aprovar (0.70.0)
 
-Transições (para entrar no jogo entre uma pose e outra, no lugar da mistura feita no código):
+Nada daqui está no jogo ainda. Aprovadas, vão para `mod/src/main/resources/assets/iafvivo/anims/`.
+Abra os .json no `editor/Animador de Dragao.html` (Carregar). A pasta `previas/` tem um GIF de cada transição.
 
-- `sentar_entrar.json` e `sentar_sair.json`: de pé para sentado e de volta. Cada parte do corpo vai no seu tempo:
-  quadril, peito, pescoço e por último a cauda, com um leve balanço no fim.
-- `dormir_deitar.json`: de pé até a pose de dormir do Ice and Fire. Dobra as patas, baixa o corpo, recolhe as asas,
-  enrola o pescoço de lado e a cauda varre em volta por último; um suspiro no fim.
-- `dormir_levantar.json`: da pose de dormir até de pé. A cabeça levanta primeiro, depois as asas, as patas empurram
-  e a cauda vem por último.
-- `asas_planar_para_bater.json`, `asas_bater_para_planar.json`: trocas entre planar e bater asas (voo e dança).
-- `asas_abrir_do_mergulho.json`, `asas_fechar_para_mergulho.json`: saindo e entrando no mergulho (voo e dança).
+## 1. Transições refeitas (8)
+O dragão se posiciona como um animal: pisa, apoia o peso nas asas, faz força, solta o peso. As patas e as mãos das asas
+ficam plantadas no chão enquanto o corpo se move (não escorregam), e só saem do chão quando dão um passo. A cauda e o
+pescoço fazem contrapeso e acompanham com atraso e balanço. Quadros a cada 0,05 s.
 
-Decolar e pousar já têm animação própria (`decolar`, `pousar`).
+- `sentar_entrar`: peso para frente nas asas (cabeça desce, cauda sobe), pisa com a pata direita e depois a esquerda para frente, solta o peso, a cauda assenta, ajeita as asas e ergue o pescoço.
+- `sentar_sair`: apoia as asas, joga peito e cabeça para frente, segura fazendo força e empurra; as patas de trás dão um passo para trás uma de cada vez; a cauda sai do chão por último.
+- `dormir_deitar`: cheira o lugar, pisa para frente, avança as asas, deita a barriga com um baque leve, dobra as asas, enrola o pescoço até o queixo encostar no chão, a cauda assenta por último e ele suspira.
+- `dormir_levantar`: a cabeça sobe e olha em volta, as asas desdobram e se apoiam, o peito empurra, as patas de trás pisam para trás, a cauda levanta por último e ele sacode a cabeça.
+- `asas_planar_para_bater`, `asas_bater_para_planar`, `asas_abrir_do_mergulho`, `asas_fechar_para_mergulho`: o corpo responde a cada batida (sobe na batida, assenta na subida), os dedos arqueiam com o ar e ficam firmes, pescoço e cauda acompanham.
 
-Quando houver animações esperando, elas ficam aqui até serem aprovadas; abra no editor (`editor/Animador de Dragao.html`,
-botão "Abrir arquivo…") para ver. Depois de aprovada, a animação vai para `mod/src/main/resources/assets/iafvivo/anims/`
-e é ligada ao comportamento.
+## 2. Poses deitadas corrigidas (7)
+`dormir_ao_lado`, `dormir_ao_lado_dir`, `dormir_abraco`, `dormir_asa_recolhida`, `dormir_por_baixo`, `dormir_em_cima`, `caido`:
+a cabeça não olha mais para cima (queixo apoiado no chão; em cima, apoiado no parceiro), nada atravessa o chão
+(a asa em pé do abraço deitou), pescoço e cauda pousados.
 
-Aprovadas e no jogo: `cabecada`, `dormir_em_cima`, `dormir_ao_lado`, `dormir_abraco`, `dormir_asa_recolhida`,
-`dormir_por_baixo`, `rugido_distante` (versão 2), `danca_virada` e `danca_garras_cima` (divididas em `_entrar`,
-`_agarrado` e `_soltar`).
+## 3. Revisão de vida em todas as outras (44)
+Mesma pose e mesmo tempo de antes, com: quadros a cada 0,05 s; a cauda e o quadril fazem contrapeso quando o pescoço
+desce ou vira; cauda, pescoço e dedos das asas acompanham com atraso e balanço; nada entra no chão mais do que antes.
+Mordidas, cabeçadas e rabada mantêm o golpe no tempo certo (sem atraso no pescoço ou na cauda).
+`levantar` agora começa da pose `caido` corrigida.
 
-Nas poses de sono do par a cauda fica de fora da animação no jogo (cai sozinha no chão ou por cima do outro), e asas,
-pescoço e cauda nunca afundam no chão: o que estes arquivos mostram abaixo do chão no editor é corrigido no jogo.
+## Já no jogo (0.70.0, procedural, sem arquivo)
+- Dormindo sozinho: o queixo desce até o chão (a pose de sono do Ice and Fire olhava para cima).
+- Dedos das asas: recolhidas, as pontas balançam de leve, mais ao andar; abertas no voo ficam firmes e só arqueiam um pouco contra o ar numa batida forte.
