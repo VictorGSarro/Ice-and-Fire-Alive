@@ -243,8 +243,8 @@ final class Lie {
         long tick = d.level().getGameTime() / c.every;
         if (tick != c.tick) { c.tick = tick; c.h.clear(); }
         c.flatRoot = local(body);
-        // only part of the way down: it comes to rest over the other's tail (which lies along the ground), not through it
-        chains(m, d, bpu, 0.55f, c, new String[][]{TAIL}, new Vector3f[]{TAIL_END}, new int[]{1});
+        // turned off to the side (Alive), clear of the other's tail: down onto the ground beside it
+        chains(m, d, bpu, 0.9f, c, new String[][]{TAIL}, new Vector3f[]{TAIL_END}, new int[]{1});
     }
 
     static boolean body(TabulaModel m, EntityDragonBase d, float bpu, float w, Cache c, boolean roll) {

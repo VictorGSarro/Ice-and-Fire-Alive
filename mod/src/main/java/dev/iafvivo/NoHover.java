@@ -17,11 +17,31 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 public final class NoHover {
     private NoHover() {}
     private static final Map<EntityDragonBase, Integer> STILL = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<EntityDragonBase, Integer> SLOW = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+
+    static boolean own(EntityDragonBase d) {
+        return d.isAlive() && !d.isModelDead() && !(d.getControllingPassenger() instanceof Player) && !d.isVehicle() && !d.isPassenger()
+                && !FluteDown.descending(d) && !Ground.flyingDown(d) && !Roam.arriving(d) && !Dance.dancing(d) && !Grapple.locked(d) && !d.isSleeping() && !d.isInWater();
+    }
+
+    /** flying along on its own it never slows to a standstill: nearly stopped, it flies on ahead (a gentle turn) */
+    static void keepGoing(EntityDragonBase d) {
+        Vec3 v = d.getDeltaMovement();
+        double flat = Math.sqrt(v.x * v.x + v.z * v.z);
+        if (!d.isFlying() || d.isHovering() || !own(d) || flat >= Num.voo_velocidade_min || v.y < -0.05
+                || Flight.groundBelow(d, 16) < Num.pairar_altura) { SLOW.remove(d); return; }
+        int n = SLOW.merge(d, 5, Integer::sum);
+        if (n < Num.voo_lento_ticks) return;
+        SLOW.remove(d);
+        double yaw = Math.toRadians(d.getYRot() + (d.getRandom().nextFloat() - 0.5f) * 50f);
+        Vec3 dir = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+        d.flightManager.setFlightTarget(d.position().add(dir.scale(32)).add(0, (d.getRandom().nextFloat() - 0.4f) * 6, 0));
+        d.setDeltaMovement(v.add(dir.scale(Num.voo_velocidade_min)));          // already on its way: no stop at all
+    }
 
     static void check(EntityDragonBase d) {
-        boolean still = d.isHovering() && !d.isFlying() && d.isAlive() && !d.isModelDead()
-                && !(d.getControllingPassenger() instanceof Player) && !d.isVehicle() && !d.isPassenger()
-                && !FluteDown.descending(d) && !Ground.flyingDown(d) && !Dance.dancing(d) && !Grapple.locked(d) && !d.isSleeping() && !d.isInWater();
+        keepGoing(d);
+        boolean still = d.isHovering() && !d.isFlying() && own(d);
         if (!still) { STILL.remove(d); return; }
         Vec3 v = d.getDeltaMovement();
         if (v.y < -0.04 || Flight.groundBelow(d, 16) < Num.pairar_altura) { STILL.remove(d); return; }   // coming down, or low: landing / taking off

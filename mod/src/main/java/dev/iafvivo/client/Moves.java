@@ -97,7 +97,11 @@ final class Moves {
             if (body != null) body.rotationPointY -= out.lift * w;
         }
         else if (m.mode == 7) put(model, out, w, n -> !(n.startsWith("Tail") || n.equals("Club")));
-        else put(model, out, w);
+        else {
+            // the whole pose, but the tail only mostly: some of its own living sway and weight stays in it
+            put(model, out, w, n -> !(n.startsWith("Tail") || n.equals("Club")));
+            Clip.set(model, out, w * (float) dev.iafvivo.Num.anim_cauda_clip, n -> n.startsWith("Tail") || n.equals("Club"));
+        }
         float lie = c == Clip.IMPACT ? smooth((m.segT - 0.15f) / 0.25f) : c == Clip.DOWN ? 1f : c == Clip.GET_UP ? 1f - smooth((m.segT - 0.2f) / 0.9f) : 0f;
         m.lie = how != 2 ? 0f : lie * w;
     }

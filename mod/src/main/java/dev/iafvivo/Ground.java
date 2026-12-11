@@ -31,7 +31,7 @@ public final class Ground {
                 && !(d.isTame() && d.getCommand() == 1);
     }
 
-    /** room for its body standing at p, on ground no steeper than allowed */
+    /** room for its body standing at p, on ground no steeper than allowed, and not shut in (thick trees, bushes, a narrow gap) */
     static boolean fits(EntityDragonBase d, BlockPos p) {
         var lvl = d.level();
         double r = Math.max(0.5, d.getBbWidth() * 0.4);
@@ -48,7 +48,21 @@ public final class Ground {
                 if (!lvl.getBlockState(q).getCollisionShape(lvl, q).isEmpty()) return false;
             }
         }
-        return hi - lo <= Num.caminho_desnivel;
+        if (hi - lo > Num.caminho_desnivel) return false;
+        // around it, a ring a little wider than its body: trunks, leaves and thick bushes there make it a tight place
+        double ring = r + Num.caminho_folga;
+        int mid = Math.max(1, h / 2), shut = 0;
+        for (int i = 0; i < 12; i++) {
+            double a = i * Math.PI / 6;
+            int x = Mth.floor(p.getX() + 0.5 + Math.cos(a) * ring), z = Mth.floor(p.getZ() + 0.5 + Math.sin(a) * ring);
+            for (int y : new int[]{1, mid}) {
+                BlockPos q = new BlockPos(x, p.getY() + y, z);
+                var st = lvl.getBlockState(q);
+                if (!st.getCollisionShape(lvl, q).isEmpty() || st.is(net.minecraft.tags.BlockTags.LEAVES)
+                        || st.is(net.minecraft.tags.BlockTags.LOGS) || st.is(net.minecraft.tags.BlockTags.REPLACEABLE_BY_TREES) && y > 1) { shut++; break; }
+            }
+        }
+        return shut <= Num.caminho_fechado;
     }
 
     /** a level, open spot near p (or null) */
@@ -63,20 +77,32 @@ public final class Ground {
         return null;
     }
 
-    /** the path it is on: its end and some points along it have to fit it */
+    /** the path it is on: its end and the points along it have to fit it; a tight place on the way is flown over */
     static void checkPath(EntityDragonBase d) {
         Path path = d.getNavigation().getPath();
         if (path == null || path.isDone() || d.getTarget() != null) return;
         BlockPos end = path.getTarget();
         if (end == null || end.equals(CHECKED.get(d))) return;
         CHECKED.put(d, end);
-        boolean ok = fits(d, end);
-        int n = path.getNodeCount();
-        for (int i = path.getNextNodeIndex(); ok && i < n; i += Math.max(1, n / 8)) ok = fits(d, path.getNodePos(i));
+        boolean endOk = fits(d, end), ok = endOk;
+        int n = path.getNodeCount(), top = end.getY();
+        for (int i = path.getNextNodeIndex(); i < n; i += Math.max(1, n / 24)) {
+            BlockPos q = path.getNodePos(i);
+            top = Math.max(top, d.level().getHeight(Heightmap.Types.MOTION_BLOCKING, q.getX(), q.getZ()));
+            if (ok && !fits(d, q)) ok = false;
+        }
         if (ok) return;
-        BlockPos q = better(d, end);
+        BlockPos q = endOk ? end : better(d, end);
         d.getNavigation().stop();
-        if (q != null) { CHECKED.put(d, q); d.getNavigation().moveTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5, 1.0); }
+        if (q == null) return;
+        CHECKED.put(d, q);
+        // up over the trees and down on the other side, where it was going (on foot only if it can't take off)
+        if (Num.caminho_voar_por_cima && d.isAllowedToTriggerFlight()
+                && Goals.flyTo(d, new Vec3(q.getX() + 0.5, Math.max(q.getY(), top) + 4 + d.getBbHeight() * 0.5, q.getZ() + 0.5))) {
+            DOWN.put(d, d.level().getGameTime() + 400);
+            return;
+        }
+        if (fits(d, q)) d.getNavigation().moveTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5, 1.0);
     }
 
     /** walking off a drop, or not getting anywhere: wings open, it flies down / out */
