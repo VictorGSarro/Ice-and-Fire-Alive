@@ -72,6 +72,7 @@ public final class Steer {
 
     static void arrived(EntityDragonBase d) {
         if (d.getCommand() == 0 && d.getTarget() == null && !Orders.toNest(d) && !Goals.Flee.fleeing(d) && !Acts.asking(d)
+                && !Pair.FollowMate.following(d) && !Pair.nuzzling(d)                 // keeping with its partner, or going to bump heads: no stop to sniff
                 && d.getRandom().nextFloat() < 0.6f) {
             // something close by worth a sniff (an animal, an item, a person): go over to it; else the ground
             net.minecraft.world.entity.Entity best = null; double bd = 12 * 12;

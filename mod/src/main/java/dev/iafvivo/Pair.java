@@ -217,6 +217,7 @@ public final class Pair {
     static EntityDragonBase sleepPartner(EntityDragonBase d) {
         if (!d.isSleeping() || bedded(d) || walking(d) || !d.isAlive() || d.isModelDead() || d.isVehicle() || d.isPassenger() || d.isInWater()
                 || Goals.air(d) || Rest.resting(d) || Grapple.locked(d) || d.isTame() && d.getCommand() == 2) return null;
+        if (!free(d)) return null;                    // told to stay (sitting, following): keep would let it go again at once
         EntityDragonBase o = Roars.mate(d);
         if (o == null || !o.isSleeping() || bedded(o) || walking(o) || o.level() != d.level() || o.isVehicle() || o.isInWater() || o.isModelDead()) return null;
         // waiting before trying again, unless they ended up asleep right by each other: then they go on into a pose
@@ -329,6 +330,9 @@ public final class Pair {
         final EntityDragonBase d;
         int repath;
         FollowMate(EntityDragonBase d) { this.d = d; setFlags(EnumSet.of(Flag.MOVE)); }
+        private static final java.util.Set<EntityDragonBase> ON = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new WeakHashMap<>()));
+        /** keeping with its partner just now (its speed and way are the partner's, not its own) */
+        static boolean following(EntityDragonBase d) { return ON.contains(d); }
 
         EntityDragonBase leader() {
             EntityDragonBase m = Roars.mate(d);
@@ -364,8 +368,8 @@ public final class Pair {
                     && m.distanceTo(d) > keep(m) * 0.7 && (called(d) || turn() || m.distanceTo(d) > Num.segue_longe * 0.6);
         }
         @Override public boolean requiresUpdateEveryTick() { return true; }
-        @Override public void start() { repath = 0; }
-        @Override public void stop() { d.getNavigation().stop(); }
+        @Override public void start() { repath = 0; ON.add(d); }
+        @Override public void stop() { d.getNavigation().stop(); ON.remove(d); }
 
         @Override public void tick() {
             EntityDragonBase m = leader();
@@ -414,6 +418,9 @@ public final class Pair {
      * Now and then one walks up to its partner and bumps its forehead into the other's head, like a cat. Close in size,
      * both then walk on past each other rubbing their necks together; otherwise it is just the bump.
      */
+    private static final java.util.Set<EntityDragonBase> NUZZLING = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new WeakHashMap<>()));
+    /** on its way to (or in) a head bump with its partner */
+    static boolean nuzzling(EntityDragonBase d) { return NUZZLING.contains(d) || NUZZLED.containsKey(d); }
     static final class Nuzzle extends Goal {
         /** the two of them, standing still face to face, until */
         private static final Map<EntityDragonBase, Object[]> STILL = java.util.Collections.synchronizedMap(new WeakHashMap<>());
@@ -463,8 +470,10 @@ public final class Pair {
             long next = now + Num.cabecada_intervalo_min + d.getRandom().nextInt(Math.max(1, Num.cabecada_intervalo_variacao));
             NEXT_NUZZLE.put(d, next); NEXT_NUZZLE.put(m, next);      // one bump for the two of them
             NUZZLED.put(m, until);
+            NUZZLING.add(d);
         }
-        @Override public void stop() { d.getNavigation().stop(); if (m != null) { NUZZLED.remove(m); STILL.remove(m); } STILL.remove(d); m = null; }
+        @Override public void stop() { NUZZLING.remove(d); stop$(); }
+        void stop$() { d.getNavigation().stop(); if (m != null) { NUZZLED.remove(m); STILL.remove(m); } STILL.remove(d); m = null; }
 
         /** face to face, the foreheads meeting between them: each head sticks out this far ahead of its middle */
         static double gap(EntityDragonBase a, EntityDragonBase b) { return Math.max((a.getBbWidth() + b.getBbWidth()) * 0.5 + 0.5, (Combat.bpu(a) + Combat.bpu(b)) * 22 + 0.4); }

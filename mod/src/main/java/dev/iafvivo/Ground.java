@@ -138,7 +138,7 @@ public final class Ground {
             Safe.run("Ground.tick", () -> {
                 if (!onItsOwn(d)) { STILL.remove(d); return; }
                 unstick(d);
-                if (d.onGround() && (!d.isTame() || Pair.wandering(d))) checkPath(d);
+                if (d.onGround() && (!d.isTame() || Pair.wandering(d)) && !Pair.FollowMate.following(d)) checkPath(d);
             });
         }
     }

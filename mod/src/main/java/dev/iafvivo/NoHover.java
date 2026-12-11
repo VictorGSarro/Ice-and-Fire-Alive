@@ -28,7 +28,7 @@ public final class NoHover {
     static void keepGoing(EntityDragonBase d) {
         Vec3 v = d.getDeltaMovement();
         double flat = Math.sqrt(v.x * v.x + v.z * v.z);
-        if (!d.isFlying() || d.isHovering() || !own(d) || flat >= Num.pairar_velocidade_min || v.y < -0.05
+        if (!d.isFlying() || d.isHovering() || !own(d) || d.getTarget() != null || Orders.toNest(d) || Pair.FollowMate.following(d) || flat >= Num.pairar_velocidade_min || v.y < -0.05
                 || Flight.groundBelow(d, 16) < Num.pairar_altura) { SLOW.remove(d); return; }
         int n = SLOW.merge(d, 5, Integer::sum);
         if (n < Num.pairar_lento_ticks) return;
