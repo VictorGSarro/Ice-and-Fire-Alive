@@ -4,7 +4,7 @@
  "loop": true,
  "smooth": true,
  "length": 4.0,
- "note": "graus, mudanca sobre a pose de descanso. Quem ja esta dormindo, quando o parceiro deita nas costas dele: mais achatado, as duas asas dobradas e guardadas coladas ao corpo, pernas um pouco abertas; respira devagar. | Revisada: assentada no chao (nada atravessa), queixo apoiado, pescoco e cauda deitados.",
+ "note": "graus, mudanca sobre a pose de descanso. Quem ja esta dormindo, quando o parceiro deita nas costas dele: mais achatado, as duas asas dobradas e guardadas coladas ao corpo, pernas um pouco abertas; respira devagar. | Revisada: assentada no chao (nada atravessa), queixo apoiado, pescoco e cauda deitados. Asas dobradas deitadas no chao, rentes ao corpo (nao levantadas).",
  "frames": [
   {
    "time": 0.0,
@@ -120,14 +120,14 @@
      -18.34
     ],
     "armL1": [
-     -21.0,
-     -38.75,
-     -16.0
+     -17.0,
+     -60.75,
+     6.0
     ],
     "armL2": [
      0.0,
      0.0,
-     -42.0
+     -54.0
     ],
     "ClawL": [
      5.0,
@@ -140,14 +140,14 @@
      -4.0
     ],
     "armR1": [
-     -21.0,
-     38.75,
-     16.0
+     -17.0,
+     60.75,
+     -6.0
     ],
     "armR2": [
      0.0,
      0.0,
-     42.0
+     54.0
     ],
     "ClawR": [
      5.0,
@@ -276,14 +276,14 @@
      -9.34
     ],
     "armL1": [
-     -21.0,
-     -38.0,
-     -16.0
+     -17.0,
+     -60.0,
+     6.0
     ],
     "armL2": [
      0.0,
      0.0,
-     -42.0
+     -54.0
     ],
     "ClawL": [
      5.0,
@@ -296,14 +296,14 @@
      -4.0
     ],
     "armR1": [
-     -21.0,
-     38.0,
-     16.0
+     -17.0,
+     60.0,
+     -6.0
     ],
     "armR2": [
      0.0,
      0.0,
-     42.0
+     54.0
     ],
     "ClawR": [
      5.0,
@@ -432,14 +432,14 @@
      -18.34
     ],
     "armL1": [
-     -21.0,
-     -38.75,
-     -16.0
+     -17.0,
+     -60.75,
+     6.0
     ],
     "armL2": [
      0.0,
      0.0,
-     -42.0
+     -54.0
     ],
     "ClawL": [
      5.0,
@@ -452,14 +452,14 @@
      -4.0
     ],
     "armR1": [
-     -21.0,
-     38.75,
-     16.0
+     -17.0,
+     60.75,
+     -6.0
     ],
     "armR2": [
      0.0,
      0.0,
-     42.0
+     54.0
     ],
     "ClawR": [
      5.0,

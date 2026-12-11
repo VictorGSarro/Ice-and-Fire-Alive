@@ -12,7 +12,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | Pasta | O que é |
 |---|---|
 | `releases/` | O jar 0.60.14 antigo, feito à mão. As versões novas saem na página **Releases** do GitHub (ver abaixo). |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.72.0**. |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.72.1**. |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
@@ -99,6 +99,7 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
   transições novas (pisando, apoiando nas asas, fazendo força); se ele começar a andar ou decolar no meio, a transição
   termina suave. No voo, planar ↔ bater e entrar/sair do mergulho tocam as transições das asas. Poses deitadas
   corrigidas e a revisão de vida das outras 44 animações também estão no jogo.
+- 0.72.1: aprovada e no jogo a pose `dormir_por_baixo` com as asas dobradas deitadas no chão.
 - 0.72.0: dedos das asas sem balanço (como antes). Cabeçada de carinho: os dois param e ficam rosto com rosto num ponto
   de encontro pelo tamanho. Sono em par: só o menor dorme em cima; do mesmo tamanho dormem de lado (abraço); deitados
   juntos ficam parados até acordar, só a cauda e a cabeça mudam de lado; as caudas caem para lados opostos sem uma

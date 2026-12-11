@@ -1,6 +1,3 @@
 # Animações para aprovar
 
-- `dormir_por_baixo.json` (0.72.0): o dragão de baixo, com o parceiro nas costas, agora deita as asas dobradas no chão,
-  rentes ao corpo, em vez de deixá-las levantadas. Prévia: `previas/dormir_por_baixo.gif`.
-
-Aprovada, vai para `mod/src/main/resources/assets/iafvivo/anims/`.
+Vazio: tudo que estava aqui foi aprovado e entrou no jogo (por último `dormir_por_baixo`, na 0.72.1). As prévias em GIF ficam em `previas/`.
