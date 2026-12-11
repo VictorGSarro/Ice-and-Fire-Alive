@@ -28,15 +28,15 @@ public final class NoHover {
     static void keepGoing(EntityDragonBase d) {
         Vec3 v = d.getDeltaMovement();
         double flat = Math.sqrt(v.x * v.x + v.z * v.z);
-        if (!d.isFlying() || d.isHovering() || !own(d) || flat >= Num.voo_velocidade_min || v.y < -0.05
+        if (!d.isFlying() || d.isHovering() || !own(d) || flat >= Num.pairar_velocidade_min || v.y < -0.05
                 || Flight.groundBelow(d, 16) < Num.pairar_altura) { SLOW.remove(d); return; }
         int n = SLOW.merge(d, 5, Integer::sum);
-        if (n < Num.voo_lento_ticks) return;
+        if (n < Num.pairar_lento_ticks) return;
         SLOW.remove(d);
         double yaw = Math.toRadians(d.getYRot() + (d.getRandom().nextFloat() - 0.5f) * 50f);
         Vec3 dir = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
         d.flightManager.setFlightTarget(d.position().add(dir.scale(32)).add(0, (d.getRandom().nextFloat() - 0.4f) * 6, 0));
-        d.setDeltaMovement(v.add(dir.scale(Num.voo_velocidade_min)));          // already on its way: no stop at all
+        d.setDeltaMovement(v.add(dir.scale(Num.pairar_velocidade_min)));          // already on its way: no stop at all
     }
 
     static void check(EntityDragonBase d) {

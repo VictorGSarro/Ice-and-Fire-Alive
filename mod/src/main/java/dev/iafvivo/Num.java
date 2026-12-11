@@ -270,8 +270,8 @@ public final class Num {
     @S(value = "pairar", desc = "Dragões nunca ficam parados no ar sozinhos: só o jogador faz eles pairarem (montado, flauta). Parado no alto por um tempo, ele volta a voar para a frente; voando sozinho também nunca desacelera até parar.")
     @V(value = "Altura sobre o chão a partir da qual a regra vale (mais baixo é pouso ou decolagem).", min = 0, max = 64) public static double pairar_altura = 6.0;
     @V(value = "Ticks parado no ar antes de voltar a voar.", min = 5, max = 1000) public static int pairar_maximo = 20;
-    @V(value = "Voando sozinho: velocidade mínima (blocos por tick); mais devagar que isto ele segue em frente.", min = 0, max = 2) public static double voo_velocidade_min = 0.25;
-    @V(value = "Ticks devagar demais no ar antes de seguir em frente.", min = 5, max = 1000) public static int voo_lento_ticks = 15;
+    @V(value = "Voando sozinho: velocidade mínima (blocos por tick); mais devagar que isto ele segue em frente.", min = 0, max = 2) public static double pairar_velocidade_min = 0.25;
+    @V(value = "Ticks devagar demais no ar antes de seguir em frente.", min = 5, max = 1000) public static int pairar_lento_ticks = 15;
     @S(value = "par_caminhos", desc = "Cada um do par anda pelo seu caminho; só de vez em quando o mais novo acompanha o mais velho, e eles nunca andam colados.")
     @V(value = "Distância mínima entre os dois andando, em parte da soma das meias larguras.", min = 0, max = 10) public static double par_distancia_min = 2.0;
     @V(value = "Acompanhando: blocos de folga somados às larguras dos dois.", min = 0, max = 100) public static double segue_distancia_folga = 10.0;
