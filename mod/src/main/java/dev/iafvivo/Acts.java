@@ -102,6 +102,10 @@ public final class Acts {
     /** with what it faces while it does it (roars: who it roars at; a sniff: what it sniffs) */
     public static void play(EntityDragonBase d, int act, float hold, int cool, Entity at) {
         if (d.level().isClientSide) return;
+        // dancing, or held asleep with its partner: nothing else (a roar, a sniff) cuts into that pose
+        boolean dance = act == DANCE || act == DANCE_OFF || act == DANCE_ROLL || act == DANCE_CLAWS || act == DANCE_LET_GO;
+        boolean sleep = act == SLEEP_TOP || act == SLEEP_SIDE || act == SLEEP_SIDE_R || act == SLEEP_UNDER || act == SLEEP_TUCK || act == SLEEP_END;
+        if (Dance.dancing(d) && !dance || Pair.bedded(d) && !sleep) return;
         long now = d.level().getGameTime();
         Long last = COOL.get(d);
         if (cool > 0 && last != null && now < last) return;

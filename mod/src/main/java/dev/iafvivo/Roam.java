@@ -42,7 +42,7 @@ final class Roam extends Goal {
     boolean free() {
         return d.isAlive() && !d.isModelDead() && !d.isVehicle() && !d.isPassenger() && !d.isSleeping() && !d.isOrderedToSit()
                 && (!d.isTame() || Pair.wandering(d)) && d.getTarget() == null && !Pair.bedded(d) && !Pair.walking(d)
-                && !Dance.dancing(d) && !Grapple.locked(d) && !Acts.locked(d) && !Goals.Flee.fleeing(d) && !Territory.busy(d)
+                && !Dance.dancing(d) && !Grapple.locked(d) && !Acts.locked(d) && !Posture.changing(d) && !Goals.Flee.fleeing(d) && !Territory.busy(d)
                 && !d.isInWater();
     }
     boolean mayFly() { return d.isAllowedToTriggerFlight() && !(d.isTame() && Orders.wander(d) == Orders.WANDER_WALK); }
@@ -98,7 +98,9 @@ final class Roam extends Goal {
             Vec3 p = d.position().lerp(to, i / 6.0);
             high = Math.max(high, d.level().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(p.x), Mth.floor(p.z)));
         }
-        double cruise = high + 10 + Stride.size(d) * 2;
+        // never flat for long: it rises and sinks in long, slow waves on the way
+        double wave = 7 * Math.sin((d.level().getGameTime() + d.getId() * 37L) * 2 * Math.PI / 400.0);
+        double cruise = high + 10 + Stride.size(d) * 2 + Math.max(-4, wave);
         double y = dist < 24 + d.getBbWidth() ? to.y + 1.5 : cruise;
         return Goals.flyTo(d, new Vec3(to.x, y, to.z));
     }

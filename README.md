@@ -12,7 +12,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | Pasta | O que é |
 |---|---|
 | `releases/` | O jar 0.60.14 antigo, feito à mão. As versões novas saem na página **Releases** do GitHub (ver abaixo). |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.72.2**. |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.72.3**. |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
@@ -99,6 +99,15 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
   transições novas (pisando, apoiando nas asas, fazendo força); se ele começar a andar ou decolar no meio, a transição
   termina suave. No voo, planar ↔ bater e entrar/sair do mergulho tocam as transições das asas. Poses deitadas
   corrigidas e a revisão de vida das outras 44 animações também estão no jogo.
+- 0.72.3: sentar, deitar, levantar e acordar tocam inteiros: o dragão fica parado e virado para o mesmo lado até
+  terminar, e só então vira e anda (ou decola); um golpe, um alvo ou o jogador montando cortam a espera. Voo sozinho
+  com velocidade mínima de cruzeiro (maior nos grandes), medida pelo quanto ele andou de fato: devagar demais, ele
+  ganha um destino longe à frente (em combate, rodeando o alvo) e acelera aos poucos; pairar só com o jogador. No
+  passeio voando ele sobe e desce em ondas longas. Dança: a espiral é lado a lado e os dois no mesmo sentido (ninguém
+  voa de costas nem dá meia-volta no começo do voo espelhado); velocidade, curva e subida mudam aos poucos entre as
+  partes; ondas do voo espelhado maiores (12 blocos); presos pelas garras giram mais devagar e sem inclinar; rugidos e
+  outros gestos não cortam mais a dança nem o sono em par. Seções `pairar_2` e `danca_aerea_4` no arquivo de números
+  (valores novos).
 - 0.72.2: revisão de conflitos. Dragão mandado ficar (sentado, seguindo) não fica mais levantando e deitando sem parar
   junto do parceiro dormindo; seguindo o parceiro no ar não é empurrado para longe quando o líder desacelera; em combate
   e indo para o ninho não é empurrado no ar; seguindo o parceiro não troca o caminho por voo; não para para farejar no

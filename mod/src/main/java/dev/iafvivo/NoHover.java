@@ -26,34 +26,69 @@ public final class NoHover {
                 && !FluteDown.descending(d) && !Ground.flyingDown(d) && !Roam.arriving(d) && !mateInHold(d) && !Dance.dancing(d) && !Grapple.locked(d) && !d.isSleeping() && !d.isInWater();
     }
 
-    /** flying along on its own it never slows to a standstill: nearly stopped, it flies on ahead (a gentle turn) */
+    private static final Map<EntityDragonBase, Long> AIMED = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** the slowest it may fly on its own (blocks per tick): bigger ones cruise faster */
+    static double minSpeed(EntityDragonBase d) { return Num.pairar_velocidade_min + Num.pairar_velocidade_por_tamanho * Stride.size(d); }
+
+    /**
+     * Flying along on its own it never slows to a crawl (Ice and Fire slows right down as it nears where it flies to,
+     * and drifts there for a long time). Measured from how far it really moved: slower than its cruise for a moment,
+     * it is given somewhere far on ahead (round its quarry, in a fight), a little higher or lower, and eased back up
+     * to speed. Taking off, coming down, the dance, a hold and following its partner steer themselves.
+     */
     static void keepGoing(EntityDragonBase d) {
-        Vec3 v = d.getDeltaMovement();
-        double flat = Math.sqrt(v.x * v.x + v.z * v.z);
-        if (!d.isFlying() || d.isHovering() || !own(d) || d.getTarget() != null || Orders.toNest(d) || Pair.FollowMate.following(d) || flat >= Num.pairar_velocidade_min || v.y < -0.05
-                || Flight.groundBelow(d, 16) < Num.pairar_altura) { SLOW.remove(d); return; }
-        int n = SLOW.merge(d, 5, Integer::sum);
+        if (!(d.isFlying() || d.isHovering()) || !own(d) || Orders.toNest(d) || Pair.FollowMate.following(d)) { SLOW.remove(d); return; }
+        double dx = d.getX() - d.xo, dz = d.getZ() - d.zo, vy = d.getY() - d.yo, sp = Math.sqrt(dx * dx + dz * dz), min = minSpeed(d);
+        if (sp >= min || vy < -0.15 || vy > 0.3 || Flight.groundBelow(d, 16) < Num.pairar_altura) { SLOW.remove(d); return; }
+        int n = SLOW.merge(d, 1, Integer::sum);
         if (n < Num.pairar_lento_ticks) return;
-        SLOW.remove(d);
-        double yaw = Math.toRadians(d.getYRot() + (d.getRandom().nextFloat() - 0.5f) * 50f);
-        Vec3 dir = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
-        d.flightManager.setFlightTarget(d.position().add(dir.scale(32)).add(0, (d.getRandom().nextFloat() - 0.4f) * 6, 0));
-        d.setDeltaMovement(v.add(dir.scale(Num.pairar_velocidade_min)));          // already on its way: no stop at all
+        long now = d.level().getGameTime();
+        Long last = AIMED.get(d);
+        Vec3 dir;
+        var t = d.getTarget();
+        if (last == null || now - last > 30) {
+            AIMED.put(d, now);
+            var rnd = d.getRandom();
+            Vec3 to;
+            if (t != null) {                                                    // in a fight: on round it, never hanging in front of it
+                Vec3 rel = new Vec3(d.getX() - t.getX(), 0, d.getZ() - t.getZ());
+                double r = Math.max(12 + d.getBbWidth(), rel.length());
+                double a = Math.atan2(rel.z, rel.x) + Math.toRadians(40) * (d.getId() % 2 == 0 ? 1 : -1);
+                to = new Vec3(t.getX() + Math.cos(a) * r, Math.max(d.getY(), t.getY() + 6), t.getZ() + Math.sin(a) * r);
+            } else {
+                double yaw = sp > 0.05 ? Math.atan2(-dx, dz) : Math.toRadians(d.getYRot());
+                yaw += Math.toRadians((rnd.nextFloat() - 0.5f) * 50f);
+                double far = 64 + 8 * Stride.size(d);
+                to = d.position().add(-Math.sin(yaw) * far, 0, Math.cos(yaw) * far);
+                double y = d.getY() + (rnd.nextFloat() - 0.45f) * 14;            // a little higher or lower: never flat for long
+                int ground = d.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, net.minecraft.util.Mth.floor(to.x), net.minecraft.util.Mth.floor(to.z));
+                to = new Vec3(to.x, Math.max(y, ground + Num.pairar_altura + 10), to.z);
+            }
+            if (d.isHovering() && !d.isFlying()) { d.setHovering(false); d.setFlying(true); }
+            d.flightManager.setFlightTarget(to);
+        }
+        // eased back up to its cruise along where it is going (no jolt)
+        Vec3 v = d.getDeltaMovement();
+        double fy = Math.toRadians(d.getYRot());
+        dir = sp > 0.05 ? new Vec3(dx / sp, 0, dz / sp) : new Vec3(-Math.sin(fy), 0, Math.cos(fy));
+        d.setDeltaMovement(v.add(dir.scale((min - sp) * 0.25)));
     }
 
     static void check(EntityDragonBase d) {
         keepGoing(d);
-        boolean still = d.isHovering() && !d.isFlying() && own(d);
+        boolean still = d.isHovering() && own(d);                       // hanging in the air (with or without the flying flag)
         if (!still) { STILL.remove(d); return; }
         Vec3 v = d.getDeltaMovement();
-        if (v.y < -0.04 || Flight.groundBelow(d, 16) < Num.pairar_altura) { STILL.remove(d); return; }   // coming down, or low: landing / taking off
-        int n = STILL.merge(d, 5, Integer::sum);
+        if (v.y < -0.04 || v.y > 0.3 || Flight.groundBelow(d, 16) < Num.pairar_altura) { STILL.remove(d); return; }   // coming down, going up, or low: landing / taking off
+        int n = STILL.merge(d, 1, Integer::sum);
         if (n < Num.pairar_maximo) return;
         STILL.remove(d);
         d.setHovering(false);
         d.setFlying(true);
         double yaw = Math.toRadians(d.getYRot());
-        Vec3 ahead = d.position().add(-Math.sin(yaw) * 24, 0, Math.cos(yaw) * 24);
+        double far = 64 + 8 * Stride.size(d);
+        Vec3 ahead = d.position().add(-Math.sin(yaw) * far, (d.getRandom().nextFloat() - 0.4f) * 8, Math.cos(yaw) * far);
         d.flightManager.setFlightTarget(ahead);
     }
 
@@ -61,7 +96,7 @@ public final class NoHover {
     public static final class Events {
         @SubscribeEvent
         public static void tick(EntityTickEvent.Post e) {
-            if (!(e.getEntity() instanceof EntityDragonBase d) || d.level().isClientSide || d.tickCount % 5 != 0) return;
+            if (!(e.getEntity() instanceof EntityDragonBase d) || d.level().isClientSide) return;
             Safe.run("NoHover.tick", () -> check(d));
         }
     }

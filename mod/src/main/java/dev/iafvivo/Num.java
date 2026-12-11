@@ -243,7 +243,7 @@ public final class Num {
     @V(value = "Ticks de espera depois de desistir ou de acordar até tentar de novo.", min = 0, max = 1000000) public static int sono_espera = 1200;
     @V(value = "Quando dá dos dois jeitos: chance (0 a 1) de o menor deitar nas costas do outro em vez de do lado.", min = 0, max = 1) public static double sono_em_cima_chance = 0.5;
     @V(value = "Mesmo tamanho (o maior tem no máximo este tanto do menor): dormem só de lado, ninguém em cima.", min = 1, max = 3) public static float sono_mesmo_tamanho = 1.1f;
-    @S(value = "danca_aerea_3", desc = "A dança aérea do par: espiral subindo, voo espelhado, mergulho juntos, a passagem rente com a virada, garras presas girando devagar, soltam e voam espelhados mais um pouco.")
+    @S(value = "danca_aerea_4", desc = "A dança aérea do par: espiral subindo, voo espelhado, mergulho juntos, a passagem rente com a virada, garras presas girando devagar, soltam e voam espelhados mais um pouco.")
     @V(value = "Ticks entre danças: mínimo.", min = 0, max = 10000000) public static int danca_intervalo_min = 2400;
     @V(value = "Ticks entre danças: variação aleatória a mais.", min = 0, max = 10000000) public static int danca_intervalo_variacao = 3600;
     @V(value = "Só começa se os dois estiverem a menos disto (e um deles já voando).", min = 0, max = 256) public static double danca_distancia = 48.0;
@@ -260,19 +260,20 @@ public final class Num {
     @V(value = "Ticks de voo espelhado depois da espiral.", min = 0, max = 10000) public static int danca_espelho = 200;
     @V(value = "Ticks do mergulho juntos.", min = 0, max = 10000) public static int danca_mergulho = 60;
     @V(value = "Ticks com as garras presas.", min = 20, max = 10000) public static int danca_agarrado = 160;
-    @V(value = "Ticks para uma volta inteira girando com as garras presas (maior = mais devagar).", min = 20, max = 10000) public static int danca_giro_volta = 200;
+    @V(value = "Ticks para uma volta inteira girando com as garras presas (maior = mais devagar).", min = 20, max = 10000) public static int danca_giro_volta = 320;
     @V(value = "Blocos que descem por tick com as garras presas.", min = 0, max = 1) public static double danca_agarrado_queda = 0.05;
     @V(value = "Blocos por tick que andam para a frente com as garras presas (para não ficarem parados no ar).", min = 0, max = 2) public static double danca_agarrado_frente = 0.3;
     @V(value = "Ticks de cada vez no revezamento: um bate as asas enquanto o outro plana.", min = 10, max = 1000) public static int danca_bater_planar = 40;
     @V(value = "Distância entre os dois presos, em parte da soma das alturas (menor = mais colados).", min = 0.2, max = 2) public static double danca_agarrado_folga = 1.3;
     @V(value = "Ticks de voo espelhado depois de soltar, antes de cada um seguir.", min = 0, max = 10000) public static int danca_espelho_final = 160;
-    @V(value = "Voo espelhado: altura das ondas (sobem batendo as asas, descem planando), em blocos.", min = 0, max = 50) public static double danca_onda_altura = 8.0;
+    @V(value = "Voo espelhado: altura das ondas (sobem batendo as asas, descem planando), em blocos.", min = 0, max = 50) public static double danca_onda_altura = 12.0;
     @V(value = "Voo espelhado: ticks de cada onda (subida e descida).", min = 40, max = 2000) public static int danca_onda_ticks = 200;
-    @S(value = "pairar", desc = "Dragões nunca ficam parados no ar sozinhos: só o jogador faz eles pairarem (montado, flauta). Parado no alto por um tempo, ele volta a voar para a frente; voando sozinho também nunca desacelera até parar.")
+    @S(value = "pairar_2", desc = "Dragões nunca ficam parados no ar sozinhos: só o jogador faz eles pairarem (montado, flauta). Parado no alto por um tempo, ele volta a voar para a frente; voando sozinho também nunca desacelera até parar.")
     @V(value = "Altura sobre o chão a partir da qual a regra vale (mais baixo é pouso ou decolagem).", min = 0, max = 64) public static double pairar_altura = 6.0;
-    @V(value = "Ticks parado no ar antes de voltar a voar.", min = 5, max = 1000) public static int pairar_maximo = 20;
-    @V(value = "Voando sozinho: velocidade mínima (blocos por tick); mais devagar que isto ele segue em frente.", min = 0, max = 2) public static double pairar_velocidade_min = 0.25;
-    @V(value = "Ticks devagar demais no ar antes de seguir em frente.", min = 5, max = 1000) public static int pairar_lento_ticks = 15;
+    @V(value = "Ticks parado no ar antes de voltar a voar.", min = 1, max = 1000) public static int pairar_maximo = 10;
+    @V(value = "Voando sozinho: velocidade mínima (blocos por tick); mais devagar que isto ele acelera e segue em frente.", min = 0, max = 2) public static double pairar_velocidade_min = 0.4;
+    @V(value = "Voando sozinho: velocidade mínima a mais por tamanho do dragão (os grandes cruzam mais rápido).", min = 0, max = 1) public static double pairar_velocidade_por_tamanho = 0.04;
+    @V(value = "Ticks devagar demais no ar antes de seguir em frente.", min = 1, max = 1000) public static int pairar_lento_ticks = 6;
     @S(value = "par_caminhos", desc = "Cada um do par anda pelo seu caminho; só de vez em quando o mais novo acompanha o mais velho, e eles nunca andam colados.")
     @V(value = "Distância mínima entre os dois andando, em parte da soma das meias larguras.", min = 0, max = 10) public static double par_distancia_min = 2.0;
     @V(value = "Acompanhando: blocos de folga somados às larguras dos dois.", min = 0, max = 100) public static double segue_distancia_folga = 10.0;

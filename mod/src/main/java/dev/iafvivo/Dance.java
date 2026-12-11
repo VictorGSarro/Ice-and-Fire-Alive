@@ -38,7 +38,9 @@ public final class Dance {
         double ang, heading;                         // round the spiral; the way the pair flies (radians)
         int wingLow = -1, wingHigh = -1;
         float yawLow = Float.NaN, yawHigh = Float.NaN;
-        double vy;                                   // the pair going up (+) or down in the waves of the mirror flight   // its own way, kept here: Ice and Fire turns them in between, which made them shake
+        double vy;                                   // the pair going up (+) or down (eased, so nothing changes at once)
+        double spd = -1, turn;                       // how fast the pair flies on and turns (rad per tick), eased from part to part
+        Vec3 u = new Vec3(1, 0, 0);                  // round the spiral: out from its middle toward the pair
         D(EntityDragonBase low, EntityDragonBase high) { this.low = low; this.high = high; }
     }
     private static final List<D> DANCES = new ArrayList<>();
@@ -68,8 +70,13 @@ public final class Dance {
         double y = Math.max(d.getY(), m.getY()) + 4;
         if (ground(d, c.x, c.z) > y + 2) return;                                    // under something: some other time
         D x = new D(d, m);
-        x.c = new Vec3(c.x, y, c.z);
-        x.ang = Math.atan2(d.getZ() - c.z, d.getX() - c.x);
+        // round the spiral side by side, both the same way (never on opposite sides, which left one flying backwards)
+        Vec3 u = new Vec3(d.getX() - m.getX(), 0, d.getZ() - m.getZ());
+        u = u.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : u.normalize();
+        x.ang = Math.atan2(u.z, u.x);
+        x.c = new Vec3(c.x, y, c.z).subtract(u.scale(radius(x)));
+        Vec3 h = d.getDeltaMovement().add(m.getDeltaMovement());
+        x.spd = Math.max(0.3, Math.sqrt(h.x * h.x + h.z * h.z) * 0.5);             // from how fast they were flying
         DANCES.add(x);
         for (EntityDragonBase e : new EntityDragonBase[]{d, m}) {
             e.getNavigation().stop();
@@ -96,41 +103,34 @@ public final class Dance {
     static Vec3 fwd(double h) { return new Vec3(Math.cos(h), 0, Math.sin(h)); }
     static Vec3 left(double h) { return new Vec3(Math.sin(h), 0, -Math.cos(h)); }
 
-    /** the pair's state one step on (once a tick, whichever of them ticks first) */
+    /** the pair's state one step on (once a tick, whichever of them ticks first); speed, turn and climb are eased so no part of the dance starts with a jerk */
     static void step(D x) {
         x.t++;
-        double v = Num.danca_velocidade;
+        double v = Num.danca_velocidade, spdT = v, turnT = 0, vyT = 0;
         switch (x.phase) {
             case SPIRAL -> {
-                double r = radius(x);
-                x.ang += v / r;
                 double want = ground(x.low, x.c.x, x.c.z) + Num.danca_altura, left = Math.max(1, Num.danca_espiral - x.t);
-                x.c = x.c.add(0, Mth.clamp((want - x.c.y) / left, -v * 0.6, v * 0.6), 0);        // up (or down) to its height over the ground
-                x.heading = x.ang + Math.PI / 2;
-                if (x.t >= Num.danca_espiral) next(x, MIRROR);
+                vyT = Mth.clamp((want - x.c.y) / left, -v * 0.6, v * 0.6);            // up (or down) to its height over the ground
             }
             case MIRROR, MIRROR2 -> {
-                x.heading += Math.toRadians(Num.danca_curva);
+                turnT = Math.toRadians(Num.danca_curva);
                 // rising and sinking together in long waves: beating up, gliding down
                 double p = 2 * Math.PI / Math.max(40, Num.danca_onda_ticks);
-                x.vy = Num.danca_onda_altura * p * Math.cos(x.t * p);
-                if (x.c.y + x.vy - ground(x.low, x.c.x, x.c.z) < Num.danca_altura_min + 4) x.vy = Math.max(0, x.vy);
-                x.c = x.c.add(fwd(x.heading).scale(v)).add(0, x.vy, 0);
+                vyT = Num.danca_onda_altura * p * Math.cos(x.t * p);
+                if (x.c.y - ground(x.low, x.c.x, x.c.z) < Num.danca_altura_min + 4) vyT = Math.max(0.05, vyT);
                 if (x.t >= (x.phase == MIRROR ? Num.danca_espelho : Num.danca_espelho_final)) next(x, x.phase == MIRROR ? DIVE : DONE);
             }
             case DIVE -> {
-                x.heading += Math.toRadians(Num.danca_curva * 0.5);
-                x.c = x.c.add(fwd(x.heading).scale(v * 1.2)).add(0, -v * 0.4, 0);
+                spdT = v * 1.2; turnT = Math.toRadians(Num.danca_curva * 0.5); vyT = -v * 0.4;
                 boolean low = x.c.y - ground(x.low, x.c.x, x.c.z) < Num.danca_altura_min + stack(x) * 2;
                 if (x.t >= Num.danca_mergulho || low) next(x, x.low.getRandom().nextDouble() < Num.danca_pontas_chance ? TIPS : PASS);
             }
             case TIPS -> {
-                x.heading += Math.toRadians(Num.danca_curva * 0.4);
-                x.c = x.c.add(fwd(x.heading).scale(v * 0.8)).add(0, -0.04, 0);
+                spdT = v * 0.8; turnT = Math.toRadians(Num.danca_curva * 0.4); vyT = -0.04;
                 if (x.t >= Num.danca_pontas) next(x, PASS);
             }
             case PASS -> {
-                x.c = x.c.add(fwd(x.heading).scale(v * 0.7));
+                spdT = v * 0.7;
                 if (x.t == 1) {
                     float hold = Num.danca_agarrado / 20f;
                     Acts.play(x.low, Acts.DANCE_ROLL, hold, 0, x.high);
@@ -139,17 +139,31 @@ public final class Dance {
                 if (x.t >= PASS_TICKS) next(x, LOCKED);
             }
             case LOCKED -> {
-                x.heading += 2 * Math.PI / Math.max(20, Num.danca_giro_volta);
-                x.c = x.c.add(fwd(x.heading).scale(Num.danca_agarrado_frente)).add(0, -Num.danca_agarrado_queda, 0);
+                spdT = Num.danca_agarrado_frente; turnT = 2 * Math.PI / Math.max(20, Num.danca_giro_volta); vyT = -Num.danca_agarrado_queda;
                 if (x.c.y - ground(x.low, x.c.x, x.c.z) < Num.danca_altura_min) next(x, LET_GO);   // nearly down: let go now
                 else if (x.t >= Num.danca_agarrado) next(x, LET_GO);
             }
             case LET_GO -> {
+                spdT = v * 0.6;
                 if (x.t == 1) { Acts.play(x.low, Acts.DANCE_LET_GO, 0, 0); Acts.play(x.high, Acts.DANCE_LET_GO, 0, 0); }   // both come out of the hold now, whenever it ends
-                x.c = x.c.add(fwd(x.heading).scale(v * 0.6));
                 if (x.t >= LET_GO_TICKS) next(x, MIRROR2);
             }
             default -> {}
+        }
+        if (x.spd < 0) x.spd = spdT;
+        x.spd += (spdT - x.spd) * 0.04;
+        x.turn += (turnT - x.turn) * 0.04;
+        x.vy += (vyT - x.vy) * 0.06;
+        if (x.phase == SPIRAL) {
+            double r = radius(x);
+            x.ang += x.spd / r;
+            x.u = new Vec3(Math.cos(x.ang), 0, Math.sin(x.ang));
+            x.heading = x.ang + Math.PI / 2;
+            x.c = x.c.add(0, x.vy, 0);
+            if (x.t >= Num.danca_espiral) { x.c = x.c.add(x.u.scale(r)); next(x, MIRROR); }   // from the spiral's middle to the pair's: they fly on from where they are
+        } else {
+            x.heading += x.turn;
+            x.c = x.c.add(fwd(x.heading).scale(x.spd)).add(0, x.vy, 0);
         }
         // the wings: flapping; held together they take turns, one beating, the other gliding; diving, folded
         int wl = FLAP, wh = FLAP;
@@ -159,7 +173,7 @@ public final class Dance {
             boolean lowBeats = (x.t / Math.max(10, Num.danca_bater_planar)) % 2 == 0;
             wl = lowBeats ? FLAP : GLIDE; wh = lowBeats ? GLIDE : FLAP;
         } else if (x.phase == MIRROR || x.phase == MIRROR2) {
-            wl = x.vy > 0.01 ? FLAP : GLIDE; wh = wl;                            // beating going up, gliding coming down, as one
+            wl = x.vy > 0.02 ? FLAP : x.vy < -0.02 ? GLIDE : x.wingLow < 0 ? FLAP : x.wingLow; wh = wl;   // in between: as it was                            // beating going up, gliding coming down, as one
         }
         if (x.t % 40 == 0) { x.wingLow = -1; x.wingHigh = -1; }                    // told again now and then (someone may have just come near)
         if (wl != x.wingLow) { x.wingLow = wl; Acts.play(x.low, Acts.DANCE, wl, 0, x.high); }
@@ -171,7 +185,7 @@ public final class Dance {
     static Vec3 spot(D x, boolean low) {
         double s = low ? 1 : -1;
         return switch (x.phase) {
-            case SPIRAL -> x.c.add(Math.cos(x.ang) * radius(x) * s, 0, Math.sin(x.ang) * radius(x) * s);
+            case SPIRAL -> x.c.add(x.u.scale(radius(x) + beside(x) * s));      // side by side round it, the lower one outside
             case MIRROR, MIRROR2, DIVE -> {
                 double apart = beside(x) * (1.0 + 0.35 * Math.sin(x.t * 0.07));      // drifting apart and together, as a mirror image
                 yield x.c.add(left(x.heading).scale(apart * s));
@@ -207,13 +221,7 @@ public final class Dance {
         Vec3 at = now.add(to.scale(x.phase == LOCKED || x.phase == PASS ? 1.0 : 0.35));
         if (!open(d, at)) { end(x); return; }
         float yaw;
-        if (x.phase == LOCKED || x.phase == PASS || x.phase == LET_GO) yaw = (float) Math.toDegrees(x.heading) - 90f;
-        else {
-            Vec3 dir = x.phase == SPIRAL ? new Vec3(-Math.sin(x.ang), 0, Math.cos(x.ang)).scale(low ? 1 : -1) : fwd(x.heading);   // round the spiral, each after the other
-            yaw = (float) Math.toDegrees(Math.atan2(dir.z, dir.x)) - 90f;
-            if (x.phase == SPIRAL && !low)                     // the upper one faces the other way round the spiral: it turns about slowly near the end, not all at once after
-                yaw += 180f * (float) Mth.clamp((x.t - (Num.danca_espiral - 90)) / 90.0, 0, 1);
-        }
+        yaw = (float) Math.toDegrees(x.heading) - 90f;                 // both face the way the pair flies (round the spiral too)
         float was = low ? x.yawLow : x.yawHigh;
         if (Float.isNaN(was)) was = d.getYRot();
         yaw = was + Mth.clamp(Mth.wrapDegrees(yaw - was), -4f, 4f);

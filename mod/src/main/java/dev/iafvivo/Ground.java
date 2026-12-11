@@ -28,7 +28,7 @@ public final class Ground {
     static boolean onItsOwn(EntityDragonBase d) {
         return d.isAlive() && !d.isModelDead() && !d.isVehicle() && !d.isPassenger() && !(d.getControllingPassenger() instanceof Player)
                 && !d.isSleeping() && !d.isInWater() && !Grapple.locked(d) && !Dance.dancing(d) && !Pair.walking(d) && !Pair.bedded(d)
-                && !(d.isTame() && d.getCommand() == 1);
+                && !(d.isTame() && d.getCommand() == 1) && !Posture.changing(d);
     }
 
     /** room for its body standing at p, on ground no steeper than allowed, and not shut in (thick trees, bushes, a narrow gap) */

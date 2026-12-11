@@ -517,7 +517,8 @@ public final class Alive {
             float g = s.danceW;
             double vy = d.getY() - d.yo, vh = Math.sqrt((d.getX() - d.xo) * (d.getX() - d.xo) + (d.getZ() - d.zo) * (d.getZ() - d.zo));
             s.danceP = approach(s.danceP, (float) -Math.atan2(vy, Math.max(0.4, vh)) * 0.5f, 1.2f, dt);
-            s.danceB = approach(s.danceB, Mth.clamp(-s.yawVel * 0.2f, -0.3f, 0.3f), 1.0f, dt);   // a gentle bank only: never onto its side or back
+            boolean held = Moves.acting(s.mv) && s.mv.mode == 6;             // talons locked (one on its back): no bank or bend of its own, the hold turns them
+            s.danceB = approach(s.danceB, held ? 0f : Mth.clamp(-s.yawVel * 0.2f, -0.3f, 0.3f), 1.0f, dt);   // a gentle bank only: never onto its side or back
             add(model, "BodyUpper", s.danceP * g, 0f, s.danceB * g);
             Entity o = dance != null ? d.level().getEntity(dance[0]) : null;
             if (o != null && !Moves.acting(s.mv)) Lie.face(model, toModel(d, o.getEyePosition(partial), bpu, partial), 0.15f * g, 0f);   // a glance, not the neck bent round
@@ -535,7 +536,7 @@ public final class Alive {
         }
         // ---- turning in the air: the whole body curves into the turn: the chest leads, the hips and tail swing out
         // behind, the neck looks into it (the bank is added with the lean below) ----
-        s.fTurn = approach(s.fTurn, air ? Mth.clamp(s.yawVel / 1.6f, -1f, 1f) * (1f - 0.7f * s.danceW) : 0f, 2.2f, dt);   // dancing: hardly bent
+        s.fTurn = approach(s.fTurn, air ? Mth.clamp(s.yawVel / 1.6f, -1f, 1f) * (1f - 0.7f * s.danceW) * (s.danceW > 0.01f && Moves.acting(s.mv) && s.mv.mode == 6 ? 0f : 1f) : 0f, 2.2f, dt);   // dancing: hardly bent; locked: not at all
         if (Math.abs(s.fTurn) > 0.002f) {
             add(model, "BodyLower", 0f, -0.3f * s.fTurn, 0.08f * s.fTurn);
             for (int i = 0; i < NECK.length; i++) add(model, NECK[i], 0f, 0.35f * s.fTurn * NECK_YAW_W[i], 0f);

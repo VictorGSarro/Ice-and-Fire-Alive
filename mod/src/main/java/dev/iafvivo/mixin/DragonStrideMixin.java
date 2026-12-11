@@ -26,7 +26,7 @@ public abstract class DragonStrideMixin {
             }
         }
         double h = Math.sqrt(motion.x * motion.x + motion.z * motion.z);
-        if (dev.iafvivo.Acts.locked(d) && (rider != null ? d.isControlledByLocalInstance() : !d.level().isClientSide)) {   // eating, stroked, knocked flat
+        if ((dev.iafvivo.Acts.locked(d) || rider == null && dev.iafvivo.Posture.changing(d)) && (rider != null ? d.isControlledByLocalInstance() : !d.level().isClientSide)) {   // eating, stroked, knocked flat
             d.setDeltaMovement(0, d.getDeltaMovement().y, 0);
             return new Vec3(0, motion.y, 0);
         }
