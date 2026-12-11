@@ -1,0 +1,190 @@
+{
+ "format": "iafvivo-anim-1",
+ "name": "ciclope_cambalear",
+ "loop": false,
+ "smooth": true,
+ "length": 1.2,
+ "note": "provisória (sistema de chefes): o Victor refaz no animador",
+ "frames": [
+  {
+   "time": 0.0,
+   "bones": {
+    "UpperBody": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Head": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rightarm": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "leftarm": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rightleg": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "leftleg": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "lift": 0.0
+  },
+  {
+   "time": 0.15,
+   "bones": {
+    "UpperBody": [
+     -22.0,
+     12.0,
+     8.0
+    ],
+    "Head": [
+     -20.0,
+     -10.0,
+     6.0
+    ],
+    "rightarm": [
+     -30.0,
+     0.0,
+     40.0
+    ],
+    "leftarm": [
+     20.0,
+     0.0,
+     -25.0
+    ],
+    "rightleg": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "leftleg": [
+     10.0,
+     0.0,
+     0.0
+    ]
+   },
+   "lift": -1.0
+  },
+  {
+   "time": 0.5,
+   "bones": {
+    "UpperBody": [
+     -12.0,
+     -8.0,
+     -6.0
+    ],
+    "Head": [
+     -8.0,
+     8.0,
+     -4.0
+    ],
+    "rightarm": [
+     10.0,
+     0.0,
+     30.0
+    ],
+    "leftarm": [
+     -25.0,
+     0.0,
+     -40.0
+    ],
+    "rightleg": [
+     6.0,
+     0.0,
+     0.0
+    ],
+    "leftleg": [
+     -12.0,
+     0.0,
+     0.0
+    ]
+   },
+   "lift": -2.0
+  },
+  {
+   "time": 0.85,
+   "bones": {
+    "UpperBody": [
+     6.0,
+     3.0,
+     2.0
+    ],
+    "Head": [
+     8.0,
+     0.0,
+     0.0
+    ],
+    "rightarm": [
+     0.0,
+     0.0,
+     12.0
+    ],
+    "leftarm": [
+     0.0,
+     0.0,
+     -12.0
+    ],
+    "rightleg": [
+     -4.0,
+     0.0,
+     0.0
+    ],
+    "leftleg": [
+     2.0,
+     0.0,
+     0.0
+    ]
+   },
+   "lift": -1.0
+  },
+  {
+   "time": 1.2,
+   "bones": {
+    "UpperBody": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Head": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rightarm": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "leftarm": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rightleg": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "leftleg": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "lift": 0.0
+  }
+ ]
+}

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Animador de Dragão</title>
+<title>__TITLE__</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root { --bg:#16181d; --panel:#1f232b; --line:#2e3440; --text:#e6e6e6; --dim:#9aa3b2; --acc:#e8a33d; --blue:#5aa9ff; }
@@ -63,14 +63,14 @@
 
     <h3>Pose</h3>
     <div class="btns">
-      <button id="mirRL" title="Copia o lado direito do dragão para o esquerdo">Espelhar D → E</button>
-      <button id="mirLR" title="Copia o lado esquerdo do dragão para o direito">Espelhar E → D</button>
+      <button id="mirRL" title="Copia o lado direito para o esquerdo">Espelhar D → E</button>
+      <button id="mirLR" title="Copia o lado esquerdo para o direito">Espelhar E → D</button>
       <button id="resetPose">Voltar ao descanso</button>
       <button id="undo">Desfazer (Ctrl+Z)</button>
     </div>
     <div class="row"><label>Fantasma</label><input id="onion" type="checkbox" checked><span class="help">quadro anterior/próximo</span></div>
     <div class="row"><label>Bolinhas</label><input id="showHandles" type="checkbox" checked></div>
-    <div class="row"><label>Dedos</label><input id="showFingers" type="checkbox"><span class="help">dedos da asa e do pé</span></div>
+    <div class="row"><label>Dedos</label><input id="showFingers" type="checkbox"><span class="help" id="smallHelp">dedos da asa e do pé</span></div>
     <div class="row"><label>Tamanho</label><input id="hSize" type="range" min="0.3" max="3" step="0.1" value="1"></div>
 
     <h3>Bolinha selecionada</h3>
@@ -133,6 +133,22 @@ const animName = $('animName'), loop = $('loop'), smooth = $('smooth'), bLift = 
       hSize = $('hSize'), selName = $('selName'), lockBtn = $('lockBtn'), selReset = $('selReset'), modeRot = $('modeRot'), modeMove = $('modeMove'), gizOff = $('gizOff');
 const MODEL = __MODEL__;
 const SKIN = "__SKIN__";
+// what kind of body this editor animates (dragon by default; the player and the monsters bring their own)
+const RIG = Object.assign({
+  store: 'dragon-anim',
+  chains: { neck: ['Neck1', 'Neck2', 'Neck3', 'Head'], tail: ['Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5', 'Club'],
+            wingR: ['armR1', 'armR2'], wingL: ['armL1', 'armL2'], legR: ['ThighR', 'LegR'], legL: ['ThighL', 'LegL'] },
+  ends: { wingR: 'armR2', wingL: 'armL2', legR: 'LegR', legL: 'LegL', neck: 'Head', tail: 'Club' },
+  body: ['BodyUpper', 'BodyLower'], extra: ['Jaw'], small: '^(finger[RL]|Toe[RL])',
+  endPoints: { LegR: [0, 6.5, 1.0], LegL: [0, 6.5, 1.0], armR2: 'ClawR', armL2: 'ClawL' },
+  liftBone: 'BodyUpper',
+  sliders: { bPitch: ['BodyUpper', 0, -1], bYaw: ['BodyUpper', 1, 1], bRoll: ['BodyUpper', 2, 1], bWaist: ['BodyLower', 0, -1] },
+  labels: { armR1: 'braço da asa D', armR2: 'antebraço D (mão)', armL1: 'braço da asa E', armL2: 'antebraço E (mão)',
+    ThighR: 'coxa D', LegR: 'pé D', ThighL: 'coxa E', LegL: 'pé E', Head: 'cabeça', Jaw: 'mandíbula', Club: 'ponta da cauda',
+    Neck1: 'pescoço 1', Neck2: 'pescoço 2', Neck3: 'pescoço 3', Tail1: 'cauda 1', Tail2: 'cauda 2', Tail3: 'cauda 3', Tail4: 'cauda 4', Tail5: 'cauda 5',
+    BodyUpper: 'peito', BodyLower: 'quadril' },
+  smallHelp: 'dedos da asa e do pé', pairs: null, rootY: 24.016, cam: [70, 40, 70], target: [0, 14, 4], note: 'eixos do Tabula'
+}, __RIG__);
 const DEG = Math.PI / 180;
 
 // ---------------------------------------------------------------- skeleton (model space: units, y down, head to -z)
@@ -145,18 +161,14 @@ for (const c of MODEL.cubes) {
 for (const b of order) if (b.parent) bones[b.parent].children.push(b.name);
 
 // which bones a pose can change (everything else stays as modelled)
-const CHAINS = {
-  neck: ['Neck1', 'Neck2', 'Neck3', 'Head'],
-  tail: ['Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5', 'Club'],
-  wingR: ['armR1', 'armR2'], wingL: ['armL1', 'armL2'],
-  legR: ['ThighR', 'LegR'], legL: ['ThighL', 'LegL'],
-};
-const FINGERS = order.map(b => b.name).filter(n => /^finger[RL]/.test(n));
-const TOES = order.map(b => b.name).filter(n => /^Toe[RL]/.test(n));
-const POSABLE = new Set(['BodyUpper', 'BodyLower', 'Jaw', ...Object.values(CHAINS).flat(), ...FINGERS, ...TOES]);
+const CHAINS = RIG.chains;
+const SMALL_RE = RIG.small ? new RegExp(RIG.small) : null;
+const FINGERS = SMALL_RE ? order.map(b => b.name).filter(n => SMALL_RE.test(n)) : [];
+const TOES = [];
+const POSABLE = new Set([...RIG.body, ...RIG.extra, ...Object.values(CHAINS).flat(), ...FINGERS].filter(n => bones[n]));
 
 // the end of a bone: the next joint of its chain, a named point, or the far face of its own box
-const FOOT = new THREE.Vector3(0, 6.5, 1.0);
+
 function farFace(b) {
   const o = b.off, d = b.dim, c = [o[0] + d[0] / 2, o[1] + d[1] / 2, o[2] + d[2] / 2];
   const faces = [[o[0], c[1], c[2]], [o[0] + d[0], c[1], c[2]], [c[0], o[1], c[2]], [c[0], o[1] + d[1], c[2]], [c[0], c[1], o[2]], [c[0], c[1], o[2] + d[2]]];
@@ -165,9 +177,9 @@ function farFace(b) {
   return new THREE.Vector3(...best);
 }
 function endLocal(name) {
-  if (name === 'LegR' || name === 'LegL') return FOOT.clone();
-  if (name === 'armR2') return bones['ClawR'].pos.clone();
-  if (name === 'armL2') return bones['ClawL'].pos.clone();
+  const ep = RIG.endPoints[name];
+  if (Array.isArray(ep)) return new THREE.Vector3(...ep);
+  if (typeof ep === 'string' && bones[ep]) return bones[ep].pos.clone();
   for (const ch of Object.values(CHAINS)) { const i = ch.indexOf(name); if (i >= 0 && i < ch.length - 1) return bones[ch[i + 1]].pos.clone(); }
   const kid = bones[name].children.find(k => /^finger/.test(k));
   if (kid) return bones[kid].pos.clone();
@@ -185,7 +197,7 @@ function worldOf(pose) {
     e.set(b.rest[0] + d[0], b.rest[1] + d[1], b.rest[2] + d[2], 'ZYX');
     m.makeRotationFromEuler(e);
     const p = b.pos.clone();
-    if (b.name === 'BodyUpper') p.y -= pose.lift;
+    if (b.name === RIG.liftBone) p.y -= pose.lift;
     t.makeTranslation(p.x, p.y, p.z).multiply(m);
     W[b.name] = b.parent ? W[b.parent].clone().multiply(t) : t.clone();
   }
@@ -200,9 +212,9 @@ view.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x1b1e24);
 const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 2000);
-camera.position.set(70, 40, 70);
+camera.position.set(...RIG.cam);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 14, 4);
+controls.target.set(...RIG.target);
 controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
 controls.update();
 window.__view = { camera, controls };
@@ -211,7 +223,7 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(30, 60, 
 const grid = new THREE.GridHelper(160, 40, 0x3a4250, 0x2a303a); scene.add(grid);
 
 // model space -> view: (-x, 24 - y, z), like Blockbench
-const root = new THREE.Group(); root.scale.set(-1, -1, 1); root.position.set(0, 24.016, 0); scene.add(root);
+const root = new THREE.Group(); root.scale.set(-1, -1, 1); root.position.set(0, RIG.rootY, 0); scene.add(root);
 
 const tex = new THREE.TextureLoader().load(SKIN);
 tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace;
@@ -253,7 +265,7 @@ const ghostMat = [new THREE.LineBasicMaterial({ color: 0x5aa9ff, transparent: tr
                   new THREE.LineBasicMaterial({ color: 0xe8a33d, transparent: true, opacity: 0.45 })];
 const ghosts = [new THREE.LineSegments(new THREE.BufferGeometry(), ghostMat[0]), new THREE.LineSegments(new THREE.BufferGeometry(), ghostMat[1])];
 ghosts.forEach(g => root.add(g));
-const STICK = [...Object.values(CHAINS).flat(), 'Jaw', 'BodyUpper', 'BodyLower', ...FINGERS, ...TOES];
+const STICK = [...POSABLE];
 function stickFigure(W) {
   const pts = [];
   for (const n of STICK) {
@@ -267,17 +279,14 @@ function stickFigure(W) {
 // ---------------------------------------------------------------- handles
 const handleGroup = new THREE.Group(); scene.add(handleGroup);
 const HANDLES = [];
-const ends = { wingR: 'armR2', wingL: 'armL2', legR: 'LegR', legL: 'LegL', neck: 'Head', tail: 'Club' };
+const ends = RIG.ends;
 function chainOf(name) { for (const [k, ch] of Object.entries(CHAINS)) if (ch.includes(name)) return k; return null; }
-const LABEL = { armR1: 'braço da asa D', armR2: 'antebraço D (mão)', armL1: 'braço da asa E', armL2: 'antebraço E (mão)',
-  ThighR: 'coxa D', LegR: 'pé D', ThighL: 'coxa E', LegL: 'pé E', Head: 'cabeça', Jaw: 'mandíbula', Club: 'ponta da cauda',
-  Neck1: 'pescoço 1', Neck2: 'pescoço 2', Neck3: 'pescoço 3', Tail1: 'cauda 1', Tail2: 'cauda 2', Tail3: 'cauda 3', Tail4: 'cauda 4', Tail5: 'cauda 5',
-  BodyUpper: 'peito', BodyLower: 'quadril' };
-function label(n) { return LABEL[n] || (/^Toe/.test(n) ? 'dedo do pé ' + n.slice(3) : /^finger/.test(n) ? 'dedo da asa ' + n.slice(6) : n); }
+const LABEL = RIG.labels;
+function label(n) { return LABEL[n] || (RIG.store === 'dragon-anim' && /^Toe/.test(n) ? 'dedo do pé ' + n.slice(3) : RIG.store === 'dragon-anim' && /^finger/.test(n) ? 'dedo da asa ' + n.slice(6) : n); }
 function baseColor(h) { return h.userData.body ? 0xff6b6b : h.userData.isEnd ? 0xf2c14e : 0x5aa9ff; }
-for (const n of ['BodyUpper', 'BodyLower', ...Object.values(CHAINS).flat(), 'Jaw', ...FINGERS, ...TOES]) {
-  const ch = chainOf(n), isEnd = ch && ends[ch] === n, body = n === 'BodyUpper' || n === 'BodyLower';
-  const r = body ? 1.8 : isEnd ? 1.5 : (/^(finger|Toe)/.test(n) ? 0.7 : 1.0);
+for (const n of POSABLE) {
+  const ch = chainOf(n), isEnd = ch && ends[ch] === n, body = RIG.body.includes(n);
+  const r = (body ? 1.8 : isEnd ? 1.5 : (FINGERS.includes(n) ? 0.7 : 1.0)) * (RIG.handle || 1);
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12),
     new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.9 }));
   m.renderOrder = 10; m.userData = { bone: n, chain: ch, isEnd, body };
@@ -293,10 +302,10 @@ let frames = [emptyPose()], cur = 0, playing = false, playT = 0;
 const history = [];
 function pose() { return frames[cur]; }
 function snapshot() { history.push(JSON.stringify(frames)); if (history.length > 80) history.shift(); }
-function save() { try { localStorage.setItem('dragon-anim', JSON.stringify({ name: animName.value, loop: loop.checked, smooth: smooth.checked, frames, locked: [...locked], size: +hSize.value })); } catch (e) {} }
+function save() { try { localStorage.setItem(RIG.store, JSON.stringify({ name: animName.value, loop: loop.checked, smooth: smooth.checked, frames, locked: [...locked], size: +hSize.value })); } catch (e) {} }
 function load() {
   try {
-    const s = JSON.parse(localStorage.getItem('dragon-anim'));
+    const s = JSON.parse(localStorage.getItem(RIG.store));
     if (s && s.frames && s.frames.length) { frames = s.frames; animName.value = s.name || animName.value; loop.checked = !!s.loop; smooth.checked = !!s.smooth; }
     if (s && s.locked) s.locked.forEach(n => bones[n] && locked.add(n));
     if (s && s.size) hSize.value = s.size;
@@ -462,7 +471,8 @@ renderer.domElement.addEventListener('dblclick', ev => {
 });
 
 // ---------------------------------------------------------------- body sliders
-const SL = { bPitch: ['BodyUpper', 0, -1], bYaw: ['BodyUpper', 1, 1], bRoll: ['BodyUpper', 2, 1], bWaist: ['BodyLower', 0, -1] };
+const SL = Object.fromEntries(Object.entries(RIG.sliders).filter(([id, v]) => v && bones[v[0]]));
+for (const id of ['bPitch', 'bYaw', 'bRoll', 'bWaist']) if (!SL[id]) document.getElementById(id).closest('.row').style.display = 'none';
 for (const [id, [bone, axis, sign]] of Object.entries(SL)) {
   const el = document.getElementById(id);
   el.addEventListener('pointerdown', () => snapshot());
@@ -484,7 +494,10 @@ function syncSliders() {
 
 // ---------------------------------------------------------------- mirroring
 const SIDE = { R: /R(?=[0-9.]|$)/, L: /L(?=[0-9.]|$)/ };
+const PAIRS = RIG.pairs ? Object.fromEntries(RIG.pairs.flatMap(([a, b]) => [[a, b], [b, a]])) : null;
+const SIDE_OF = RIG.pairs ? Object.fromEntries(RIG.pairs.flatMap(([a, b]) => [[a, 'R'], [b, 'L']])) : null;
 function mirrorName(n, from, to) {
+  if (PAIRS) return SIDE_OF[n] === from ? PAIRS[n] : n;
   if (from === 'R' && n === 'fingerR.2') return 'fingerL1.2';      // the model names this one differently per side
   if (from === 'L' && n === 'fingerL1.2') return 'fingerR.2';
   return n.replace(SIDE[from], to);
@@ -493,7 +506,7 @@ function mirror(from, to) {
   snapshot();
   const p = pose();
   for (const n of POSABLE) {
-    if (!SIDE[from].test(n)) continue;
+    if (PAIRS ? SIDE_OF[n] !== from : !SIDE[from].test(n)) continue;
     const m = mirrorName(n, from, to);
     if (m === n || !bones[m]) continue;
     const d = p.bones[n];
@@ -588,7 +601,7 @@ function exportData() {
   const R = v => Math.round(v / DEG * 100) / 100;
   let time = 0;
   const out = { format: 'iafvivo-anim-1', name: animName.value.trim() || 'animacao', loop: loop.checked, smooth: smooth.checked,
-    note: 'graus, mudanca sobre a pose de descanso (eixos do Tabula); lift em unidades do modelo, + = sobe', frames: [] };
+    note: 'graus, mudanca sobre a pose de descanso (' + RIG.note + '); lift em unidades do modelo, + = sobe', frames: [] };
   for (const f of frames) {
     const fb = {};
     for (const [n, d] of Object.entries(f.bones)) if (d.some(v => Math.abs(v) > 1e-4)) fb[n] = d.map(R);
@@ -620,7 +633,7 @@ function apply(p) {
   const W = worldOf(p);
   for (const [n, m] of Object.entries(meshes)) m.matrix.copy(W[n]);
   for (const h of HANDLES) {
-    h.visible = showHandles.checked && !playing && (showFingers.checked || !/^(finger|Toe)/.test(h.userData.bone));
+    h.visible = showHandles.checked && !playing && (showFingers.checked || !FINGERS.includes(h.userData.bone));
     h.position.copy(root.localToWorld(endWorld(W, h.userData.bone)));
     h.scale.setScalar(+hSize.value);
   }
@@ -657,6 +670,7 @@ function loopFn(now) {
   controls.update(); renderer.render(scene, camera);
   requestAnimationFrame(loopFn);
 }
+$('smallHelp').textContent = RIG.smallHelp; if (!FINGERS.length) showFingers.closest('.row').style.display = 'none';
 load(); resize(); setMode('rotate'); syncSelection(); refresh(); drawFrames();
 requestAnimationFrame(loopFn);
 </script>

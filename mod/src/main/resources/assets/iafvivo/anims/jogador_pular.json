@@ -1,0 +1,103 @@
+{
+ "format": "iafvivo-anim-1",
+ "name": "jogador_pular",
+ "loop": false,
+ "smooth": true,
+ "length": 0.45,
+ "note": "provisória (sistema de chefes): o Victor refaz no animador",
+ "frames": [
+  {
+   "time": 0.0,
+   "bones": {
+    "right_arm": [
+     -165.0,
+     0.0,
+     12.0
+    ],
+    "left_arm": [
+     -165.0,
+     0.0,
+     -12.0
+    ],
+    "right_leg": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "left_leg": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "root": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "lift": 0.0
+  },
+  {
+   "time": 0.15,
+   "bones": {
+    "right_arm": [
+     -150.0,
+     0.0,
+     40.0
+    ],
+    "left_arm": [
+     -150.0,
+     0.0,
+     -40.0
+    ],
+    "right_leg": [
+     -60.0,
+     0.0,
+     0.0
+    ],
+    "left_leg": [
+     -60.0,
+     0.0,
+     0.0
+    ],
+    "root": [
+     -25.0,
+     0.0,
+     0.0
+    ]
+   },
+   "lift": 0.0
+  },
+  {
+   "time": 0.45,
+   "bones": {
+    "right_arm": [
+     -130.0,
+     0.0,
+     50.0
+    ],
+    "left_arm": [
+     -130.0,
+     0.0,
+     -50.0
+    ],
+    "right_leg": [
+     -20.0,
+     0.0,
+     0.0
+    ],
+    "left_leg": [
+     -10.0,
+     0.0,
+     0.0
+    ],
+    "root": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "lift": 0.0
+  }
+ ]
+}

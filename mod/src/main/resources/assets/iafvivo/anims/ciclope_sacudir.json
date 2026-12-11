@@ -1,0 +1,118 @@
+{
+ "format": "iafvivo-anim-1",
+ "name": "ciclope_sacudir",
+ "loop": true,
+ "smooth": true,
+ "length": 0.6,
+ "note": "provisória (sistema de chefes): o Victor refaz no animador",
+ "frames": [
+  {
+   "time": 0.0,
+   "bones": {
+    "UpperBody": [
+     4.0,
+     -16.0,
+     -14.0
+    ],
+    "Head": [
+     0.0,
+     14.0,
+     8.0
+    ],
+    "rightarm": [
+     -30.0,
+     0.0,
+     55.0
+    ],
+    "leftarm": [
+     20.0,
+     0.0,
+     -30.0
+    ],
+    "rightleg": [
+     -4.0,
+     0.0,
+     0.0
+    ],
+    "leftleg": [
+     4.0,
+     0.0,
+     0.0
+    ]
+   },
+   "lift": 0.0
+  },
+  {
+   "time": 0.3,
+   "bones": {
+    "UpperBody": [
+     4.0,
+     16.0,
+     14.0
+    ],
+    "Head": [
+     0.0,
+     -14.0,
+     -8.0
+    ],
+    "rightarm": [
+     20.0,
+     0.0,
+     30.0
+    ],
+    "leftarm": [
+     -30.0,
+     0.0,
+     -55.0
+    ],
+    "rightleg": [
+     4.0,
+     0.0,
+     0.0
+    ],
+    "leftleg": [
+     -4.0,
+     0.0,
+     0.0
+    ]
+   },
+   "lift": 0.8
+  },
+  {
+   "time": 0.6,
+   "bones": {
+    "UpperBody": [
+     4.0,
+     -16.0,
+     -14.0
+    ],
+    "Head": [
+     0.0,
+     14.0,
+     8.0
+    ],
+    "rightarm": [
+     -30.0,
+     0.0,
+     55.0
+    ],
+    "leftarm": [
+     20.0,
+     0.0,
+     -30.0
+    ],
+    "rightleg": [
+     -4.0,
+     0.0,
+     0.0
+    ],
+    "leftleg": [
+     4.0,
+     0.0,
+     0.0
+    ]
+   },
+   "lift": 0.0
+  }
+ ]
+}

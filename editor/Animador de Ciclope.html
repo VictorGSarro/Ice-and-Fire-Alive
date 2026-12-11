@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Animador de Ciclope</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#16181d; --panel:#1f232b; --line:#2e3440; --text:#e6e6e6; --dim:#9aa3b2; --acc:#e8a33d; --blue:#5aa9ff; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font:13px/1.35 system-ui, sans-serif; overflow:hidden; }
+  #app { display:grid; grid-template-columns: minmax(0,1fr) 270px; grid-template-rows: minmax(0,1fr) auto; height:100%; }
+  #view { position:relative; grid-row:1; grid-column:1; min-height:0; }
+  #view canvas { display:block; width:100%; height:100%; }
+  #hint { position:absolute; left:10px; top:8px; color:var(--dim); font-size:12px; pointer-events:none; text-shadow:0 1px 2px #000; }
+  #tip { position:absolute; padding:2px 6px; background:#000c; border-radius:4px; font-size:12px; pointer-events:none; display:none; }
+  #side { grid-row:1 / span 2; grid-column:2; background:var(--panel); border-left:1px solid var(--line); overflow:auto; padding:10px 12px; }
+  #side h3 { margin:14px 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); }
+  #side h3:first-child { margin-top:0; }
+  .row { display:flex; align-items:center; gap:6px; margin:4px 0; }
+  .row label { flex:0 0 72px; color:var(--dim); }
+  .row input[type=range] { flex:1; }
+  .row .val { flex:0 0 38px; text-align:right; color:var(--dim); font-variant-numeric:tabular-nums; }
+  button { background:#2b313c; color:var(--text); border:1px solid #3a4250; border-radius:5px; padding:5px 9px; cursor:pointer; font:inherit; }
+  button:hover { background:#353c49; }
+  button:disabled { opacity:.45; cursor:default; }
+  button.acc { background:var(--acc); color:#1a1a1a; border-color:var(--acc); font-weight:600; }
+  button.on { outline:2px solid var(--blue); }
+  .row input[type=text] { min-width:0; }
+  input[type=text], input[type=number] { background:#14171c; color:var(--text); border:1px solid #3a4250; border-radius:5px; padding:4px 6px; font:inherit; }
+  textarea { width:100%; height:90px; background:#14171c; color:var(--text); border:1px solid #3a4250; border-radius:5px; font:11px monospace; }
+  .btns { display:flex; flex-wrap:wrap; gap:5px; }
+  #timeline { grid-row:2; grid-column:1; min-width:0; background:var(--panel); border-top:1px solid var(--line); padding:8px 10px; display:flex; flex-direction:column; gap:6px; }
+  #frames { display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; min-width:0; }
+  .frame { flex:0 0 auto; min-width:54px; padding:5px 6px; border:1px solid #3a4250; border-radius:6px; background:#14171c; cursor:pointer; text-align:center; }
+  .frame.sel { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc); }
+  .frame small { display:block; color:var(--dim); }
+  .help { color:var(--dim); font-size:12px; }
+  .help b { color:var(--text); font-weight:600; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="view">
+    <div id="hint">Arraste a bolinha: o membro acompanha · Shift: só aquele osso · Ctrl+clique: anéis e setas · L: travar · roda/botão direito: câmera</div>
+    <div id="tip"></div>
+  </div>
+  <div id="side">
+    <h3>Animação</h3>
+    <div class="row"><label>Nome</label><input id="animName" type="text" value="minha_animacao" style="flex:1"></div>
+    <div class="row"><label>Repetir</label><input id="loop" type="checkbox"></div>
+    <div class="row" title="Passa pelos quadros numa curva contínua, sem parar em cada um"><label>Curva suave</label><input id="smooth" type="checkbox"></div>
+
+    <h3>Corpo (quadro atual)</h3>
+    <div class="row"><label>Inclinar</label><input id="bPitch" type="range" min="-85" max="85" step="1"><span class="val" id="bPitchV"></span></div>
+    <div class="row"><label>Girar</label><input id="bYaw" type="range" min="-60" max="60" step="1"><span class="val" id="bYawV"></span></div>
+    <div class="row"><label>Tombar</label><input id="bRoll" type="range" min="-60" max="60" step="1"><span class="val" id="bRollV"></span></div>
+    <div class="row"><label>Cintura</label><input id="bWaist" type="range" min="-60" max="60" step="1"><span class="val" id="bWaistV"></span></div>
+    <div class="row"><label>Altura</label><input id="bLift" type="range" min="-12" max="24" step="0.5"><span class="val" id="bLiftV"></span></div>
+
+    <h3>Pose</h3>
+    <div class="btns">
+      <button id="mirRL" title="Copia o lado direito para o esquerdo">Espelhar D → E</button>
+      <button id="mirLR" title="Copia o lado esquerdo para o direito">Espelhar E → D</button>
+      <button id="resetPose">Voltar ao descanso</button>
+      <button id="undo">Desfazer (Ctrl+Z)</button>
+    </div>
+    <div class="row"><label>Fantasma</label><input id="onion" type="checkbox" checked><span class="help">quadro anterior/próximo</span></div>
+    <div class="row"><label>Bolinhas</label><input id="showHandles" type="checkbox" checked></div>
+    <div class="row"><label>Dedos</label><input id="showFingers" type="checkbox"><span class="help" id="smallHelp">dedos da asa e do pé</span></div>
+    <div class="row"><label>Tamanho</label><input id="hSize" type="range" min="0.3" max="3" step="0.1" value="1"></div>
+
+    <h3>Bolinha selecionada</h3>
+    <div class="help" id="selName" style="margin-bottom:6px"></div>
+    <div class="btns">
+      <button id="lockBtn">Travar (L)</button>
+      <button id="selReset">Voltar ao descanso</button>
+    </div>
+    <div class="help" style="margin-top:6px"><b>Ctrl + clique</b> na bolinha: controle de precisão</div>
+    <div class="btns" style="margin-top:4px">
+      <button id="modeRot">Girar (R)</button>
+      <button id="modeMove">Mover (T)</button>
+      <button id="gizOff">Fechar (Esc)</button>
+    </div>
+
+    <h3>Exportar</h3>
+    <div class="btns">
+      <button class="acc" id="copy">Copiar texto</button>
+      <button id="import">Abrir arquivo…</button>
+    </div>
+    <textarea id="out" readonly placeholder="Ao copiar, o texto da animação aparece aqui. Cole num arquivo .json (ou direto no chat) e me mande."></textarea>
+    <input id="file" type="file" accept=".json" style="display:none">
+
+    <h3>Como usar</h3>
+    <div class="help">
+      <b>Bolinha amarela</b> (mão, pé, cabeça, ponta da cauda): arraste e o membro inteiro acompanha, com os ossos do mesmo tamanho.<br>
+      <b>Bolinha azul</b> (juntas, dedos, mandíbula): arraste para mexer dali para trás. <b>Shift</b>: só aquele osso.<br>
+      <b>Bolinha vermelha</b>: peito e quadril.<br>
+      <b>Travar</b> (L): a bolinha fica cinza e aquele osso não se mexe mais, nem puxado pelos outros.<br>
+      <b>Ctrl + clique</b>: aparece o controle — anéis para girar, setas para mover a ponta (R/T alternam).<br>
+      <b>Duplo clique</b> numa bolinha: volta aquele osso ao descanso.<br>
+      Faça uma pose, aperte <b>+ Quadro</b>, mude a pose, e assim por diante — como no Pivot. <b>▶</b> toca.
+    </div>
+  </div>
+  <div id="timeline">
+    <div class="btns" style="align-items:center">
+      <button id="addFrame" class="acc">+ Quadro</button>
+      <button id="dupFrame">Duplicar</button>
+      <button id="delFrame">Apagar</button>
+      <button id="prev">◀</button>
+      <button id="play">▶ Tocar</button>
+      <button id="next">▶|</button>
+      <span class="help" style="margin-left:8px">Tempo até o próximo quadro:</span>
+      <input id="dur" type="number" min="0.05" max="10" step="0.05" style="width:70px"> <span class="help">s</span>
+    </div>
+    <div id="frames"></div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
+
+const $ = id => document.getElementById(id);
+const animName = $('animName'), loop = $('loop'), smooth = $('smooth'), bLift = $('bLift'), bLiftV = $('bLiftV'), tip = $('tip'), out = $('out'),
+      file = $('file'), copy = $('copy'), onion = $('onion'), showHandles = $('showHandles'), mirRL = $('mirRL'), mirLR = $('mirLR'),
+      resetPose = $('resetPose'), undo = $('undo'), addFrame = $('addFrame'), dupFrame = $('dupFrame'), delFrame = $('delFrame'),
+      prev = $('prev'), next = $('next'), play = $('play'), dur = $('dur'), showFingers = $('showFingers'),
+      hSize = $('hSize'), selName = $('selName'), lockBtn = $('lockBtn'), selReset = $('selReset'), modeRot = $('modeRot'), modeMove = $('modeMove'), gizOff = $('gizOff');
+const MODEL = {"tw":256,"th":256,"cubes":[{"n":"body","p":null,"pos":[0,-8,0],"rot":[0,0,0],"off":[-8,-7,-8],"dim":[16,18,16],"tx":[72,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"rightleg","p":"body","pos":[-5.5,2,1],"rot":[0,0,1.7189],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"rightleg#0","p":"rightleg","pos":[-0.0,0,0],"rot":[0,0,10],"off":[-3.03758,8.914370000000002,-4],"dim":[8.0,12.999999999999998,8],"tx":[44,34],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"rightleg2","p":"rightleg","pos":[-0.0,13,0],"rot":[0,0,-1.7189],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"rightleg2#0","p":"rightleg2","pos":[-0.0,0,0],"rot":[0,0,10],"off":[-5.94867,8.30172,-6],"dim":[9.0,12.0,10],"tx":[216,30],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"leftleg","p":"body","pos":[5.5,2,1],"rot":[0,0,-1.7189],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"leftleg#0","p":"leftleg","pos":[-0.0,0,0],"rot":[0,0,-10],"off":[-4.96242,8.914370000000002,-4],"dim":[8.0,12.999999999999998,8],"tx":[76,34],"mir":true,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"leftleg2","p":"leftleg","pos":[-0.0,13,0],"rot":[0,0,1.7189],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"leftleg2#0","p":"leftleg2","pos":[-0.0,0,0],"rot":[0,0,-10],"off":[-3.05133,8.30172,-6],"dim":[9.0,12.0,10],"tx":[168,50],"mir":true,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"UpperBody","p":"body","pos":[0,-3,0.5],"rot":[28.6479,0,0],"off":[-7,-13.765410000000003,-0.08127000000000001],"dim":[14,4.0,8.0],"tx":[44,55],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"UpperBody#0","p":"UpperBody","pos":[0,0,0],"rot":[0,0,0],"off":[-1,-14,-4.0],"dim":[10,15,12.0],"tx":[0,31],"mir":true,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"UpperBody#1","p":"UpperBody","pos":[0,0,0],"rot":[0,0,0],"off":[-9,-14,-4.0],"dim":[10,15,12.0],"tx":[0,31],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Belly","p":"UpperBody","pos":[0,0,0.0],"rot":[2.8648,0,0],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Belly#0","p":"Belly","pos":[0,2,-13.0],"rot":[-30,0,0],"off":[-9.5,-8.73601,-0.003489999999999327],"dim":[19.0,16.0,14.0],"tx":[2,1],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Chest","p":"UpperBody","pos":[0,0,0.0],"rot":[0,0,0],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Chest#0","p":"Chest","pos":[-0.5,1,-1.0],"rot":[-27.5,0,0],"off":[-8.0,-12,-9.0],"dim":[17.0,13,7.0],"tx":[168,30],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Head","p":"UpperBody","pos":[0,-17,-4.0],"rot":[-34.3775,0,0],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Head#0","p":"Head","pos":[0.5,0,0.0],"rot":[37.16782,77.52294,36.51073],"off":[-6.42041,-9.999519999999997,-5.700609999999999],"dim":[12.0,12.0,6.999999999999999],"tx":[206,71],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Head#1","p":"Head","pos":[-0.5,0,0.0],"rot":[37.16782,-77.52294,-36.51073],"off":[-5.61002,-9,-5.705970000000001],"dim":[12.0,12,7.0],"tx":[206,71],"mir":true,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Head#2","p":"Head","pos":[-0.5,0,0.0],"rot":[37.16782,-77.52294,-36.51073],"off":[-5.57959,-9.999519999999997,-5.700609999999999],"dim":[12.0,12.0,6.999999999999999],"tx":[206,71],"mir":true,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Head#3","p":"Head","pos":[0.5,0,0.0],"rot":[37.16782,77.52294,36.51073],"off":[-6.38998,-9,-5.705970000000001],"dim":[12.0,12,7.0],"tx":[206,71],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Jaw","p":"Head","pos":[0,2,0.0],"rot":[5.7296,0,0],"off":[-4.5,0,-6.5],"dim":[9.0,2,8],"tx":[0,58],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"bottomTeethR","p":"Jaw","pos":[-3.2,0.5,-7.199999999999999],"rot":[0,0,0],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"bottomTeethR#0","p":"bottomTeethR","pos":[-0.0,-0.0,0.0],"rot":[-90,0,0],"off":[-2.5,2.0,3.499999999999999],"dim":[1.0,3.0,1.0],"tx":[252,82],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"bottomTeethL","p":"Jaw","pos":[3.2,0.5,-7.199999999999999],"rot":[0,0,0],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"bottomTeethL#0","p":"bottomTeethL","pos":[-0.0,-0.0,0.0],"rot":[-90,0,0],"off":[1.5,2.0,3.499999999999999],"dim":[1.0,3.0,1.0],"tx":[244,86],"mir":true,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Eye","p":"Head","pos":[0,-3.700499999999998,-9.98501],"rot":[0,0,0],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Eye#0","p":"Eye","pos":[-0.5,1.0,-0.6450399999999998],"rot":[7.5,0,0],"off":[-3.5,-4.3678700000000035,3.6286200000000015],"dim":[4,11.0,3.999999999999999],"tx":[240,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Eye#1","p":"Eye","pos":[0.5,1.0,-0.6450399999999998],"rot":[7.5,0,0],"off":[-0.5,-4.3678700000000035,3.6286200000000015],"dim":[4,11.0,3.999999999999999],"tx":[240,0],"mir":true,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Eye_1","p":"Eye","pos":[0,0.19966999999999757,-1.9900099999999998],"rot":[0,0,0],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Eye_1#0","p":"Eye_1","pos":[-0.00864,1.2991099999999989,2.4750200000000007],"rot":[0,-7.5,135],"off":[-1.70195,-1.0947099999999992,1.9378399999999996],"dim":[3.0,3.0,1.0],"tx":[244,82],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Eye_1#1","p":"Eye_1","pos":[0.5,2.5008300000000006,3.5250200000000014],"rot":[5,0,0],"off":[-1.0,-2,0.8999999999999986],"dim":[1.0,1,0.0],"tx":[2,2],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Horn","p":"Head","pos":[0,-9,-1.0],"rot":[8.5944,0,0],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Horn#0","p":"Horn","pos":[0,7,4.0],"rot":[-37.5,0,0],"off":[-5,-5,-4.0],"dim":[10,9,10.0],"tx":[206,52],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Horn2","p":"Horn","pos":[0,-3,0.0],"rot":[0,0,0],"off":[-3,11.38234,4.29029],"dim":[6,3.0,6.0],"tx":[88,56],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"rightear","p":"Head","pos":[-6,-4,1.0],"rot":[-5.7296,-28.6479,0],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"rightear#0","p":"rightear","pos":[0,0,0.0],"rot":[-30,0,0],"off":[-0.12241999999999997,-2.7200300000000013,-3.38919],"dim":[1.0,5.0,4.0],"tx":[246,64],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Leftear","p":"Head","pos":[6,-4,1.0],"rot":[-5.7296,28.6479,0],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"Leftear#0","p":"Leftear","pos":[0,0,0.0],"rot":[-30,0,0],"off":[-0.87758,-2.7200300000000013,-3.38919],"dim":[1.0,5.0,4.0],"tx":[244,73],"mir":true,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"topTeethR","p":"Head","pos":[-4.5,1.5,-6.0],"rot":[-28.6479,0,17.1887],"off":[0.26358000000000015,-3.2128200000000007,-0.71509],"dim":[2.0,10.0,2.0],"tx":[34,58],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"topTeethL","p":"Head","pos":[4.5,1.5,-6.0],"rot":[-28.6479,0,-17.1887],"off":[-2.26358,-3.2128200000000007,-0.71509],"dim":[2.0,10.0,2.0],"tx":[246,52],"mir":true,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"rightarm","p":"UpperBody","pos":[-12,-11.5,0.0],"rot":[-17.1887,0,8.5944],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"rightarm#0","p":"rightarm","pos":[2,8.0,3.0],"rot":[0,62.5,27.5],"off":[-3.88668,-9.07067,-4.06908],"dim":[8.0,22.0,8.0],"tx":[208,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"rightarm2","p":"rightarm","pos":[0,12.0,0.0],"rot":[-11.4592,0,0],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"rightarm2#0","p":"rightarm2","pos":[0,-0.0,0.0],"rot":[-27.35108,44.13603,-14.00194],"off":[-11.375129999999999,2.251489999999997,-4.06297],"dim":[8.999999999999998,20.000000000000004,9.0],"tx":[136,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"leftarm","p":"UpperBody","pos":[12,-11.5,0.0],"rot":[-17.1887,0,-8.5944],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"leftarm#0","p":"leftarm","pos":[-2,8.0,3.0],"rot":[0,-62.5,-27.5],"off":[-4.11332,-9.07067,-4.06908],"dim":[8.0,22.0,8.0],"tx":[136,29],"mir":true,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"leftarm2","p":"leftarm","pos":[0,12.0,0.0],"rot":[-11.4592,0,0],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"leftarm2#0","p":"leftarm2","pos":[0,-0.0,0.0],"rot":[-27.35108,-44.13603,14.00194],"off":[2.3751300000000004,2.251489999999997,-4.06297],"dim":[8.999999999999998,20.000000000000004,9.0],"tx":[172,0],"mir":true,"sc":[1.0,1.0,1.0],"mc":0.0}]};
+const SKIN = "data:image/png;base64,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";
+// what kind of body this editor animates (dragon by default; the player and the monsters bring their own)
+const RIG = Object.assign({
+  store: 'dragon-anim',
+  chains: { neck: ['Neck1', 'Neck2', 'Neck3', 'Head'], tail: ['Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5', 'Club'],
+            wingR: ['armR1', 'armR2'], wingL: ['armL1', 'armL2'], legR: ['ThighR', 'LegR'], legL: ['ThighL', 'LegL'] },
+  ends: { wingR: 'armR2', wingL: 'armL2', legR: 'LegR', legL: 'LegL', neck: 'Head', tail: 'Club' },
+  body: ['BodyUpper', 'BodyLower'], extra: ['Jaw'], small: '^(finger[RL]|Toe[RL])',
+  endPoints: { LegR: [0, 6.5, 1.0], LegL: [0, 6.5, 1.0], armR2: 'ClawR', armL2: 'ClawL' },
+  liftBone: 'BodyUpper',
+  sliders: { bPitch: ['BodyUpper', 0, -1], bYaw: ['BodyUpper', 1, 1], bRoll: ['BodyUpper', 2, 1], bWaist: ['BodyLower', 0, -1] },
+  labels: { armR1: 'braço da asa D', armR2: 'antebraço D (mão)', armL1: 'braço da asa E', armL2: 'antebraço E (mão)',
+    ThighR: 'coxa D', LegR: 'pé D', ThighL: 'coxa E', LegL: 'pé E', Head: 'cabeça', Jaw: 'mandíbula', Club: 'ponta da cauda',
+    Neck1: 'pescoço 1', Neck2: 'pescoço 2', Neck3: 'pescoço 3', Tail1: 'cauda 1', Tail2: 'cauda 2', Tail3: 'cauda 3', Tail4: 'cauda 4', Tail5: 'cauda 5',
+    BodyUpper: 'peito', BodyLower: 'quadril' },
+  smallHelp: 'dedos da asa e do pé', pairs: null, rootY: 24.016, cam: [70, 40, 70], target: [0, 14, 4], note: 'eixos do Tabula'
+}, {"store": "ciclope-anim", "chains": {"neck": ["Head"], "armR": ["rightarm", "rightarm2"], "armL": ["leftarm", "leftarm2"], "legR": ["rightleg", "rightleg2"], "legL": ["leftleg", "leftleg2"]}, "ends": {"neck": "Head", "armR": "rightarm2", "armL": "leftarm2", "legR": "rightleg2", "legL": "leftleg2"}, "body": ["body", "UpperBody"], "extra": ["Jaw", "Belly", "Chest", "Horn", "rightear", "Leftear", "Eye"], "small": null, "endPoints": {}, "liftBone": "body", "sliders": {"bPitch": ["UpperBody", 0, -1], "bYaw": ["UpperBody", 1, 1], "bRoll": ["UpperBody", 2, 1]}, "labels": {"body": "quadril (corpo todo)", "UpperBody": "tronco", "Belly": "barriga", "Chest": "peito", "Head": "cabeça", "Jaw": "mandíbula", "Eye": "olho", "Horn": "chifre", "rightear": "orelha D", "Leftear": "orelha E", "rightarm": "braço D", "rightarm2": "antebraço D", "leftarm": "braço E", "leftarm2": "antebraço E", "rightleg": "coxa D", "rightleg2": "canela D", "leftleg": "coxa E", "leftleg2": "canela E"}, "smallHelp": "", "pairs": [["rightarm", "leftarm"], ["rightarm2", "leftarm2"], ["rightleg", "leftleg"], ["rightleg2", "leftleg2"], ["rightear", "Leftear"], ["topTeethR", "topTeethL"], ["bottomTeethR", "bottomTeethL"]], "cam": [120, 70, 130], "target": [0, 30, 0], "note": "eixos do Minecraft", "handle": 2.2, "rootY": 27.517});
+const DEG = Math.PI / 180;
+
+// ---------------------------------------------------------------- skeleton (model space: units, y down, head to -z)
+const bones = {}, order = [];
+for (const c of MODEL.cubes) {
+  const b = { name: c.n, parent: c.p, pos: new THREE.Vector3(...c.pos), rest: [c.rot[0] * DEG, c.rot[1] * DEG, c.rot[2] * DEG],
+              off: c.off, dim: c.dim, tx: c.tx, mir: c.mir, children: [] };
+  bones[c.n] = b; order.push(b);
+}
+for (const b of order) if (b.parent) bones[b.parent].children.push(b.name);
+
+// which bones a pose can change (everything else stays as modelled)
+const CHAINS = RIG.chains;
+const SMALL_RE = RIG.small ? new RegExp(RIG.small) : null;
+const FINGERS = SMALL_RE ? order.map(b => b.name).filter(n => SMALL_RE.test(n)) : [];
+const TOES = [];
+const POSABLE = new Set([...RIG.body, ...RIG.extra, ...Object.values(CHAINS).flat(), ...FINGERS].filter(n => bones[n]));
+
+// the end of a bone: the next joint of its chain, a named point, or the far face of its own box
+
+function farFace(b) {
+  const o = b.off, d = b.dim, c = [o[0] + d[0] / 2, o[1] + d[1] / 2, o[2] + d[2] / 2];
+  const faces = [[o[0], c[1], c[2]], [o[0] + d[0], c[1], c[2]], [c[0], o[1], c[2]], [c[0], o[1] + d[1], c[2]], [c[0], c[1], o[2]], [c[0], c[1], o[2] + d[2]]];
+  let best = faces[0], bl = -1;
+  for (const f of faces) { const l = f[0] * f[0] + f[1] * f[1] + f[2] * f[2]; if (l > bl) { bl = l; best = f; } }
+  return new THREE.Vector3(...best);
+}
+function endLocal(name) {
+  const ep = RIG.endPoints[name];
+  if (Array.isArray(ep)) return new THREE.Vector3(...ep);
+  if (typeof ep === 'string' && bones[ep]) return bones[ep].pos.clone();
+  for (const ch of Object.values(CHAINS)) { const i = ch.indexOf(name); if (i >= 0 && i < ch.length - 1) return bones[ch[i + 1]].pos.clone(); }
+  const kid = bones[name].children.find(k => /^finger/.test(k));
+  if (kid) return bones[kid].pos.clone();
+  return farFace(bones[name]);
+}
+
+// ---------------------------------------------------------------- poses: per bone, change from rest (rad, Tabula axes)
+function emptyPose() { return { bones: {}, lift: 0, dur: 0.3 }; }
+function delta(pose, name) { return pose.bones[name] || [0, 0, 0]; }
+function worldOf(pose) {
+  const W = {};
+  const e = new THREE.Euler(), m = new THREE.Matrix4(), t = new THREE.Matrix4();
+  for (const b of order) {
+    const d = delta(pose, b.name);
+    e.set(b.rest[0] + d[0], b.rest[1] + d[1], b.rest[2] + d[2], 'ZYX');
+    m.makeRotationFromEuler(e);
+    const p = b.pos.clone();
+    if (b.name === RIG.liftBone) p.y -= pose.lift;
+    t.makeTranslation(p.x, p.y, p.z).multiply(m);
+    W[b.name] = b.parent ? W[b.parent].clone().multiply(t) : t.clone();
+  }
+  return W;
+}
+
+// ---------------------------------------------------------------- scene
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1b1e24);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 2000);
+camera.position.set(...RIG.cam);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(...RIG.target);
+controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+controls.update();
+window.__view = { camera, controls };
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(30, 60, 40); scene.add(sun);
+const grid = new THREE.GridHelper(160, 40, 0x3a4250, 0x2a303a); scene.add(grid);
+
+// model space -> view: (-x, 24 - y, z), like Blockbench
+const root = new THREE.Group(); root.scale.set(-1, -1, 1); root.position.set(0, RIG.rootY, 0); scene.add(root);
+
+const tex = new THREE.TextureLoader().load(SKIN);
+tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace;
+const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.1, side: THREE.DoubleSide });
+
+function boxGeometry(b) {
+  const [x0, y0, z0] = b.off, [w, h, d] = b.dim;
+  let xa = x0, xb = x0 + w; const ya = y0, yb = y0 + h, za = z0, zb = z0 + d;
+  if (b.mir) [xa, xb] = [xb, xa];
+  const V = { v7: [xa, ya, za], v0: [xb, ya, za], v1: [xb, yb, za], v2: [xa, yb, za], v3: [xa, ya, zb], v4: [xb, ya, zb], v5: [xb, yb, zb], v6: [xa, yb, zb] };
+  const u = b.tx[0], v = b.tx[1];
+  const f6 = u, f7 = u + d, f8 = u + d + w, f9 = u + d + w + w, f10 = u + d + w + d, f11 = u + d + w + d + w;
+  const f12 = v, f13 = v + d, f14 = v + d + h;
+  const polys = [
+    [['v4', 'v3', 'v7', 'v0'], f7, f12, f8, f13], [['v1', 'v2', 'v6', 'v5'], f8, f13, f9, f12],
+    [['v7', 'v3', 'v6', 'v2'], f6, f13, f7, f14], [['v0', 'v7', 'v2', 'v1'], f7, f13, f8, f14],
+    [['v4', 'v0', 'v1', 'v5'], f8, f13, f10, f14], [['v3', 'v4', 'v5', 'v6'], f10, f13, f11, f14],
+  ];
+  const pos = [], uv = [], TW = MODEL.tw, TH = MODEL.th;
+  for (const [vs, u1, v1, u2, v2] of polys) {
+    const uvs = [[u2, v1], [u1, v1], [u1, v2], [u2, v2]];
+    for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(...V[vs[k]]); uv.push(uvs[k][0] / TW, 1 - uvs[k][1] / TH); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  return g;
+}
+const meshes = {};
+for (const b of order) {
+  if (b.dim[0] * b.dim[1] + b.dim[1] * b.dim[2] + b.dim[0] * b.dim[2] === 0) continue;
+  const m = new THREE.Mesh(boxGeometry(b), mat);
+  m.matrixAutoUpdate = false; root.add(m); meshes[b.name] = m;
+}
+
+// ghost of the frames before/after (stick figure)
+const ghostMat = [new THREE.LineBasicMaterial({ color: 0x5aa9ff, transparent: true, opacity: 0.55 }),
+                  new THREE.LineBasicMaterial({ color: 0xe8a33d, transparent: true, opacity: 0.45 })];
+const ghosts = [new THREE.LineSegments(new THREE.BufferGeometry(), ghostMat[0]), new THREE.LineSegments(new THREE.BufferGeometry(), ghostMat[1])];
+ghosts.forEach(g => root.add(g));
+const STICK = [...POSABLE];
+function stickFigure(W) {
+  const pts = [];
+  for (const n of STICK) {
+    const a = new THREE.Vector3().setFromMatrixPosition(W[n]);
+    const e = endLocal(n).applyMatrix4(W[n]);
+    pts.push(a.x, a.y, a.z, e.x, e.y, e.z);
+  }
+  return pts;
+}
+
+// ---------------------------------------------------------------- handles
+const handleGroup = new THREE.Group(); scene.add(handleGroup);
+const HANDLES = [];
+const ends = RIG.ends;
+function chainOf(name) { for (const [k, ch] of Object.entries(CHAINS)) if (ch.includes(name)) return k; return null; }
+const LABEL = RIG.labels;
+function label(n) { return LABEL[n] || (RIG.store === 'dragon-anim' && /^Toe/.test(n) ? 'dedo do pé ' + n.slice(3) : RIG.store === 'dragon-anim' && /^finger/.test(n) ? 'dedo da asa ' + n.slice(6) : n); }
+function baseColor(h) { return h.userData.body ? 0xff6b6b : h.userData.isEnd ? 0xf2c14e : 0x5aa9ff; }
+for (const n of POSABLE) {
+  const ch = chainOf(n), isEnd = ch && ends[ch] === n, body = RIG.body.includes(n);
+  const r = (body ? 1.8 : isEnd ? 1.5 : (FINGERS.includes(n) ? 0.7 : 1.0)) * (RIG.handle || 1);
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.9 }));
+  m.renderOrder = 10; m.userData = { bone: n, chain: ch, isEnd, body };
+  m.material.color.setHex(baseColor(m));
+  handleGroup.add(m); HANDLES.push(m);
+}
+// locked bones never move (not by dragging, not by a limb pulled past them); remembered with the animation
+const locked = new Set();
+let selected = null;
+
+// ---------------------------------------------------------------- state
+let frames = [emptyPose()], cur = 0, playing = false, playT = 0;
+const history = [];
+function pose() { return frames[cur]; }
+function snapshot() { history.push(JSON.stringify(frames)); if (history.length > 80) history.shift(); }
+function save() { try { localStorage.setItem(RIG.store, JSON.stringify({ name: animName.value, loop: loop.checked, smooth: smooth.checked, frames, locked: [...locked], size: +hSize.value })); } catch (e) {} }
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(RIG.store));
+    if (s && s.frames && s.frames.length) { frames = s.frames; animName.value = s.name || animName.value; loop.checked = !!s.loop; smooth.checked = !!s.smooth; }
+    if (s && s.locked) s.locked.forEach(n => bones[n] && locked.add(n));
+    if (s && s.size) hSize.value = s.size;
+  } catch (e) {}
+}
+
+// ---------------------------------------------------------------- IK (model space)
+const tmpQ = new THREE.Quaternion();
+function worldRot(W, n) { return new THREE.Quaternion().setFromRotationMatrix(W[n]); }
+function setWorldRot(p, W, n, q) {
+  const b = bones[n];
+  const parentQ = b.parent ? worldRot(W, b.parent) : new THREE.Quaternion();
+  const local = parentQ.invert().multiply(q);
+  const e = new THREE.Euler().setFromQuaternion(local, 'ZYX');
+  p.bones[n] = [e.x - b.rest[0], e.y - b.rest[1], e.z - b.rest[2]].map(a => Math.atan2(Math.sin(a), Math.cos(a)));
+}
+function endWorld(W, n) { return endLocal(n).applyMatrix4(W[n]); }
+// turn joint n so that 'point' (moved with it) goes toward target
+function aim(p, n, pointFn, target, maxAngle) {
+  if (locked.has(n)) return;
+  const W = worldOf(p);
+  const piv = new THREE.Vector3().setFromMatrixPosition(W[n]);
+  const a = pointFn(W).sub(piv), b = target.clone().sub(piv);
+  if (a.lengthSq() < 1e-6 || b.lengthSq() < 1e-6) return;
+  a.normalize(); b.normalize();
+  let q = new THREE.Quaternion().setFromUnitVectors(a, b);
+  if (maxAngle) { const ang = 2 * Math.acos(Math.min(1, Math.abs(q.w))); if (ang > maxAngle) q = new THREE.Quaternion().slerp(q, maxAngle / ang); }
+  setWorldRot(p, W, n, q.multiply(worldRot(W, n)));
+}
+function solveIK(p, joints, endBone, target) {
+  for (let it = 0; it < 14; it++) {
+    for (let j = joints.length - 1; j >= 0; j--) aim(p, joints[j], W => endWorld(W, endBone), target, 0.5);
+    if (endWorld(worldOf(p), endBone).distanceTo(target) < 0.05) break;
+  }
+}
+
+// ---------------------------------------------------------------- dragging
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let drag = null;
+function setMouse(ev) { const r = renderer.domElement.getBoundingClientRect(); mouse.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1); }
+function pick(ev) {
+  if (!showHandles.checked) return null;
+  setMouse(ev); ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(HANDLES.filter(h => h.visible), false);
+  return hit.length ? hit[0].object : null;
+}
+renderer.domElement.addEventListener('pointerdown', ev => {
+  if (ev.button !== 0 || playing || tc.dragging || tc.axis) return;
+  const h = pick(ev);
+  if (!h) return;
+  select(h);
+  if (ev.ctrlKey || ev.metaKey) { attachGizmo(); return; }
+  if (locked.has(h.userData.bone) && (ev.shiftKey || !h.userData.chain)) return;
+  ev.preventDefault(); controls.enabled = false;
+  snapshot();
+  const n = new THREE.Vector3(); camera.getWorldDirection(n);
+  drag = { h, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(n, h.position.clone()), single: ev.shiftKey };
+  renderer.domElement.setPointerCapture(ev.pointerId);
+});
+renderer.domElement.addEventListener('pointermove', ev => {
+  if (!drag) {
+    const h = pick(ev);
+    tip.style.display = h ? 'block' : 'none';
+    if (h) { tip.textContent = label(h.userData.bone) + (locked.has(h.userData.bone) ? ' (travado)' : ''); tip.style.left = (ev.offsetX + 14) + 'px'; tip.style.top = (ev.offsetY + 10) + 'px'; }
+    return;
+  }
+  setMouse(ev); ray.setFromCamera(mouse, camera);
+  const hit = new THREE.Vector3();
+  if (!ray.ray.intersectPlane(drag.plane, hit)) return;
+  const target = root.worldToLocal(hit.clone());
+  const n = drag.h.userData.bone, ch = drag.h.userData.chain;
+  pullTo(n, ch, target, drag.single);
+  refresh();
+});
+function pullTo(n, ch, target, single) {
+  if (single || !ch) aim(pose(), n, W => endWorld(W, n), target);
+  else { const joints = CHAINS[ch]; solveIK(pose(), joints.slice(0, joints.indexOf(n) + 1), n, target); }
+}
+
+// ---------------------------------------------------------------- selection, lock, gizmo (Ctrl + click)
+function select(h) { selected = h; syncSelection(); }
+function syncSelection() {
+  for (const h of HANDLES) {
+    const n = h.userData.bone;
+    h.material.color.setHex(locked.has(n) ? 0x7d8590 : baseColor(h));
+    h.material.opacity = h === selected ? 1 : 0.85;
+  }
+  selName.textContent = selected ? label(selected.userData.bone) : 'nenhum (clique numa bolinha)';
+  lockBtn.textContent = selected && locked.has(selected.userData.bone) ? 'Destravar (L)' : 'Travar (L)';
+  lockBtn.disabled = selReset.disabled = !selected;
+}
+lockBtn.onclick = toggleLock;
+function toggleLock() {
+  if (!selected) return;
+  const n = selected.userData.bone;
+  locked.has(n) ? locked.delete(n) : locked.add(n);
+  syncSelection(); save();
+}
+selReset.onclick = () => { if (!selected) return; snapshot(); delete pose().bones[selected.userData.bone]; refresh(); save(); };
+
+const tc = new TransformControls(camera, renderer.domElement);
+tc.setSize(0.9); scene.add(tc);
+const proxy = new THREE.Object3D(); scene.add(proxy);
+const ROOT_Q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI);   // model -> view (180 deg about z)
+let gizmoMode = 'rotate', gStart = null;
+function setMode(m) {
+  gizmoMode = m; modeRot.classList.toggle('on', m === 'rotate'); modeMove.classList.toggle('on', m === 'translate');
+  if (tc.object) { tc.setMode(m); tc.setSpace(m === 'rotate' ? 'local' : 'world'); placeProxy(); }
+}
+modeRot.onclick = () => setMode('rotate');
+modeMove.onclick = () => setMode('translate');
+gizOff.onclick = () => tc.detach();
+function attachGizmo() {
+  if (!selected) return;
+  tc.attach(proxy); tc.setMode(gizmoMode); tc.setSpace(gizmoMode === 'rotate' ? 'local' : 'world'); placeProxy();
+}
+function placeProxy() {
+  if (!selected || !tc.object || tc.dragging) return;
+  const n = selected.userData.bone, W = worldOf(pose());
+  if (gizmoMode === 'rotate') {
+    proxy.position.copy(root.localToWorld(new THREE.Vector3().setFromMatrixPosition(W[n])));
+    proxy.quaternion.copy(ROOT_Q).multiply(worldRot(W, n));
+  } else {
+    proxy.position.copy(root.localToWorld(endWorld(W, n)));
+    proxy.quaternion.identity();
+  }
+}
+tc.addEventListener('dragging-changed', e => { controls.enabled = !e.value; });
+tc.addEventListener('mouseDown', () => {
+  snapshot();
+  const n = selected.userData.bone;
+  gStart = { q: proxy.quaternion.clone(), world: worldRot(worldOf(pose()), n) };
+});
+tc.addEventListener('objectChange', () => {
+  if (!tc.dragging || !selected || !gStart) return;
+  const n = selected.userData.bone;
+  if (locked.has(n) && gizmoMode === 'rotate') return;
+  if (gizmoMode === 'rotate') {
+    const dq = proxy.quaternion.clone().multiply(gStart.q.clone().invert());          // turn made in the view
+    const dm = ROOT_Q.clone().invert().multiply(dq).multiply(ROOT_Q);                  // the same turn in model space
+    setWorldRot(pose(), worldOf(pose()), n, dm.multiply(gStart.world.clone()));
+  } else {
+    pullTo(n, selected.userData.chain, root.worldToLocal(proxy.position.clone()), false);
+  }
+  refresh();
+});
+tc.addEventListener('mouseUp', () => { gStart = null; save(); drawFrames(); placeProxy(); });
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  const k = e.key.toLowerCase();
+  if (k === 'l') toggleLock();
+  else if (k === 'r') setMode('rotate');
+  else if (k === 't') setMode('translate');
+  else if (k === 'escape') tc.detach();
+});
+hSize.addEventListener('input', () => { refresh(); save(); });
+function endDrag() { if (drag) { drag = null; controls.enabled = true; save(); drawFrames(); } }
+renderer.domElement.addEventListener('pointerup', endDrag);
+renderer.domElement.addEventListener('pointercancel', endDrag);
+renderer.domElement.addEventListener('dblclick', ev => {
+  const h = pick(ev); if (!h) return;
+  snapshot(); delete pose().bones[h.userData.bone]; refresh(); save();
+});
+
+// ---------------------------------------------------------------- body sliders
+const SL = Object.fromEntries(Object.entries(RIG.sliders).filter(([id, v]) => v && bones[v[0]]));
+for (const id of ['bPitch', 'bYaw', 'bRoll', 'bWaist']) if (!SL[id]) document.getElementById(id).closest('.row').style.display = 'none';
+for (const [id, [bone, axis, sign]] of Object.entries(SL)) {
+  const el = document.getElementById(id);
+  el.addEventListener('pointerdown', () => snapshot());
+  el.addEventListener('input', () => {
+    const d = pose().bones[bone] ? [...pose().bones[bone]] : [0, 0, 0];
+    d[axis] = sign * el.value * DEG; pose().bones[bone] = d; refresh(); save();
+  });
+}
+bLift.addEventListener('pointerdown', () => snapshot());
+bLift.addEventListener('input', () => { pose().lift = +bLift.value; refresh(); save(); });
+function syncSliders() {
+  for (const [id, [bone, axis, sign]] of Object.entries(SL)) {
+    const v = Math.round(sign * delta(pose(), bone)[axis] / DEG);
+    document.getElementById(id).value = v; document.getElementById(id + 'V').textContent = v + '°';
+  }
+  bLift.value = pose().lift; bLiftV.textContent = pose().lift;
+  dur.value = pose().dur;
+}
+
+// ---------------------------------------------------------------- mirroring
+const SIDE = { R: /R(?=[0-9.]|$)/, L: /L(?=[0-9.]|$)/ };
+const PAIRS = RIG.pairs ? Object.fromEntries(RIG.pairs.flatMap(([a, b]) => [[a, b], [b, a]])) : null;
+const SIDE_OF = RIG.pairs ? Object.fromEntries(RIG.pairs.flatMap(([a, b]) => [[a, 'R'], [b, 'L']])) : null;
+function mirrorName(n, from, to) {
+  if (PAIRS) return SIDE_OF[n] === from ? PAIRS[n] : n;
+  if (from === 'R' && n === 'fingerR.2') return 'fingerL1.2';      // the model names this one differently per side
+  if (from === 'L' && n === 'fingerL1.2') return 'fingerR.2';
+  return n.replace(SIDE[from], to);
+}
+function mirror(from, to) {
+  snapshot();
+  const p = pose();
+  for (const n of POSABLE) {
+    if (PAIRS ? SIDE_OF[n] !== from : !SIDE[from].test(n)) continue;
+    const m = mirrorName(n, from, to);
+    if (m === n || !bones[m]) continue;
+    const d = p.bones[n];
+    if (d) p.bones[m] = [d[0], -d[1], -d[2]]; else delete p.bones[m];
+  }
+  refresh(); save();
+}
+mirRL.onclick = () => mirror('R', 'L');
+mirLR.onclick = () => mirror('L', 'R');
+resetPose.onclick = () => { snapshot(); pose().bones = {}; pose().lift = 0; refresh(); save(); };
+undo.onclick = doUndo;
+function doUndo() { if (!history.length) return; frames = JSON.parse(history.pop()); cur = Math.min(cur, frames.length - 1); refresh(); drawFrames(); save(); }
+window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); } });
+
+// ---------------------------------------------------------------- frames
+function drawFrames() {
+  framesEl.innerHTML = '';
+  frames.forEach((f, i) => {
+    const d = document.createElement('div');
+    d.className = 'frame' + (i === cur ? ' sel' : '');
+    d.innerHTML = `${i + 1}<small>${(+f.dur).toFixed(2)} s</small>`;
+    d.onclick = () => { if (playing) stop(); cur = i; refresh(); drawFrames(); };
+    framesEl.appendChild(d);
+  });
+}
+const framesEl = document.getElementById('frames');
+addFrame.onclick = () => { snapshot(); const f = JSON.parse(JSON.stringify(pose())); frames.splice(cur + 1, 0, f); cur++; refresh(); drawFrames(); save(); };
+dupFrame.onclick = addFrame.onclick;
+delFrame.onclick = () => { if (frames.length < 2) return; snapshot(); frames.splice(cur, 1); cur = Math.max(0, cur - 1); refresh(); drawFrames(); save(); };
+prev.onclick = () => { cur = (cur - 1 + frames.length) % frames.length; refresh(); drawFrames(); };
+next.onclick = () => { cur = (cur + 1) % frames.length; refresh(); drawFrames(); };
+dur.addEventListener('change', () => { pose().dur = Math.max(0.05, +dur.value || 0.3); drawFrames(); save(); });
+play.onclick = () => playing ? stop() : start();
+function start() { if (frames.length < 2) return; playing = true; playT = 0; play.textContent = '■ Parar'; }
+function stop() { playing = false; play.textContent = '▶ Tocar'; refresh(); }
+
+// smooth blend of two poses (eased in and out)
+function blend(a, b, t) {
+  const s = t * t * (3 - 2 * t), out = { bones: {}, lift: a.lift + (b.lift - a.lift) * s };
+  const names = new Set([...Object.keys(a.bones), ...Object.keys(b.bones)]);
+  // each bone turns the short way from one rotation to the other (never through the angles one by one, which can
+  // flip a bone round near 90 degrees)
+  const ea = new THREE.Euler(), eb = new THREE.Euler(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+  for (const n of names) {
+    const r = bones[n].rest, da = delta(a, n), db = delta(b, n);
+    qa.setFromEuler(ea.set(r[0] + da[0], r[1] + da[1], r[2] + da[2], 'ZYX'));
+    qb.setFromEuler(eb.set(r[0] + db[0], r[1] + db[1], r[2] + db[2], 'ZYX'));
+    const e = new THREE.Euler().setFromQuaternion(qa.slerp(qb, s), 'ZYX');
+    out.bones[n] = [e.x - r[0], e.y - r[1], e.z - r[2]].map(v => Math.atan2(Math.sin(v), Math.cos(v)));
+  }
+  return out;
+}
+// a continuous curve through the poses (Catmull-Rom on each bone's rotation, kept the short way round)
+const _e = new THREE.Euler();
+function quatOf(p, n) { const r = bones[n].rest, d = delta(p, n); return new THREE.Quaternion().setFromEuler(_e.set(r[0] + d[0], r[1] + d[1], r[2] + d[2], 'ZYX')); }
+function cr(p0, p1, p2, p3, t) { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); }
+function curve(a, b, c, d, t) {
+  const out = { bones: {}, lift: cr(a.lift || 0, b.lift || 0, c.lift || 0, d.lift || 0, t) };
+  const names = new Set([...Object.keys(a.bones), ...Object.keys(b.bones), ...Object.keys(c.bones), ...Object.keys(d.bones)]);
+  for (const n of names) {
+    const r = bones[n].rest, q = [quatOf(a, n), quatOf(b, n), quatOf(c, n), quatOf(d, n)];
+    for (const k of [0, 2, 3]) if (q[k].dot(q[1]) < 0) q[k].set(-q[k].x, -q[k].y, -q[k].z, -q[k].w);
+    const v = ['x', 'y', 'z', 'w'].map(k => cr(q[0][k], q[1][k], q[2][k], q[3][k], t));
+    const qq = new THREE.Quaternion(v[0], v[1], v[2], v[3]).normalize();
+    const e = new THREE.Euler().setFromQuaternion(qq, 'ZYX');
+    out.bones[n] = [e.x - r[0], e.y - r[1], e.z - r[2]].map(x => Math.atan2(Math.sin(x), Math.cos(x)));
+  }
+  return out;
+}
+function poseAt(time) {
+  const total = frames.reduce((s, f, i) => s + (loop.checked || i < frames.length - 1 ? +f.dur : 0), 0);
+  if (total <= 0) return frames[0];
+  let t = loop.checked ? time % total : Math.min(time, total);
+  for (let i = 0; i < frames.length; i++) {
+    const last = i === frames.length - 1;
+    if (last && !loop.checked) return frames[i];
+    const d = +frames[i].dur;
+    if (t <= d) {
+      if (smooth.checked && frames.length > 2) {
+        const n = frames.length, at = k => loop.checked ? frames[(k + n) % n] : frames[Math.max(0, Math.min(n - 1, k))];
+        return curve(at(i - 1), frames[i], at(i + 1), at(i + 2), d > 0 ? t / d : 1);
+      }
+      return blend(frames[i], frames[last ? 0 : i + 1], d > 0 ? t / d : 1);
+    }
+    t -= d;
+  }
+  return frames[frames.length - 1];
+}
+
+// ---------------------------------------------------------------- export / import
+function exportData() {
+  const R = v => Math.round(v / DEG * 100) / 100;
+  let time = 0;
+  const out = { format: 'iafvivo-anim-1', name: animName.value.trim() || 'animacao', loop: loop.checked, smooth: smooth.checked,
+    note: 'graus, mudanca sobre a pose de descanso (' + RIG.note + '); lift em unidades do modelo, + = sobe', frames: [] };
+  for (const f of frames) {
+    const fb = {};
+    for (const [n, d] of Object.entries(f.bones)) if (d.some(v => Math.abs(v) > 1e-4)) fb[n] = d.map(R);
+    out.frames.push({ time: Math.round(time * 1000) / 1000, bones: fb, lift: f.lift });
+    time += +f.dur;
+  }
+  out.length = Math.round(time * 1000) / 1000;
+  return JSON.stringify(out, null, 1);
+}
+exportBtn();
+function exportBtn() {
+  copy.onclick = async () => { out.value = exportData(); out.select(); try { await navigator.clipboard.writeText(out.value); copy.textContent = 'Copiado!'; } catch (e) { try { document.execCommand('copy'); copy.textContent = 'Copiado!'; } catch (e2) { copy.textContent = 'Selecione e copie'; } } setTimeout(() => copy.textContent = 'Copiar texto', 1500); };
+  document.getElementById('import').onclick = () => file.click();
+  file.onchange = async () => {
+    const f = file.files[0]; if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      snapshot();
+      frames = d.frames.map((fr, i) => ({ bones: Object.fromEntries(Object.entries(fr.bones || {}).map(([n, v]) => [n, v.map(x => x * DEG)])),
+        lift: fr.lift || 0, dur: i + 1 < d.frames.length ? d.frames[i + 1].time - fr.time : (d.length ? d.length - fr.time : 0.3) || 0.3 }));
+      animName.value = d.name || animName.value; loop.checked = !!d.loop; smooth.checked = !!d.smooth; cur = 0; refresh(); drawFrames(); save();
+    } catch (e) { alert('Não consegui ler esse arquivo.'); }
+    file.value = '';
+  };
+}
+
+// ---------------------------------------------------------------- draw
+function apply(p) {
+  const W = worldOf(p);
+  for (const [n, m] of Object.entries(meshes)) m.matrix.copy(W[n]);
+  for (const h of HANDLES) {
+    h.visible = showHandles.checked && !playing && (showFingers.checked || !FINGERS.includes(h.userData.bone));
+    h.position.copy(root.localToWorld(endWorld(W, h.userData.bone)));
+    h.scale.setScalar(+hSize.value);
+  }
+  return W;
+}
+function refresh() {
+  apply(playing ? poseAt(playT) : pose());
+  if (playing && tc.object) tc.detach();
+  placeProxy();
+  const on = onion.checked && !playing;
+  [cur - 1, cur + 1].forEach((i, k) => {
+    const g = ghosts[k];
+    g.visible = on && i >= 0 && i < frames.length;
+    if (g.visible) { g.geometry.dispose(); g.geometry = new THREE.BufferGeometry(); g.geometry.setAttribute('position', new THREE.Float32BufferAttribute(stickFigure(worldOf(frames[i])), 3)); }
+  });
+  syncSliders();
+}
+onion.onchange = refresh; showHandles.onchange = refresh; showFingers.onchange = refresh;
+animName.onchange = save; loop.onchange = save; smooth.onchange = save;
+
+function resize() {
+  const r = view.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(view);
+let last = performance.now();
+function loopFn(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing) {
+    playT += dt; apply(poseAt(playT));
+    const total = frames.reduce((s, f, i) => s + (i < frames.length - 1 ? +f.dur : 0), 0);
+    if (!loop.checked && playT > total + 0.4) stop();
+  }
+  controls.update(); renderer.render(scene, camera);
+  requestAnimationFrame(loopFn);
+}
+$('smallHelp').textContent = RIG.smallHelp; if (!FINGERS.length) showFingers.closest('.row').style.display = 'none';
+load(); resize(); setMode('rotate'); syncSelection(); refresh(); drawFrames();
+requestAnimationFrame(loopFn);
+</script>
+</body>
+</html>

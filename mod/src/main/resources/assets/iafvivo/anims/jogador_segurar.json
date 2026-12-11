@@ -1,0 +1,103 @@
+{
+ "format": "iafvivo-anim-1",
+ "name": "jogador_segurar",
+ "loop": true,
+ "smooth": true,
+ "length": 0.3,
+ "note": "provisória (sistema de chefes): o Victor refaz no animador",
+ "frames": [
+  {
+   "time": 0.0,
+   "bones": {
+    "right_arm": [
+     -105.0,
+     -25.0,
+     0.0
+    ],
+    "left_arm": [
+     -105.0,
+     25.0,
+     0.0
+    ],
+    "right_leg": [
+     -55.0,
+     0.0,
+     10.0
+    ],
+    "left_leg": [
+     -50.0,
+     0.0,
+     -10.0
+    ],
+    "root": [
+     14.0,
+     0.0,
+     0.0
+    ]
+   },
+   "lift": 0.0
+  },
+  {
+   "time": 0.15,
+   "bones": {
+    "right_arm": [
+     -108.0,
+     -27.0,
+     2.0
+    ],
+    "left_arm": [
+     -102.0,
+     23.0,
+     -2.0
+    ],
+    "right_leg": [
+     -55.0,
+     0.0,
+     10.0
+    ],
+    "left_leg": [
+     -50.0,
+     0.0,
+     -10.0
+    ],
+    "root": [
+     15.0,
+     0.0,
+     1.0
+    ]
+   },
+   "lift": 0.0
+  },
+  {
+   "time": 0.3,
+   "bones": {
+    "right_arm": [
+     -105.0,
+     -25.0,
+     0.0
+    ],
+    "left_arm": [
+     -105.0,
+     25.0,
+     0.0
+    ],
+    "right_leg": [
+     -55.0,
+     0.0,
+     10.0
+    ],
+    "left_leg": [
+     -50.0,
+     0.0,
+     -10.0
+    ],
+    "root": [
+     14.0,
+     0.0,
+     0.0
+    ]
+   },
+   "lift": 0.0
+  }
+ ]
+}

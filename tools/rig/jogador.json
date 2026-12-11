@@ -1,0 +1,238 @@
+{
+ "format": "iafvivo-rig-1",
+ "name": "jogador",
+ "texture": [
+  64,
+  64
+ ],
+ "ground": 0,
+ "top": 32,
+ "bones": [
+  {
+   "name": "root",
+   "parent": null,
+   "pivot": [
+    0,
+    14.4,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "body",
+   "parent": "root",
+   "pivot": [
+    0,
+    24,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "root",
+   "pivot": [
+    0,
+    24,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "right_arm",
+   "parent": "root",
+   "pivot": [
+    5,
+    22,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "left_arm",
+   "parent": "root",
+   "pivot": [
+    -5,
+    22,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "right_leg",
+   "parent": "root",
+   "pivot": [
+    1.9,
+    12,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "left_leg",
+   "parent": "root",
+   "pivot": [
+    -1.9,
+    12,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "cubes": [
+  {
+   "bone": "body",
+   "name": "body",
+   "from": [
+    -4,
+    12,
+    -2
+   ],
+   "to": [
+    4,
+    24,
+    2
+   ],
+   "uv": [
+    16,
+    16
+   ],
+   "inflate": 0,
+   "mirror": false,
+   "origin": null
+  },
+  {
+   "bone": "head",
+   "name": "head",
+   "from": [
+    -4,
+    24,
+    -4
+   ],
+   "to": [
+    4,
+    32,
+    4
+   ],
+   "uv": [
+    0,
+    0
+   ],
+   "inflate": 0,
+   "mirror": false,
+   "origin": null
+  },
+  {
+   "bone": "right_arm",
+   "name": "right_arm",
+   "from": [
+    4,
+    12,
+    -2
+   ],
+   "to": [
+    8,
+    24,
+    2
+   ],
+   "uv": [
+    40,
+    16
+   ],
+   "inflate": 0,
+   "mirror": false,
+   "origin": null
+  },
+  {
+   "bone": "left_arm",
+   "name": "left_arm",
+   "from": [
+    -8,
+    12,
+    -2
+   ],
+   "to": [
+    -4,
+    24,
+    2
+   ],
+   "uv": [
+    32,
+    48
+   ],
+   "inflate": 0,
+   "mirror": false,
+   "origin": null
+  },
+  {
+   "bone": "right_leg",
+   "name": "right_leg",
+   "from": [
+    -0.1,
+    0,
+    -2
+   ],
+   "to": [
+    3.9,
+    12,
+    2
+   ],
+   "uv": [
+    0,
+    16
+   ],
+   "inflate": 0,
+   "mirror": false,
+   "origin": null
+  },
+  {
+   "bone": "left_leg",
+   "name": "left_leg",
+   "from": [
+    -3.9,
+    0,
+    -2
+   ],
+   "to": [
+    0.1,
+    12,
+    2
+   ],
+   "uv": [
+    16,
+    48
+   ],
+   "inflate": 0,
+   "mirror": false,
+   "origin": null
+  }
+ ]
+}

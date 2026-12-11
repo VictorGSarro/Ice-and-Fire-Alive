@@ -1,0 +1,88 @@
+{
+ "format": "iafvivo-anim-1",
+ "name": "jogador_escalar",
+ "loop": true,
+ "smooth": true,
+ "length": 1.6,
+ "note": "provisória (sistema de chefes): o Victor refaz no animador",
+ "frames": [
+  {
+   "time": 0.0,
+   "bones": {
+    "right_arm": [
+     -165.0,
+     0.0,
+     12.0
+    ],
+    "left_arm": [
+     -165.0,
+     0.0,
+     -12.0
+    ],
+    "right_leg": [
+     -22.0,
+     0.0,
+     4.0
+    ],
+    "left_leg": [
+     8.0,
+     0.0,
+     -4.0
+    ]
+   },
+   "lift": 0.0
+  },
+  {
+   "time": 0.8,
+   "bones": {
+    "right_arm": [
+     -160.0,
+     0.0,
+     14.0
+    ],
+    "left_arm": [
+     -168.0,
+     0.0,
+     -10.0
+    ],
+    "right_leg": [
+     -18.0,
+     0.0,
+     4.0
+    ],
+    "left_leg": [
+     4.0,
+     0.0,
+     -4.0
+    ]
+   },
+   "lift": 0.0
+  },
+  {
+   "time": 1.6,
+   "bones": {
+    "right_arm": [
+     -165.0,
+     0.0,
+     12.0
+    ],
+    "left_arm": [
+     -165.0,
+     0.0,
+     -12.0
+    ],
+    "right_leg": [
+     -22.0,
+     0.0,
+     4.0
+    ],
+    "left_leg": [
+     8.0,
+     0.0,
+     -4.0
+    ]
+   },
+   "lift": 0.0
+  }
+ ]
+}

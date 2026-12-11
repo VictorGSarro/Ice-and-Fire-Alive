@@ -12,7 +12,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | Pasta | O que é |
 |---|---|
 | `releases/` | O jar 0.60.14 antigo, feito à mão. As versões novas saem na página **Releases** do GitHub (ver abaixo). |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.72.3**. |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.73.0**. |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
@@ -26,7 +26,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | `tools/` | Scripts Python que geram o jar principal "GoT" do Ice and Fire: modelo, pele, asas, espinhos, armaduras e prévias em imagem. |
 | `patcher/` | Patcher Java já compilado (sem código-fonte) que injeta classes no jar principal. Ordem e histórico das versões em `patcher/README.txt`. |
 | `anim/` | Scripts Python que geram animações (ex.: `hop180.py`, giro de 180 graus com pulo). Em `anim/para-aprovar/`, animações novas esperando aprovação antes de entrar no jogo. |
-| `editor/` | Animador de Dragão: editor de animações em HTML. Abra `Animador de Dragao.html` no navegador. |
+| `editor/` | Animadores em HTML (Dragão, Jogador, Ciclope), todos do mesmo `template.html`. Abra o `Animador de ….html` no navegador. Para remontar ou criar o de um monstro novo: `python3 tools/editor/montar_animadores.py`. |
 
 ## Onde baixar o mod
 
@@ -108,6 +108,15 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
   partes; ondas do voo espelhado maiores (12 blocos); presos pelas garras giram mais devagar e sem inclinar; rugidos e
   outros gestos não cortam mais a dança nem o sono em par. Seções `pairar_2` e `danca_aerea_4` no arquivo de números
   (valores novos).
+- 0.73.0: chefes no estilo Dragon's Dogma. O Ciclope usa o modelo e a textura do Victor (rig `ciclope`, pés no chão)
+  e ganha estados de chefe: barra de vida e barra de atordoamento, cambalear com golpe forte, cair quando a barra
+  enche (fica caído uns segundos levando mais dano), sacudir quem está pendurado e fúria abaixo de 40% de vida (mais
+  rápido e mais forte). Pontos fracos: olho do ciclope; cabeça e coração dos dragões. Dragões a partir do estágio 3
+  também são chefes. Escalada em todo chefe: G agarra, WASD sobe e contorna, ataque golpeia, Shift segura firme
+  nos balanços, Espaço pula fora; fôlego na mira; quem cai rola no chão e leva menos dano. O jogador tem animações
+  próprias (sistema do mod, sem Player Animator): escalar, segurar, golpear, pular, cair e rolar. Animações do
+  ciclope e do jogador são provisórias. Seções `chefes` e `escalada` no arquivo de números. Animadores novos de
+  Jogador e Ciclope. Corrigido: o par de dragões voltou a dormir junto (parou na 0.72.3).
 - 0.72.2: revisão de conflitos. Dragão mandado ficar (sentado, seguindo) não fica mais levantando e deitando sem parar
   junto do parceiro dormindo; seguindo o parceiro no ar não é empurrado para longe quando o líder desacelera; em combate
   e indo para o ninho não é empurrado no ar; seguindo o parceiro não troca o caminho por voo; não para para farejar no

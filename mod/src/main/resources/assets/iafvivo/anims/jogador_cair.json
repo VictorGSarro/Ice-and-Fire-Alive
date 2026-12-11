@@ -1,0 +1,88 @@
+{
+ "format": "iafvivo-anim-1",
+ "name": "jogador_cair",
+ "loop": true,
+ "smooth": true,
+ "length": 0.5,
+ "note": "provisória (sistema de chefes): o Victor refaz no animador",
+ "frames": [
+  {
+   "time": 0.0,
+   "bones": {
+    "right_arm": [
+     -150.0,
+     0.0,
+     40.0
+    ],
+    "left_arm": [
+     -120.0,
+     0.0,
+     -50.0
+    ],
+    "right_leg": [
+     -30.0,
+     0.0,
+     10.0
+    ],
+    "left_leg": [
+     15.0,
+     0.0,
+     -10.0
+    ]
+   },
+   "lift": 0.0
+  },
+  {
+   "time": 0.25,
+   "bones": {
+    "right_arm": [
+     -120.0,
+     0.0,
+     50.0
+    ],
+    "left_arm": [
+     -150.0,
+     0.0,
+     -40.0
+    ],
+    "right_leg": [
+     15.0,
+     0.0,
+     10.0
+    ],
+    "left_leg": [
+     -30.0,
+     0.0,
+     -10.0
+    ]
+   },
+   "lift": 0.0
+  },
+  {
+   "time": 0.5,
+   "bones": {
+    "right_arm": [
+     -150.0,
+     0.0,
+     40.0
+    ],
+    "left_arm": [
+     -120.0,
+     0.0,
+     -50.0
+    ],
+    "right_leg": [
+     -30.0,
+     0.0,
+     10.0
+    ],
+    "left_leg": [
+     15.0,
+     0.0,
+     -10.0
+    ]
+   },
+   "lift": 0.0
+  }
+ ]
+}

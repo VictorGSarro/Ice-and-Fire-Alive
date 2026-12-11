@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Animador de Jogador</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#16181d; --panel:#1f232b; --line:#2e3440; --text:#e6e6e6; --dim:#9aa3b2; --acc:#e8a33d; --blue:#5aa9ff; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font:13px/1.35 system-ui, sans-serif; overflow:hidden; }
+  #app { display:grid; grid-template-columns: minmax(0,1fr) 270px; grid-template-rows: minmax(0,1fr) auto; height:100%; }
+  #view { position:relative; grid-row:1; grid-column:1; min-height:0; }
+  #view canvas { display:block; width:100%; height:100%; }
+  #hint { position:absolute; left:10px; top:8px; color:var(--dim); font-size:12px; pointer-events:none; text-shadow:0 1px 2px #000; }
+  #tip { position:absolute; padding:2px 6px; background:#000c; border-radius:4px; font-size:12px; pointer-events:none; display:none; }
+  #side { grid-row:1 / span 2; grid-column:2; background:var(--panel); border-left:1px solid var(--line); overflow:auto; padding:10px 12px; }
+  #side h3 { margin:14px 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); }
+  #side h3:first-child { margin-top:0; }
+  .row { display:flex; align-items:center; gap:6px; margin:4px 0; }
+  .row label { flex:0 0 72px; color:var(--dim); }
+  .row input[type=range] { flex:1; }
+  .row .val { flex:0 0 38px; text-align:right; color:var(--dim); font-variant-numeric:tabular-nums; }
+  button { background:#2b313c; color:var(--text); border:1px solid #3a4250; border-radius:5px; padding:5px 9px; cursor:pointer; font:inherit; }
+  button:hover { background:#353c49; }
+  button:disabled { opacity:.45; cursor:default; }
+  button.acc { background:var(--acc); color:#1a1a1a; border-color:var(--acc); font-weight:600; }
+  button.on { outline:2px solid var(--blue); }
+  .row input[type=text] { min-width:0; }
+  input[type=text], input[type=number] { background:#14171c; color:var(--text); border:1px solid #3a4250; border-radius:5px; padding:4px 6px; font:inherit; }
+  textarea { width:100%; height:90px; background:#14171c; color:var(--text); border:1px solid #3a4250; border-radius:5px; font:11px monospace; }
+  .btns { display:flex; flex-wrap:wrap; gap:5px; }
+  #timeline { grid-row:2; grid-column:1; min-width:0; background:var(--panel); border-top:1px solid var(--line); padding:8px 10px; display:flex; flex-direction:column; gap:6px; }
+  #frames { display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; min-width:0; }
+  .frame { flex:0 0 auto; min-width:54px; padding:5px 6px; border:1px solid #3a4250; border-radius:6px; background:#14171c; cursor:pointer; text-align:center; }
+  .frame.sel { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc); }
+  .frame small { display:block; color:var(--dim); }
+  .help { color:var(--dim); font-size:12px; }
+  .help b { color:var(--text); font-weight:600; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="view">
+    <div id="hint">Arraste a bolinha: o membro acompanha · Shift: só aquele osso · Ctrl+clique: anéis e setas · L: travar · roda/botão direito: câmera</div>
+    <div id="tip"></div>
+  </div>
+  <div id="side">
+    <h3>Animação</h3>
+    <div class="row"><label>Nome</label><input id="animName" type="text" value="minha_animacao" style="flex:1"></div>
+    <div class="row"><label>Repetir</label><input id="loop" type="checkbox"></div>
+    <div class="row" title="Passa pelos quadros numa curva contínua, sem parar em cada um"><label>Curva suave</label><input id="smooth" type="checkbox"></div>
+
+    <h3>Corpo (quadro atual)</h3>
+    <div class="row"><label>Inclinar</label><input id="bPitch" type="range" min="-85" max="85" step="1"><span class="val" id="bPitchV"></span></div>
+    <div class="row"><label>Girar</label><input id="bYaw" type="range" min="-60" max="60" step="1"><span class="val" id="bYawV"></span></div>
+    <div class="row"><label>Tombar</label><input id="bRoll" type="range" min="-60" max="60" step="1"><span class="val" id="bRollV"></span></div>
+    <div class="row"><label>Cintura</label><input id="bWaist" type="range" min="-60" max="60" step="1"><span class="val" id="bWaistV"></span></div>
+    <div class="row"><label>Altura</label><input id="bLift" type="range" min="-12" max="24" step="0.5"><span class="val" id="bLiftV"></span></div>
+
+    <h3>Pose</h3>
+    <div class="btns">
+      <button id="mirRL" title="Copia o lado direito para o esquerdo">Espelhar D → E</button>
+      <button id="mirLR" title="Copia o lado esquerdo para o direito">Espelhar E → D</button>
+      <button id="resetPose">Voltar ao descanso</button>
+      <button id="undo">Desfazer (Ctrl+Z)</button>
+    </div>
+    <div class="row"><label>Fantasma</label><input id="onion" type="checkbox" checked><span class="help">quadro anterior/próximo</span></div>
+    <div class="row"><label>Bolinhas</label><input id="showHandles" type="checkbox" checked></div>
+    <div class="row"><label>Dedos</label><input id="showFingers" type="checkbox"><span class="help" id="smallHelp">dedos da asa e do pé</span></div>
+    <div class="row"><label>Tamanho</label><input id="hSize" type="range" min="0.3" max="3" step="0.1" value="1"></div>
+
+    <h3>Bolinha selecionada</h3>
+    <div class="help" id="selName" style="margin-bottom:6px"></div>
+    <div class="btns">
+      <button id="lockBtn">Travar (L)</button>
+      <button id="selReset">Voltar ao descanso</button>
+    </div>
+    <div class="help" style="margin-top:6px"><b>Ctrl + clique</b> na bolinha: controle de precisão</div>
+    <div class="btns" style="margin-top:4px">
+      <button id="modeRot">Girar (R)</button>
+      <button id="modeMove">Mover (T)</button>
+      <button id="gizOff">Fechar (Esc)</button>
+    </div>
+
+    <h3>Exportar</h3>
+    <div class="btns">
+      <button class="acc" id="copy">Copiar texto</button>
+      <button id="import">Abrir arquivo…</button>
+    </div>
+    <textarea id="out" readonly placeholder="Ao copiar, o texto da animação aparece aqui. Cole num arquivo .json (ou direto no chat) e me mande."></textarea>
+    <input id="file" type="file" accept=".json" style="display:none">
+
+    <h3>Como usar</h3>
+    <div class="help">
+      <b>Bolinha amarela</b> (mão, pé, cabeça, ponta da cauda): arraste e o membro inteiro acompanha, com os ossos do mesmo tamanho.<br>
+      <b>Bolinha azul</b> (juntas, dedos, mandíbula): arraste para mexer dali para trás. <b>Shift</b>: só aquele osso.<br>
+      <b>Bolinha vermelha</b>: peito e quadril.<br>
+      <b>Travar</b> (L): a bolinha fica cinza e aquele osso não se mexe mais, nem puxado pelos outros.<br>
+      <b>Ctrl + clique</b>: aparece o controle — anéis para girar, setas para mover a ponta (R/T alternam).<br>
+      <b>Duplo clique</b> numa bolinha: volta aquele osso ao descanso.<br>
+      Faça uma pose, aperte <b>+ Quadro</b>, mude a pose, e assim por diante — como no Pivot. <b>▶</b> toca.
+    </div>
+  </div>
+  <div id="timeline">
+    <div class="btns" style="align-items:center">
+      <button id="addFrame" class="acc">+ Quadro</button>
+      <button id="dupFrame">Duplicar</button>
+      <button id="delFrame">Apagar</button>
+      <button id="prev">◀</button>
+      <button id="play">▶ Tocar</button>
+      <button id="next">▶|</button>
+      <span class="help" style="margin-left:8px">Tempo até o próximo quadro:</span>
+      <input id="dur" type="number" min="0.05" max="10" step="0.05" style="width:70px"> <span class="help">s</span>
+    </div>
+    <div id="frames"></div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
+
+const $ = id => document.getElementById(id);
+const animName = $('animName'), loop = $('loop'), smooth = $('smooth'), bLift = $('bLift'), bLiftV = $('bLiftV'), tip = $('tip'), out = $('out'),
+      file = $('file'), copy = $('copy'), onion = $('onion'), showHandles = $('showHandles'), mirRL = $('mirRL'), mirLR = $('mirLR'),
+      resetPose = $('resetPose'), undo = $('undo'), addFrame = $('addFrame'), dupFrame = $('dupFrame'), delFrame = $('delFrame'),
+      prev = $('prev'), next = $('next'), play = $('play'), dur = $('dur'), showFingers = $('showFingers'),
+      hSize = $('hSize'), selName = $('selName'), lockBtn = $('lockBtn'), selReset = $('selReset'), modeRot = $('modeRot'), modeMove = $('modeMove'), gizOff = $('gizOff');
+const MODEL = {"tw":64,"th":64,"cubes":[{"n":"root","p":null,"pos":[0,9.6,0],"rot":[0,0,0],"off":[0,0,0],"dim":[0,0,0],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"body","p":"root","pos":[0,-9.6,0],"rot":[0,0,0],"off":[-4,0,-2],"dim":[8,12,4],"tx":[16,16],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"head","p":"root","pos":[0,-9.6,0],"rot":[0,0,0],"off":[-4,-8,-4],"dim":[8,8,8],"tx":[0,0],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"right_arm","p":"root","pos":[-5,-7.6,0],"rot":[0,0,0],"off":[-3,-2,-2],"dim":[4,12,4],"tx":[40,16],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"left_arm","p":"root","pos":[5,-7.6,0],"rot":[0,0,0],"off":[-1,-2,-2],"dim":[4,12,4],"tx":[32,48],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"right_leg","p":"root","pos":[-1.9,2.4000000000000004,0],"rot":[0,0,0],"off":[-2.0,0,-2],"dim":[4.0,12,4],"tx":[0,16],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0},{"n":"left_leg","p":"root","pos":[1.9,2.4000000000000004,0],"rot":[0,0,0],"off":[-2.0,0,-2],"dim":[4.0,12,4],"tx":[16,48],"mir":false,"sc":[1.0,1.0,1.0],"mc":0.0}]};
+const SKIN = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABXUlEQVR4nO3aMW7CMBQGYLvKxMwNOhF1hgV1ZGYL6oDUI3QljKFTJY6A1KlszNwAibGCiZUTVFWVoe1aZ/Ajeo1+ovd/m2MITz+2YrD94a34cRGz5SrW7Z6fHqP9knQy96obKN0gP/waMAB0AWgMAF0AGgNAF4Dmx4Pb6DqgaZvdiesAJC+tBJvGlSCYGEAvy10vyy++3jaJ9ILjelHrettwCqALQPPD0Uv0KdBx26D96UZBOxl3/7+qPz7O52j/69130J6+h9/pvphFnzLmRwADQBeAJj4Gq3P+2lTnfF3mRwADQBeAxgDQBaAxAHQBaOI6AK261q8rFfqT6o+dukr3oHo/mvkpYD4AIiIiIiIiIrJHfUJLe77gq19G76/d/5eY/0eIAaALQGt8X0B7vkC7/y8xPwIYALoANAaALgCNAaALQIOfD2h6/1+iDkB7vsC5e20JKuangPkAfgFNwzpGZ5hiogAAAABJRU5ErkJggg==";
+// what kind of body this editor animates (dragon by default; the player and the monsters bring their own)
+const RIG = Object.assign({
+  store: 'dragon-anim',
+  chains: { neck: ['Neck1', 'Neck2', 'Neck3', 'Head'], tail: ['Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5', 'Club'],
+            wingR: ['armR1', 'armR2'], wingL: ['armL1', 'armL2'], legR: ['ThighR', 'LegR'], legL: ['ThighL', 'LegL'] },
+  ends: { wingR: 'armR2', wingL: 'armL2', legR: 'LegR', legL: 'LegL', neck: 'Head', tail: 'Club' },
+  body: ['BodyUpper', 'BodyLower'], extra: ['Jaw'], small: '^(finger[RL]|Toe[RL])',
+  endPoints: { LegR: [0, 6.5, 1.0], LegL: [0, 6.5, 1.0], armR2: 'ClawR', armL2: 'ClawL' },
+  liftBone: 'BodyUpper',
+  sliders: { bPitch: ['BodyUpper', 0, -1], bYaw: ['BodyUpper', 1, 1], bRoll: ['BodyUpper', 2, 1], bWaist: ['BodyLower', 0, -1] },
+  labels: { armR1: 'braço da asa D', armR2: 'antebraço D (mão)', armL1: 'braço da asa E', armL2: 'antebraço E (mão)',
+    ThighR: 'coxa D', LegR: 'pé D', ThighL: 'coxa E', LegL: 'pé E', Head: 'cabeça', Jaw: 'mandíbula', Club: 'ponta da cauda',
+    Neck1: 'pescoço 1', Neck2: 'pescoço 2', Neck3: 'pescoço 3', Tail1: 'cauda 1', Tail2: 'cauda 2', Tail3: 'cauda 3', Tail4: 'cauda 4', Tail5: 'cauda 5',
+    BodyUpper: 'peito', BodyLower: 'quadril' },
+  smallHelp: 'dedos da asa e do pé', pairs: null, rootY: 24.016, cam: [70, 40, 70], target: [0, 14, 4], note: 'eixos do Tabula'
+}, {"store": "player-anim", "chains": {"neck": ["head"], "armR": ["right_arm"], "armL": ["left_arm"], "legR": ["right_leg"], "legL": ["left_leg"]}, "ends": {"neck": "head", "armR": "right_arm", "armL": "left_arm", "legR": "right_leg", "legL": "left_leg"}, "body": ["root", "body"], "extra": [], "small": null, "endPoints": {}, "liftBone": "root", "sliders": {"bPitch": ["root", 0, -1], "bYaw": ["root", 1, 1], "bRoll": ["root", 2, 1], "bWaist": ["body", 0, -1]}, "labels": {"root": "corpo inteiro (giro e altura)", "body": "tronco", "head": "cabeça", "right_arm": "braço D", "left_arm": "braço E", "right_leg": "perna D", "left_leg": "perna E"}, "smallHelp": "", "pairs": [["right_arm", "left_arm"], ["right_leg", "left_leg"]], "rootY": 24, "cam": [42, 26, 48], "target": [0, 15, 0], "note": "eixos do Minecraft; root gira o corpo todo", "handle": 0.7});
+const DEG = Math.PI / 180;
+
+// ---------------------------------------------------------------- skeleton (model space: units, y down, head to -z)
+const bones = {}, order = [];
+for (const c of MODEL.cubes) {
+  const b = { name: c.n, parent: c.p, pos: new THREE.Vector3(...c.pos), rest: [c.rot[0] * DEG, c.rot[1] * DEG, c.rot[2] * DEG],
+              off: c.off, dim: c.dim, tx: c.tx, mir: c.mir, children: [] };
+  bones[c.n] = b; order.push(b);
+}
+for (const b of order) if (b.parent) bones[b.parent].children.push(b.name);
+
+// which bones a pose can change (everything else stays as modelled)
+const CHAINS = RIG.chains;
+const SMALL_RE = RIG.small ? new RegExp(RIG.small) : null;
+const FINGERS = SMALL_RE ? order.map(b => b.name).filter(n => SMALL_RE.test(n)) : [];
+const TOES = [];
+const POSABLE = new Set([...RIG.body, ...RIG.extra, ...Object.values(CHAINS).flat(), ...FINGERS].filter(n => bones[n]));
+
+// the end of a bone: the next joint of its chain, a named point, or the far face of its own box
+
+function farFace(b) {
+  const o = b.off, d = b.dim, c = [o[0] + d[0] / 2, o[1] + d[1] / 2, o[2] + d[2] / 2];
+  const faces = [[o[0], c[1], c[2]], [o[0] + d[0], c[1], c[2]], [c[0], o[1], c[2]], [c[0], o[1] + d[1], c[2]], [c[0], c[1], o[2]], [c[0], c[1], o[2] + d[2]]];
+  let best = faces[0], bl = -1;
+  for (const f of faces) { const l = f[0] * f[0] + f[1] * f[1] + f[2] * f[2]; if (l > bl) { bl = l; best = f; } }
+  return new THREE.Vector3(...best);
+}
+function endLocal(name) {
+  const ep = RIG.endPoints[name];
+  if (Array.isArray(ep)) return new THREE.Vector3(...ep);
+  if (typeof ep === 'string' && bones[ep]) return bones[ep].pos.clone();
+  for (const ch of Object.values(CHAINS)) { const i = ch.indexOf(name); if (i >= 0 && i < ch.length - 1) return bones[ch[i + 1]].pos.clone(); }
+  const kid = bones[name].children.find(k => /^finger/.test(k));
+  if (kid) return bones[kid].pos.clone();
+  return farFace(bones[name]);
+}
+
+// ---------------------------------------------------------------- poses: per bone, change from rest (rad, Tabula axes)
+function emptyPose() { return { bones: {}, lift: 0, dur: 0.3 }; }
+function delta(pose, name) { return pose.bones[name] || [0, 0, 0]; }
+function worldOf(pose) {
+  const W = {};
+  const e = new THREE.Euler(), m = new THREE.Matrix4(), t = new THREE.Matrix4();
+  for (const b of order) {
+    const d = delta(pose, b.name);
+    e.set(b.rest[0] + d[0], b.rest[1] + d[1], b.rest[2] + d[2], 'ZYX');
+    m.makeRotationFromEuler(e);
+    const p = b.pos.clone();
+    if (b.name === RIG.liftBone) p.y -= pose.lift;
+    t.makeTranslation(p.x, p.y, p.z).multiply(m);
+    W[b.name] = b.parent ? W[b.parent].clone().multiply(t) : t.clone();
+  }
+  return W;
+}
+
+// ---------------------------------------------------------------- scene
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1b1e24);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 2000);
+camera.position.set(...RIG.cam);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(...RIG.target);
+controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+controls.update();
+window.__view = { camera, controls };
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(30, 60, 40); scene.add(sun);
+const grid = new THREE.GridHelper(160, 40, 0x3a4250, 0x2a303a); scene.add(grid);
+
+// model space -> view: (-x, 24 - y, z), like Blockbench
+const root = new THREE.Group(); root.scale.set(-1, -1, 1); root.position.set(0, RIG.rootY, 0); scene.add(root);
+
+const tex = new THREE.TextureLoader().load(SKIN);
+tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace;
+const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.1, side: THREE.DoubleSide });
+
+function boxGeometry(b) {
+  const [x0, y0, z0] = b.off, [w, h, d] = b.dim;
+  let xa = x0, xb = x0 + w; const ya = y0, yb = y0 + h, za = z0, zb = z0 + d;
+  if (b.mir) [xa, xb] = [xb, xa];
+  const V = { v7: [xa, ya, za], v0: [xb, ya, za], v1: [xb, yb, za], v2: [xa, yb, za], v3: [xa, ya, zb], v4: [xb, ya, zb], v5: [xb, yb, zb], v6: [xa, yb, zb] };
+  const u = b.tx[0], v = b.tx[1];
+  const f6 = u, f7 = u + d, f8 = u + d + w, f9 = u + d + w + w, f10 = u + d + w + d, f11 = u + d + w + d + w;
+  const f12 = v, f13 = v + d, f14 = v + d + h;
+  const polys = [
+    [['v4', 'v3', 'v7', 'v0'], f7, f12, f8, f13], [['v1', 'v2', 'v6', 'v5'], f8, f13, f9, f12],
+    [['v7', 'v3', 'v6', 'v2'], f6, f13, f7, f14], [['v0', 'v7', 'v2', 'v1'], f7, f13, f8, f14],
+    [['v4', 'v0', 'v1', 'v5'], f8, f13, f10, f14], [['v3', 'v4', 'v5', 'v6'], f10, f13, f11, f14],
+  ];
+  const pos = [], uv = [], TW = MODEL.tw, TH = MODEL.th;
+  for (const [vs, u1, v1, u2, v2] of polys) {
+    const uvs = [[u2, v1], [u1, v1], [u1, v2], [u2, v2]];
+    for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(...V[vs[k]]); uv.push(uvs[k][0] / TW, 1 - uvs[k][1] / TH); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  return g;
+}
+const meshes = {};
+for (const b of order) {
+  if (b.dim[0] * b.dim[1] + b.dim[1] * b.dim[2] + b.dim[0] * b.dim[2] === 0) continue;
+  const m = new THREE.Mesh(boxGeometry(b), mat);
+  m.matrixAutoUpdate = false; root.add(m); meshes[b.name] = m;
+}
+
+// ghost of the frames before/after (stick figure)
+const ghostMat = [new THREE.LineBasicMaterial({ color: 0x5aa9ff, transparent: true, opacity: 0.55 }),
+                  new THREE.LineBasicMaterial({ color: 0xe8a33d, transparent: true, opacity: 0.45 })];
+const ghosts = [new THREE.LineSegments(new THREE.BufferGeometry(), ghostMat[0]), new THREE.LineSegments(new THREE.BufferGeometry(), ghostMat[1])];
+ghosts.forEach(g => root.add(g));
+const STICK = [...POSABLE];
+function stickFigure(W) {
+  const pts = [];
+  for (const n of STICK) {
+    const a = new THREE.Vector3().setFromMatrixPosition(W[n]);
+    const e = endLocal(n).applyMatrix4(W[n]);
+    pts.push(a.x, a.y, a.z, e.x, e.y, e.z);
+  }
+  return pts;
+}
+
+// ---------------------------------------------------------------- handles
+const handleGroup = new THREE.Group(); scene.add(handleGroup);
+const HANDLES = [];
+const ends = RIG.ends;
+function chainOf(name) { for (const [k, ch] of Object.entries(CHAINS)) if (ch.includes(name)) return k; return null; }
+const LABEL = RIG.labels;
+function label(n) { return LABEL[n] || (RIG.store === 'dragon-anim' && /^Toe/.test(n) ? 'dedo do pé ' + n.slice(3) : RIG.store === 'dragon-anim' && /^finger/.test(n) ? 'dedo da asa ' + n.slice(6) : n); }
+function baseColor(h) { return h.userData.body ? 0xff6b6b : h.userData.isEnd ? 0xf2c14e : 0x5aa9ff; }
+for (const n of POSABLE) {
+  const ch = chainOf(n), isEnd = ch && ends[ch] === n, body = RIG.body.includes(n);
+  const r = (body ? 1.8 : isEnd ? 1.5 : (FINGERS.includes(n) ? 0.7 : 1.0)) * (RIG.handle || 1);
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.9 }));
+  m.renderOrder = 10; m.userData = { bone: n, chain: ch, isEnd, body };
+  m.material.color.setHex(baseColor(m));
+  handleGroup.add(m); HANDLES.push(m);
+}
+// locked bones never move (not by dragging, not by a limb pulled past them); remembered with the animation
+const locked = new Set();
+let selected = null;
+
+// ---------------------------------------------------------------- state
+let frames = [emptyPose()], cur = 0, playing = false, playT = 0;
+const history = [];
+function pose() { return frames[cur]; }
+function snapshot() { history.push(JSON.stringify(frames)); if (history.length > 80) history.shift(); }
+function save() { try { localStorage.setItem(RIG.store, JSON.stringify({ name: animName.value, loop: loop.checked, smooth: smooth.checked, frames, locked: [...locked], size: +hSize.value })); } catch (e) {} }
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(RIG.store));
+    if (s && s.frames && s.frames.length) { frames = s.frames; animName.value = s.name || animName.value; loop.checked = !!s.loop; smooth.checked = !!s.smooth; }
+    if (s && s.locked) s.locked.forEach(n => bones[n] && locked.add(n));
+    if (s && s.size) hSize.value = s.size;
+  } catch (e) {}
+}
+
+// ---------------------------------------------------------------- IK (model space)
+const tmpQ = new THREE.Quaternion();
+function worldRot(W, n) { return new THREE.Quaternion().setFromRotationMatrix(W[n]); }
+function setWorldRot(p, W, n, q) {
+  const b = bones[n];
+  const parentQ = b.parent ? worldRot(W, b.parent) : new THREE.Quaternion();
+  const local = parentQ.invert().multiply(q);
+  const e = new THREE.Euler().setFromQuaternion(local, 'ZYX');
+  p.bones[n] = [e.x - b.rest[0], e.y - b.rest[1], e.z - b.rest[2]].map(a => Math.atan2(Math.sin(a), Math.cos(a)));
+}
+function endWorld(W, n) { return endLocal(n).applyMatrix4(W[n]); }
+// turn joint n so that 'point' (moved with it) goes toward target
+function aim(p, n, pointFn, target, maxAngle) {
+  if (locked.has(n)) return;
+  const W = worldOf(p);
+  const piv = new THREE.Vector3().setFromMatrixPosition(W[n]);
+  const a = pointFn(W).sub(piv), b = target.clone().sub(piv);
+  if (a.lengthSq() < 1e-6 || b.lengthSq() < 1e-6) return;
+  a.normalize(); b.normalize();
+  let q = new THREE.Quaternion().setFromUnitVectors(a, b);
+  if (maxAngle) { const ang = 2 * Math.acos(Math.min(1, Math.abs(q.w))); if (ang > maxAngle) q = new THREE.Quaternion().slerp(q, maxAngle / ang); }
+  setWorldRot(p, W, n, q.multiply(worldRot(W, n)));
+}
+function solveIK(p, joints, endBone, target) {
+  for (let it = 0; it < 14; it++) {
+    for (let j = joints.length - 1; j >= 0; j--) aim(p, joints[j], W => endWorld(W, endBone), target, 0.5);
+    if (endWorld(worldOf(p), endBone).distanceTo(target) < 0.05) break;
+  }
+}
+
+// ---------------------------------------------------------------- dragging
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let drag = null;
+function setMouse(ev) { const r = renderer.domElement.getBoundingClientRect(); mouse.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1); }
+function pick(ev) {
+  if (!showHandles.checked) return null;
+  setMouse(ev); ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(HANDLES.filter(h => h.visible), false);
+  return hit.length ? hit[0].object : null;
+}
+renderer.domElement.addEventListener('pointerdown', ev => {
+  if (ev.button !== 0 || playing || tc.dragging || tc.axis) return;
+  const h = pick(ev);
+  if (!h) return;
+  select(h);
+  if (ev.ctrlKey || ev.metaKey) { attachGizmo(); return; }
+  if (locked.has(h.userData.bone) && (ev.shiftKey || !h.userData.chain)) return;
+  ev.preventDefault(); controls.enabled = false;
+  snapshot();
+  const n = new THREE.Vector3(); camera.getWorldDirection(n);
+  drag = { h, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(n, h.position.clone()), single: ev.shiftKey };
+  renderer.domElement.setPointerCapture(ev.pointerId);
+});
+renderer.domElement.addEventListener('pointermove', ev => {
+  if (!drag) {
+    const h = pick(ev);
+    tip.style.display = h ? 'block' : 'none';
+    if (h) { tip.textContent = label(h.userData.bone) + (locked.has(h.userData.bone) ? ' (travado)' : ''); tip.style.left = (ev.offsetX + 14) + 'px'; tip.style.top = (ev.offsetY + 10) + 'px'; }
+    return;
+  }
+  setMouse(ev); ray.setFromCamera(mouse, camera);
+  const hit = new THREE.Vector3();
+  if (!ray.ray.intersectPlane(drag.plane, hit)) return;
+  const target = root.worldToLocal(hit.clone());
+  const n = drag.h.userData.bone, ch = drag.h.userData.chain;
+  pullTo(n, ch, target, drag.single);
+  refresh();
+});
+function pullTo(n, ch, target, single) {
+  if (single || !ch) aim(pose(), n, W => endWorld(W, n), target);
+  else { const joints = CHAINS[ch]; solveIK(pose(), joints.slice(0, joints.indexOf(n) + 1), n, target); }
+}
+
+// ---------------------------------------------------------------- selection, lock, gizmo (Ctrl + click)
+function select(h) { selected = h; syncSelection(); }
+function syncSelection() {
+  for (const h of HANDLES) {
+    const n = h.userData.bone;
+    h.material.color.setHex(locked.has(n) ? 0x7d8590 : baseColor(h));
+    h.material.opacity = h === selected ? 1 : 0.85;
+  }
+  selName.textContent = selected ? label(selected.userData.bone) : 'nenhum (clique numa bolinha)';
+  lockBtn.textContent = selected && locked.has(selected.userData.bone) ? 'Destravar (L)' : 'Travar (L)';
+  lockBtn.disabled = selReset.disabled = !selected;
+}
+lockBtn.onclick = toggleLock;
+function toggleLock() {
+  if (!selected) return;
+  const n = selected.userData.bone;
+  locked.has(n) ? locked.delete(n) : locked.add(n);
+  syncSelection(); save();
+}
+selReset.onclick = () => { if (!selected) return; snapshot(); delete pose().bones[selected.userData.bone]; refresh(); save(); };
+
+const tc = new TransformControls(camera, renderer.domElement);
+tc.setSize(0.9); scene.add(tc);
+const proxy = new THREE.Object3D(); scene.add(proxy);
+const ROOT_Q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI);   // model -> view (180 deg about z)
+let gizmoMode = 'rotate', gStart = null;
+function setMode(m) {
+  gizmoMode = m; modeRot.classList.toggle('on', m === 'rotate'); modeMove.classList.toggle('on', m === 'translate');
+  if (tc.object) { tc.setMode(m); tc.setSpace(m === 'rotate' ? 'local' : 'world'); placeProxy(); }
+}
+modeRot.onclick = () => setMode('rotate');
+modeMove.onclick = () => setMode('translate');
+gizOff.onclick = () => tc.detach();
+function attachGizmo() {
+  if (!selected) return;
+  tc.attach(proxy); tc.setMode(gizmoMode); tc.setSpace(gizmoMode === 'rotate' ? 'local' : 'world'); placeProxy();
+}
+function placeProxy() {
+  if (!selected || !tc.object || tc.dragging) return;
+  const n = selected.userData.bone, W = worldOf(pose());
+  if (gizmoMode === 'rotate') {
+    proxy.position.copy(root.localToWorld(new THREE.Vector3().setFromMatrixPosition(W[n])));
+    proxy.quaternion.copy(ROOT_Q).multiply(worldRot(W, n));
+  } else {
+    proxy.position.copy(root.localToWorld(endWorld(W, n)));
+    proxy.quaternion.identity();
+  }
+}
+tc.addEventListener('dragging-changed', e => { controls.enabled = !e.value; });
+tc.addEventListener('mouseDown', () => {
+  snapshot();
+  const n = selected.userData.bone;
+  gStart = { q: proxy.quaternion.clone(), world: worldRot(worldOf(pose()), n) };
+});
+tc.addEventListener('objectChange', () => {
+  if (!tc.dragging || !selected || !gStart) return;
+  const n = selected.userData.bone;
+  if (locked.has(n) && gizmoMode === 'rotate') return;
+  if (gizmoMode === 'rotate') {
+    const dq = proxy.quaternion.clone().multiply(gStart.q.clone().invert());          // turn made in the view
+    const dm = ROOT_Q.clone().invert().multiply(dq).multiply(ROOT_Q);                  // the same turn in model space
+    setWorldRot(pose(), worldOf(pose()), n, dm.multiply(gStart.world.clone()));
+  } else {
+    pullTo(n, selected.userData.chain, root.worldToLocal(proxy.position.clone()), false);
+  }
+  refresh();
+});
+tc.addEventListener('mouseUp', () => { gStart = null; save(); drawFrames(); placeProxy(); });
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  const k = e.key.toLowerCase();
+  if (k === 'l') toggleLock();
+  else if (k === 'r') setMode('rotate');
+  else if (k === 't') setMode('translate');
+  else if (k === 'escape') tc.detach();
+});
+hSize.addEventListener('input', () => { refresh(); save(); });
+function endDrag() { if (drag) { drag = null; controls.enabled = true; save(); drawFrames(); } }
+renderer.domElement.addEventListener('pointerup', endDrag);
+renderer.domElement.addEventListener('pointercancel', endDrag);
+renderer.domElement.addEventListener('dblclick', ev => {
+  const h = pick(ev); if (!h) return;
+  snapshot(); delete pose().bones[h.userData.bone]; refresh(); save();
+});
+
+// ---------------------------------------------------------------- body sliders
+const SL = Object.fromEntries(Object.entries(RIG.sliders).filter(([id, v]) => v && bones[v[0]]));
+for (const id of ['bPitch', 'bYaw', 'bRoll', 'bWaist']) if (!SL[id]) document.getElementById(id).closest('.row').style.display = 'none';
+for (const [id, [bone, axis, sign]] of Object.entries(SL)) {
+  const el = document.getElementById(id);
+  el.addEventListener('pointerdown', () => snapshot());
+  el.addEventListener('input', () => {
+    const d = pose().bones[bone] ? [...pose().bones[bone]] : [0, 0, 0];
+    d[axis] = sign * el.value * DEG; pose().bones[bone] = d; refresh(); save();
+  });
+}
+bLift.addEventListener('pointerdown', () => snapshot());
+bLift.addEventListener('input', () => { pose().lift = +bLift.value; refresh(); save(); });
+function syncSliders() {
+  for (const [id, [bone, axis, sign]] of Object.entries(SL)) {
+    const v = Math.round(sign * delta(pose(), bone)[axis] / DEG);
+    document.getElementById(id).value = v; document.getElementById(id + 'V').textContent = v + '°';
+  }
+  bLift.value = pose().lift; bLiftV.textContent = pose().lift;
+  dur.value = pose().dur;
+}
+
+// ---------------------------------------------------------------- mirroring
+const SIDE = { R: /R(?=[0-9.]|$)/, L: /L(?=[0-9.]|$)/ };
+const PAIRS = RIG.pairs ? Object.fromEntries(RIG.pairs.flatMap(([a, b]) => [[a, b], [b, a]])) : null;
+const SIDE_OF = RIG.pairs ? Object.fromEntries(RIG.pairs.flatMap(([a, b]) => [[a, 'R'], [b, 'L']])) : null;
+function mirrorName(n, from, to) {
+  if (PAIRS) return SIDE_OF[n] === from ? PAIRS[n] : n;
+  if (from === 'R' && n === 'fingerR.2') return 'fingerL1.2';      // the model names this one differently per side
+  if (from === 'L' && n === 'fingerL1.2') return 'fingerR.2';
+  return n.replace(SIDE[from], to);
+}
+function mirror(from, to) {
+  snapshot();
+  const p = pose();
+  for (const n of POSABLE) {
+    if (PAIRS ? SIDE_OF[n] !== from : !SIDE[from].test(n)) continue;
+    const m = mirrorName(n, from, to);
+    if (m === n || !bones[m]) continue;
+    const d = p.bones[n];
+    if (d) p.bones[m] = [d[0], -d[1], -d[2]]; else delete p.bones[m];
+  }
+  refresh(); save();
+}
+mirRL.onclick = () => mirror('R', 'L');
+mirLR.onclick = () => mirror('L', 'R');
+resetPose.onclick = () => { snapshot(); pose().bones = {}; pose().lift = 0; refresh(); save(); };
+undo.onclick = doUndo;
+function doUndo() { if (!history.length) return; frames = JSON.parse(history.pop()); cur = Math.min(cur, frames.length - 1); refresh(); drawFrames(); save(); }
+window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); } });
+
+// ---------------------------------------------------------------- frames
+function drawFrames() {
+  framesEl.innerHTML = '';
+  frames.forEach((f, i) => {
+    const d = document.createElement('div');
+    d.className = 'frame' + (i === cur ? ' sel' : '');
+    d.innerHTML = `${i + 1}<small>${(+f.dur).toFixed(2)} s</small>`;
+    d.onclick = () => { if (playing) stop(); cur = i; refresh(); drawFrames(); };
+    framesEl.appendChild(d);
+  });
+}
+const framesEl = document.getElementById('frames');
+addFrame.onclick = () => { snapshot(); const f = JSON.parse(JSON.stringify(pose())); frames.splice(cur + 1, 0, f); cur++; refresh(); drawFrames(); save(); };
+dupFrame.onclick = addFrame.onclick;
+delFrame.onclick = () => { if (frames.length < 2) return; snapshot(); frames.splice(cur, 1); cur = Math.max(0, cur - 1); refresh(); drawFrames(); save(); };
+prev.onclick = () => { cur = (cur - 1 + frames.length) % frames.length; refresh(); drawFrames(); };
+next.onclick = () => { cur = (cur + 1) % frames.length; refresh(); drawFrames(); };
+dur.addEventListener('change', () => { pose().dur = Math.max(0.05, +dur.value || 0.3); drawFrames(); save(); });
+play.onclick = () => playing ? stop() : start();
+function start() { if (frames.length < 2) return; playing = true; playT = 0; play.textContent = '■ Parar'; }
+function stop() { playing = false; play.textContent = '▶ Tocar'; refresh(); }
+
+// smooth blend of two poses (eased in and out)
+function blend(a, b, t) {
+  const s = t * t * (3 - 2 * t), out = { bones: {}, lift: a.lift + (b.lift - a.lift) * s };
+  const names = new Set([...Object.keys(a.bones), ...Object.keys(b.bones)]);
+  // each bone turns the short way from one rotation to the other (never through the angles one by one, which can
+  // flip a bone round near 90 degrees)
+  const ea = new THREE.Euler(), eb = new THREE.Euler(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+  for (const n of names) {
+    const r = bones[n].rest, da = delta(a, n), db = delta(b, n);
+    qa.setFromEuler(ea.set(r[0] + da[0], r[1] + da[1], r[2] + da[2], 'ZYX'));
+    qb.setFromEuler(eb.set(r[0] + db[0], r[1] + db[1], r[2] + db[2], 'ZYX'));
+    const e = new THREE.Euler().setFromQuaternion(qa.slerp(qb, s), 'ZYX');
+    out.bones[n] = [e.x - r[0], e.y - r[1], e.z - r[2]].map(v => Math.atan2(Math.sin(v), Math.cos(v)));
+  }
+  return out;
+}
+// a continuous curve through the poses (Catmull-Rom on each bone's rotation, kept the short way round)
+const _e = new THREE.Euler();
+function quatOf(p, n) { const r = bones[n].rest, d = delta(p, n); return new THREE.Quaternion().setFromEuler(_e.set(r[0] + d[0], r[1] + d[1], r[2] + d[2], 'ZYX')); }
+function cr(p0, p1, p2, p3, t) { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); }
+function curve(a, b, c, d, t) {
+  const out = { bones: {}, lift: cr(a.lift || 0, b.lift || 0, c.lift || 0, d.lift || 0, t) };
+  const names = new Set([...Object.keys(a.bones), ...Object.keys(b.bones), ...Object.keys(c.bones), ...Object.keys(d.bones)]);
+  for (const n of names) {
+    const r = bones[n].rest, q = [quatOf(a, n), quatOf(b, n), quatOf(c, n), quatOf(d, n)];
+    for (const k of [0, 2, 3]) if (q[k].dot(q[1]) < 0) q[k].set(-q[k].x, -q[k].y, -q[k].z, -q[k].w);
+    const v = ['x', 'y', 'z', 'w'].map(k => cr(q[0][k], q[1][k], q[2][k], q[3][k], t));
+    const qq = new THREE.Quaternion(v[0], v[1], v[2], v[3]).normalize();
+    const e = new THREE.Euler().setFromQuaternion(qq, 'ZYX');
+    out.bones[n] = [e.x - r[0], e.y - r[1], e.z - r[2]].map(x => Math.atan2(Math.sin(x), Math.cos(x)));
+  }
+  return out;
+}
+function poseAt(time) {
+  const total = frames.reduce((s, f, i) => s + (loop.checked || i < frames.length - 1 ? +f.dur : 0), 0);
+  if (total <= 0) return frames[0];
+  let t = loop.checked ? time % total : Math.min(time, total);
+  for (let i = 0; i < frames.length; i++) {
+    const last = i === frames.length - 1;
+    if (last && !loop.checked) return frames[i];
+    const d = +frames[i].dur;
+    if (t <= d) {
+      if (smooth.checked && frames.length > 2) {
+        const n = frames.length, at = k => loop.checked ? frames[(k + n) % n] : frames[Math.max(0, Math.min(n - 1, k))];
+        return curve(at(i - 1), frames[i], at(i + 1), at(i + 2), d > 0 ? t / d : 1);
+      }
+      return blend(frames[i], frames[last ? 0 : i + 1], d > 0 ? t / d : 1);
+    }
+    t -= d;
+  }
+  return frames[frames.length - 1];
+}
+
+// ---------------------------------------------------------------- export / import
+function exportData() {
+  const R = v => Math.round(v / DEG * 100) / 100;
+  let time = 0;
+  const out = { format: 'iafvivo-anim-1', name: animName.value.trim() || 'animacao', loop: loop.checked, smooth: smooth.checked,
+    note: 'graus, mudanca sobre a pose de descanso (' + RIG.note + '); lift em unidades do modelo, + = sobe', frames: [] };
+  for (const f of frames) {
+    const fb = {};
+    for (const [n, d] of Object.entries(f.bones)) if (d.some(v => Math.abs(v) > 1e-4)) fb[n] = d.map(R);
+    out.frames.push({ time: Math.round(time * 1000) / 1000, bones: fb, lift: f.lift });
+    time += +f.dur;
+  }
+  out.length = Math.round(time * 1000) / 1000;
+  return JSON.stringify(out, null, 1);
+}
+exportBtn();
+function exportBtn() {
+  copy.onclick = async () => { out.value = exportData(); out.select(); try { await navigator.clipboard.writeText(out.value); copy.textContent = 'Copiado!'; } catch (e) { try { document.execCommand('copy'); copy.textContent = 'Copiado!'; } catch (e2) { copy.textContent = 'Selecione e copie'; } } setTimeout(() => copy.textContent = 'Copiar texto', 1500); };
+  document.getElementById('import').onclick = () => file.click();
+  file.onchange = async () => {
+    const f = file.files[0]; if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      snapshot();
+      frames = d.frames.map((fr, i) => ({ bones: Object.fromEntries(Object.entries(fr.bones || {}).map(([n, v]) => [n, v.map(x => x * DEG)])),
+        lift: fr.lift || 0, dur: i + 1 < d.frames.length ? d.frames[i + 1].time - fr.time : (d.length ? d.length - fr.time : 0.3) || 0.3 }));
+      animName.value = d.name || animName.value; loop.checked = !!d.loop; smooth.checked = !!d.smooth; cur = 0; refresh(); drawFrames(); save();
+    } catch (e) { alert('Não consegui ler esse arquivo.'); }
+    file.value = '';
+  };
+}
+
+// ---------------------------------------------------------------- draw
+function apply(p) {
+  const W = worldOf(p);
+  for (const [n, m] of Object.entries(meshes)) m.matrix.copy(W[n]);
+  for (const h of HANDLES) {
+    h.visible = showHandles.checked && !playing && (showFingers.checked || !FINGERS.includes(h.userData.bone));
+    h.position.copy(root.localToWorld(endWorld(W, h.userData.bone)));
+    h.scale.setScalar(+hSize.value);
+  }
+  return W;
+}
+function refresh() {
+  apply(playing ? poseAt(playT) : pose());
+  if (playing && tc.object) tc.detach();
+  placeProxy();
+  const on = onion.checked && !playing;
+  [cur - 1, cur + 1].forEach((i, k) => {
+    const g = ghosts[k];
+    g.visible = on && i >= 0 && i < frames.length;
+    if (g.visible) { g.geometry.dispose(); g.geometry = new THREE.BufferGeometry(); g.geometry.setAttribute('position', new THREE.Float32BufferAttribute(stickFigure(worldOf(frames[i])), 3)); }
+  });
+  syncSliders();
+}
+onion.onchange = refresh; showHandles.onchange = refresh; showFingers.onchange = refresh;
+animName.onchange = save; loop.onchange = save; smooth.onchange = save;
+
+function resize() {
+  const r = view.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(view);
+let last = performance.now();
+function loopFn(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing) {
+    playT += dt; apply(poseAt(playT));
+    const total = frames.reduce((s, f, i) => s + (i < frames.length - 1 ? +f.dur : 0), 0);
+    if (!loop.checked && playT > total + 0.4) stop();
+  }
+  controls.update(); renderer.render(scene, camera);
+  requestAnimationFrame(loopFn);
+}
+$('smallHelp').textContent = RIG.smallHelp; if (!FINGERS.length) showFingers.closest('.row').style.display = 'none';
+load(); resize(); setMode('rotate'); syncSelection(); refresh(); drawFrames();
+requestAnimationFrame(loopFn);
+</script>
+</body>
+</html>
