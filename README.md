@@ -12,7 +12,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | Pasta | O que é |
 |---|---|
 | `releases/` | O jar 0.60.14 antigo, feito à mão. As versões novas saem na página **Releases** do GitHub (ver abaixo). |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.64.0**. |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.65.0**. |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
@@ -70,6 +70,12 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
   `danca_virada`; o de cima estica as garras, `danca_garras_cima`). Presos pelas garras giram devagar no ar, um batendo
   as asas enquanto o outro plana, revezando; depois soltam e voam espelhados mais um pouco. Números na seção
   `danca_aerea`. As partes `_entrar`, `_agarrado` e `_soltar` são geradas das duas animações aprovadas.
+- 0.65.0: ajustes depois do teste do Victor. Carinho só cabeça com cabeça (os dois se viram e batem as cabeças). O par
+  entra no agarrão do parceiro contra outro dragão de mais longe e mais rápido. Dança aérea mais rápida, a uns 50 blocos
+  do chão, começa mais cedo e mais vezes, às vezes planam com as pontas das asas encostadas antes da passagem, e
+  presos pelas garras seguem andando enquanto giram. Seguindo no ar, o mais novo ganha impulso para acompanhar o mais
+  velho e, se o mais velho para no ar, para do lado em vez de rodear. Os dois não se atravessam mais (se afastam
+  quando ficam colados). Comida assada também na aba de itens do Ice and Fire no criativo.
 
 O build do GitHub confere o jar compilado contra o 0.60.14 de `releases/`: mesmas classes e mesmas assinaturas,
 fora `Ride.K_LANDED` e `Flight.travel0`, que só mudam a forma do código.

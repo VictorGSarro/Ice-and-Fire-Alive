@@ -88,7 +88,7 @@ public final class Pair {
         boolean air = Goals.air(d);
         // its partner locked with that dragon in the air: it clings on from the other side
         if (Grapple.partner(f) == m && !Grapple.locked(d)) {
-            if (air && d.distanceTo(f) < Grapple.reach(d, f) * 1.5) { Grapple.join(d, f); return; }
+            if (d.distanceTo(f) < Grapple.reach(d, f) * Num.par_briga_juntar_alcance && Grapple.join(d, f)) return;
             Goals.flyTo(d, f.position().add(0, f.getBbHeight() + 4, 0));
             return;
         }
@@ -231,6 +231,24 @@ public final class Pair {
         }
     }
 
+    // ---------------------------------------------------------------- room between them
+    /** never through each other: closer than their bodies allow, it moves itself off (each of the two does) */
+    static void space(EntityDragonBase d) {
+        if (bedded(d) || Dance.dancing(d) || Grapple.locked(d) || d.isSleeping() || d.isPassenger() || !d.isAlive() || NUZZLED.containsKey(d)) return;
+        EntityDragonBase m = Roars.mate(d);
+        if (m == null || m.level() != d.level() || bedded(m) || Dance.dancing(m) || NUZZLED.containsKey(m) || m.isPassenger()) return;
+        double need = (d.getBbWidth() + m.getBbWidth()) * 0.5 * Num.par_espaco;
+        boolean air = Goals.air(d) && Goals.air(m);
+        Vec3 away = d.position().subtract(m.position());
+        if (!air) away = away.multiply(1, 0, 1);
+        if (!air && Math.abs(d.getY() - m.getY()) > Math.max(d.getBbHeight(), m.getBbHeight())) return;    // one over the other on a slope: not touching
+        double dist = away.length();
+        if (dist >= need) return;
+        if (dist < 1e-3) away = new Vec3(d.getUUID().getLeastSignificantBits() > m.getUUID().getLeastSignificantBits() ? 1 : -1, 0, 0); else away = away.scale(1 / dist);
+        double k = Math.min(0.4, (need - dist) * 0.25 + 0.05);
+        d.move(net.minecraft.world.entity.MoverType.SELF, away.scale(k));
+    }
+
     @EventBusSubscriber(modid = IafVivo.MODID)
     public static final class Events {
         @SubscribeEvent
@@ -239,6 +257,8 @@ public final class Pair {
             if (!(e.getEntity() instanceof EntityDragonBase d) || d.level().isClientSide) return;
             Bed b = BEDS.get(d);
             if (b != null) { keep(d, b); return; }
+            if (d.tickCount % 2 == 0) space(d);
+            if (d.tickCount % 5 == 1) { EntityDragonBase mm = Roars.mate(d); if (mm != null && Grapple.locked(mm)) help(d, mm); }   // its partner in a hold: it comes in quickly
             if (d.tickCount % 20 != 11) return;
             if (Orders.tag(d).getBoolean("pairSleep")) release(d, false);     // was lying with its partner when the world was saved
             EntityDragonBase m = Roars.mate(d);
@@ -291,7 +311,19 @@ public final class Pair {
                 // in the air after it: a little behind and to the side, at its height
                 Vec3 back = flat > 1e-3 ? new Vec3(-dx / flat, 0, -dz / flat) : Vec3.ZERO;
                 Vec3 at = m.position().add(back.scale(keep)).add(0, leaderAir ? 0 : 6, 0);
+                Vec3 lv = m.getDeltaMovement();
+                if (leaderAir && lv.horizontalDistance() < 0.06 && flat < keep * 1.6) {
+                    // the leader holds still in the air: it holds still beside it too (no circling round it)
+                    if (!d.isHovering()) { d.setFlying(false); d.setHovering(true); }
+                    d.setDeltaMovement(d.getDeltaMovement().scale(0.5));
+                    d.flightManager.setFlightTarget(d.position());
+                    return;
+                }
                 Goals.flyTo(d, at);
+                // as fast as the leader, whatever their sizes: the gap closes with a push on top of its own flight
+                Vec3 gap = at.subtract(d.position());
+                double g = gap.length();
+                if (Goals.air(d) && g > 2.0) d.move(net.minecraft.world.entity.MoverType.SELF, gap.scale(Math.min(Num.segue_alcance_extra, (g - 2.0) * 0.05 + lv.length() * 0.5) / g));
                 return;
             }
             if (Goals.air(d)) {
@@ -301,7 +333,12 @@ public final class Pair {
                 if (d.getY() - spot.y > 3) Goals.flyTo(d, spot.add(0, 1.5, 0)); else Goals.land(d);
                 return;
             }
-            if (d.getNavigation().isDone() || --repath <= 0) { d.getNavigation().moveTo(m, flat > keep + Num.segue_correr_distancia ? 1.3 : 1.0); repath = 20; }
+            if (d.getNavigation().isDone() || --repath <= 0) {
+                // to a spot just behind it on its side, not into it
+                double k = flat > 1e-3 ? Math.max(0, flat - keep) / flat : 0;
+                d.getNavigation().moveTo(d.getX() + dx * k, m.getY(), d.getZ() + dz * k, flat > keep + Num.segue_correr_distancia ? 1.3 : 1.0);
+                repath = 20;
+            }
         }
     }
 
@@ -378,12 +415,10 @@ public final class Pair {
                 if (flat <= touch()) {
                     d.getNavigation().stop();
                     face(d, m);
-                    float big = Math.max(Stride.size(d), Stride.size(m)), small = Math.max(0.3f, Math.min(Stride.size(d), Stride.size(m)));
-                    rub = big / small <= Num.cabecada_esfregar_razao;
-                    // a little off the other's head, so the bump lands on its cheek and they can slide past
-                    d.setYRot(d.getYRot() + (d.getRandom().nextBoolean() ? 22f : -22f)); d.yBodyRot = d.getYRot();
-                    Acts.play(d, act(d, m, rub), 0, 0, m);
-                    if (rub && !Acts.locked(m)) { m.getNavigation().stop(); face(m, d); Acts.play(m, act(m, d, true), 0, 0, d); }
+                    rub = false;                                   // for now head with head only (Victor)
+                    // head with head: both turn to each other and bump
+                    Acts.play(d, act(d, m, false), 0, 0, m);
+                    if (!Acts.locked(m) && calm(m)) { m.getNavigation().stop(); face(m, d); Acts.play(m, act(m, d, false), 0, 0, d); }
                     phase = 1; t = 0;
                     until = d.level().getGameTime() + (long) (Acts.length(rub ? Acts.NUZZLE_RUB : Acts.NUZZLE, 0) * 20) + 5;
                     NUZZLED.put(m, until);

@@ -15,8 +15,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
- * The pair's dance in the air (both left to wander, one of them up already), as eagles court:
- * a spiral climb side by side, a stretch flying as each other's mirror image, a dive together, then a pass close
+ * The pair's dance in the air (both left to wander, one of them up already), as eagles court, fast, about 50 blocks
+ * over the ground: a spiral to that height, a stretch flying as each other's mirror image, a dive together, now and
+ * then gliding as one with their wingtips touching, then a pass close
  * over each other: the lower one rolls onto its back, both reach out and the talons lock; held together they turn
  * slowly in the air, one beating its wings while the other glides and then the other way round; they let go and fly
  * mirrored a little longer before each goes its own way.
@@ -26,7 +27,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 public final class Dance {
     private Dance() {}
 
-    static final int SPIRAL = 0, MIRROR = 1, DIVE = 2, PASS = 3, LOCKED = 4, LET_GO = 5, MIRROR2 = 6, DONE = 7;
+    static final int SPIRAL = 0, MIRROR = 1, DIVE = 2, PASS = 3, LOCKED = 4, LET_GO = 5, MIRROR2 = 6, DONE = 7, TIPS = 8;
     static final int PASS_TICKS = 18, LET_GO_TICKS = 20;          // the roll in (0.9 s) and out (1.0 s) of the animations
     static final int FLAP = 0, GLIDE = 1, DIVING = 2;
 
@@ -59,11 +60,11 @@ public final class Dance {
         if (dancing(d) || dancing(m) || !Pair.mover(d, m)) return;               // one of the two starts it, the smaller
         long now = d.level().getGameTime();
         Long next = NEXT.get(d);
-        if (next == null) { long n = now + Num.danca_intervalo_min / 2 + d.getRandom().nextInt(Math.max(1, Num.danca_intervalo_variacao)); NEXT.put(d, n); NEXT.put(m, n); return; }
+        if (next == null) { long n = now + Num.danca_primeira + d.getRandom().nextInt(Math.max(1, Num.danca_primeira)); NEXT.put(d, n); NEXT.put(m, n); return; }
         if (now < next || !free(d) || !free(m) || !(up(d) || up(m)) || m.level() != d.level() || m.distanceTo(d) > Num.danca_distancia) return;
         Vec3 c = d.position().add(m.position()).scale(0.5);
         double y = Math.max(d.getY(), m.getY()) + 4;
-        if (ground(d, c.x, c.z) > y - Num.danca_altura_min) return;              // no open sky over them: some other time
+        if (ground(d, c.x, c.z) > y + 2) return;                                    // under something: some other time
         D x = new D(d, m);
         x.c = new Vec3(c.x, y, c.z);
         x.ang = Math.atan2(d.getZ() - c.z, d.getX() - c.x);
@@ -88,6 +89,8 @@ public final class Dance {
     static double beside(D x) { return (x.low.getBbWidth() + x.high.getBbWidth()) * 0.55 + 1.0; }
     /** belly to belly, the talons meeting between them: how far apart their middles are */
     static double stack(D x) { return (x.low.getBbHeight() + x.high.getBbHeight()) * 0.5 * Num.danca_agarrado_folga; }
+    /** wingtip to wingtip: their middles a wingspan apart (half of each) */
+    static double tips(D x) { return Num.danca_envergadura * (Stride.size(x.low) + Stride.size(x.high)) / 16.0; }
     static Vec3 fwd(double h) { return new Vec3(Math.cos(h), 0, Math.sin(h)); }
     static Vec3 left(double h) { return new Vec3(Math.sin(h), 0, -Math.cos(h)); }
 
@@ -99,7 +102,8 @@ public final class Dance {
             case SPIRAL -> {
                 double r = radius(x);
                 x.ang += v / r;
-                x.c = x.c.add(0, Num.danca_subida / (double) Math.max(1, Num.danca_espiral), 0);
+                double want = ground(x.low, x.c.x, x.c.z) + Num.danca_altura, left = Math.max(1, Num.danca_espiral - x.t);
+                x.c = x.c.add(0, Mth.clamp((want - x.c.y) / left, -v * 0.6, v * 0.6), 0);        // up (or down) to its height over the ground
                 x.heading = x.ang + Math.PI / 2;
                 if (x.t >= Num.danca_espiral) next(x, MIRROR);
             }
@@ -110,9 +114,14 @@ public final class Dance {
             }
             case DIVE -> {
                 x.heading += Math.toRadians(Num.danca_curva * 0.5);
-                x.c = x.c.add(fwd(x.heading).scale(v * 1.2)).add(0, -v * 0.8, 0);
+                x.c = x.c.add(fwd(x.heading).scale(v * 1.2)).add(0, -v * 0.5, 0);
                 boolean low = x.c.y - ground(x.low, x.c.x, x.c.z) < Num.danca_altura_min + stack(x) * 2;
-                if (x.t >= Num.danca_mergulho || low) next(x, PASS);
+                if (x.t >= Num.danca_mergulho || low) next(x, x.low.getRandom().nextDouble() < Num.danca_pontas_chance ? TIPS : PASS);
+            }
+            case TIPS -> {
+                x.heading += Math.toRadians(Num.danca_curva * 0.4);
+                x.c = x.c.add(fwd(x.heading).scale(v * 0.8)).add(0, -0.04, 0);
+                if (x.t >= Num.danca_pontas) next(x, PASS);
             }
             case PASS -> {
                 x.c = x.c.add(fwd(x.heading).scale(v * 0.7));
@@ -125,7 +134,7 @@ public final class Dance {
             }
             case LOCKED -> {
                 x.heading += 2 * Math.PI / Math.max(20, Num.danca_giro_volta);
-                x.c = x.c.add(fwd(x.heading).scale(0.08)).add(0, -Num.danca_agarrado_queda, 0);
+                x.c = x.c.add(fwd(x.heading).scale(Num.danca_agarrado_frente)).add(0, -Num.danca_agarrado_queda, 0);
                 if (x.c.y - ground(x.low, x.c.x, x.c.z) < Num.danca_altura_min) next(x, LET_GO);   // nearly down: let go now
                 else if (x.t >= Num.danca_agarrado) next(x, LET_GO);
             }
@@ -138,6 +147,7 @@ public final class Dance {
         // the wings: flapping; held together they take turns, one beating, the other gliding; diving, folded
         int wl = FLAP, wh = FLAP;
         if (x.phase == DIVE) { wl = DIVING; wh = DIVING; }
+        else if (x.phase == TIPS) { wl = GLIDE; wh = GLIDE; }                     // wingtip to wingtip, gliding as one
         else if (x.phase == LOCKED) {
             boolean lowBeats = (x.t / Math.max(10, Num.danca_bater_planar)) % 2 == 0;
             wl = lowBeats ? FLAP : GLIDE; wh = lowBeats ? GLIDE : FLAP;
@@ -145,6 +155,7 @@ public final class Dance {
             boolean glide = (x.t / 50) % 2 == 1;                          // flying along: now and then both glide, as one
             wl = glide ? GLIDE : FLAP; wh = wl;
         }
+        if (x.t % 40 == 0) { x.wingLow = -1; x.wingHigh = -1; }                    // told again now and then (someone may have just come near)
         if (wl != x.wingLow) { x.wingLow = wl; Acts.play(x.low, Acts.DANCE, wl, 0, x.high); }
         if (wh != x.wingHigh) { x.wingHigh = wh; Acts.play(x.high, Acts.DANCE, wh, 0, x.low); }
     }
@@ -163,6 +174,7 @@ public final class Dance {
                 double k = Mth.clamp(x.t / (double) PASS_TICKS, 0, 1), gap = stack(x) * 0.5 + 6 * (1 - k * k);
                 yield x.c.add(0, low ? -gap : gap, 0);
             }
+            case TIPS -> x.c.add(left(x.heading).scale(tips(x) * 0.5 * s));
             case LOCKED -> x.c.add(0, (low ? -0.5 : 0.5) * stack(x), 0);
             case LET_GO -> {
                 double k = Mth.clamp(x.t / (double) LET_GO_TICKS, 0, 1), gap = stack(x) * 0.5 + 5 * k;

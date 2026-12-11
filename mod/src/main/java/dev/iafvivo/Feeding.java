@@ -218,6 +218,9 @@ public final class Feeding {
         @SubscribeEvent
         public static void tabs(BuildCreativeModeTabContentsEvent e) {
             if (e.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) e.accept(ROASTED.get());
+            // and in Ice and Fire's own items tab
+            else if (e.getTab().getDisplayName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                    && tc.getKey().equals("itemGroup.iceandfire.items")) e.accept(ROASTED.get());
         }
     }
 }
