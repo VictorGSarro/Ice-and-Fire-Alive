@@ -94,8 +94,23 @@ public final class Pair {
         boolean air = Goals.air(d);
         // its partner locked with that dragon in the air: it clings on from the other side
         if (Grapple.partner(f) == m && !Grapple.locked(d)) {
-            if (d.distanceTo(f) < Grapple.reach(d, f) * Num.par_briga_juntar_alcance && Grapple.join(d, f)) return;
-            Goals.flyTo(d, f.position().add(0, f.getBbHeight() + 4, 0));
+            double dist = d.distanceTo(f);
+            if (dist < Grapple.reach(d, f) * Num.par_briga_juntar_alcance && Grapple.join(d, f)) return;
+            // straight in to the held one's far side (its own flight would circle and stop short): a fixed spot by
+            // their sizes, flown to directly
+            Vec3 c = f.position().add(0, f.getBbHeight() * 0.5, 0);
+            Vec3 away = c.subtract(m.position().add(0, m.getBbHeight() * 0.5, 0));
+            away = away.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : away.normalize();
+            Vec3 slot = c.add(away.scale(Grapple.reach(d, f) * 0.8));
+            if (!Goals.air(d)) { Goals.flyTo(d, slot); return; }
+            d.flightManager.setFlightTarget(slot);
+            Vec3 to = slot.subtract(d.position());
+            double k = to.length();
+            if (k > 1e-3) {
+                d.move(net.minecraft.world.entity.MoverType.SELF, to.scale(Math.min(Num.par_briga_aproximar, 0.3 + 0.06 * k) / k));
+                float yaw = (float) Math.toDegrees(Math.atan2(c.z - d.getZ(), c.x - d.getX())) - 90f;
+                d.setYRot(yaw); d.yBodyRot = yaw; d.yHeadRot = yaw;
+            }
             return;
         }
         // far off: it flies there
@@ -310,7 +325,7 @@ public final class Pair {
             Walk w = WALKS.get(d);
             if (w != null) { walk(d, w); return; }
             if (d.tickCount % 2 == 0) space(d);
-            if (d.tickCount % 5 == 1) { EntityDragonBase mm = Roars.mate(d); if (mm != null && Grapple.locked(mm)) help(d, mm); }   // its partner in a hold: it comes in quickly
+            { EntityDragonBase mm = Roars.mate(d); if (mm != null && Grapple.partner(mm) != null) help(d, mm); }   // its partner in a hold: it comes in at once
             if (d.tickCount % 20 != 11) return;
             if (Orders.tag(d).getBoolean("pairSleep")) release(d, false);     // was lying with its partner when the world was saved
             EntityDragonBase sp = sleepPartner(d);

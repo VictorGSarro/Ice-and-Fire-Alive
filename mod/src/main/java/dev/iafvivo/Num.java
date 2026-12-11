@@ -157,6 +157,7 @@ public final class Num {
     @V(value = "Ajuda na briga: voa até o inimigo quando está mais longe que isto (mais a largura do dragão).", min = 0, max = 1000) public static double par_briga_voar_distancia = 32.0;
     @V(value = "Ajuda na briga: chega voando a esta altura acima do inimigo.", min = 0, max = 100) public static double par_briga_voar_altura = 6.0;
     @V(value = "Ajuda na briga: entra no agarrão do parceiro quando está a menos disto vezes o alcance do agarrão.", min = 0, max = 20) public static double par_briga_juntar_alcance = 3.0;
+    @V(value = "Ajuda na briga: velocidade máxima (blocos por tick) voando direto até o agarrão do parceiro.", min = 0, max = 5) public static double par_briga_aproximar = 1.4;
     @V(value = "Mais novo seguindo o mais velho: blocos de folga somados às larguras dos dois.", min = 0, max = 100) public static double segue_folga = 4.0;
     @V(value = "Mais novo seguindo: levanta voo para alcançar quando o mais velho está mais longe que isto.", min = 0, max = 1000) public static double segue_voar_distancia = 40.0;
     @V(value = "Mais novo seguindo: corre quando está mais longe que a folga mais isto.", min = 0, max = 1000) public static double segue_correr_distancia = 12.0;

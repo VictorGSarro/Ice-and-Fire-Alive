@@ -102,7 +102,9 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
 - 0.72.2: revisão de conflitos. Dragão mandado ficar (sentado, seguindo) não fica mais levantando e deitando sem parar
   junto do parceiro dormindo; seguindo o parceiro no ar não é empurrado para longe quando o líder desacelera; em combate
   e indo para o ninho não é empurrado no ar; seguindo o parceiro não troca o caminho por voo; não para para farejar no
-  meio de uma cabeçada ou seguindo o parceiro.
+  meio de uma cabeçada ou seguindo o parceiro. O parceiro entra no agarrão em combate: voa direto para o outro lado do
+  inimigo preso (ponto fixo pelo tamanho) em vez de rodear e parar longe, e o pairar não o empurra mais para fora dali.
+  Sono abraçado: o dragão que chega depois não treme mais (ele ficava trocando entre dormindo e acordado a cada tick).
 - 0.72.1: aprovada e no jogo a pose `dormir_por_baixo` com as asas dobradas deitadas no chão.
 - 0.72.0: dedos das asas sem balanço (como antes). Cabeçada de carinho: os dois param e ficam rosto com rosto num ponto
   de encontro pelo tamanho. Sono em par: só o menor dorme em cima; do mesmo tamanho dormem de lado (abraço); deitados

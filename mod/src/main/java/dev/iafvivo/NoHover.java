@@ -19,9 +19,11 @@ public final class NoHover {
     private static final Map<EntityDragonBase, Integer> STILL = java.util.Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<EntityDragonBase, Integer> SLOW = java.util.Collections.synchronizedMap(new WeakHashMap<>());
 
+    /** coming in to its partner's hold: it steers itself there */
+    static boolean mateInHold(EntityDragonBase d) { EntityDragonBase m = Roars.mate(d); return m != null && Grapple.partner(m) != null; }
     static boolean own(EntityDragonBase d) {
         return d.isAlive() && !d.isModelDead() && !(d.getControllingPassenger() instanceof Player) && !d.isVehicle() && !d.isPassenger()
-                && !FluteDown.descending(d) && !Ground.flyingDown(d) && !Roam.arriving(d) && !Dance.dancing(d) && !Grapple.locked(d) && !d.isSleeping() && !d.isInWater();
+                && !FluteDown.descending(d) && !Ground.flyingDown(d) && !Roam.arriving(d) && !mateInHold(d) && !Dance.dancing(d) && !Grapple.locked(d) && !d.isSleeping() && !d.isInWater();
     }
 
     /** flying along on its own it never slows to a standstill: nearly stopped, it flies on ahead (a gentle turn) */

@@ -296,6 +296,10 @@ public final class Alive {
         if (s.eatAt > 0 && age >= s.eatAt) { s.eatAt = 0; if (!Moves.acting(s.mv)) Moves.start(s.mv, new Clip[]{Clip.EAT}, null, 0.2f, 0); }
         // acts: what the server sent (eating, stroked, refusing, the fall), and Ice and Fire's eating and roaring as ours
         ActClient.take(d, s.mv);
+        // lying with its partner it is asleep, whatever the flag says this tick: held in place off its own feet, Ice and
+        // Fire keeps waking it and the hold puts it back to sleep, and every flip would swap the whole body between
+        // the sleeping and the awake layers (the shaking in the hug)
+        if (s.mv.mode == 7 && Moves.acting(s.mv)) asleep = true;
         // taken to the air again: whatever was left of a fall (lying, getting up) is dropped at once (no flying lying down)
         if ((d.isFlying() || d.isHovering()) && Moves.acting(s.mv) && s.mv.mode == 2) {
             Clip c = Moves.actClip(s.mv);
