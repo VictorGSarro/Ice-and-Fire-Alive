@@ -273,8 +273,9 @@ public final class Pair {
         EntityDragonBase m = w.m;
         long now = d.level().getGameTime();
         if (!m.isAlive() || m.isRemoved() || !m.isSleeping() || m.level() != d.level() || d.getTarget() != null || d.isVehicle() || d.hurtTime > 0) { stopWalk(d, false); return; }
-        if (now > w.until) { giveUp(d, w); return; }
         if (d.isSleeping()) d.setInSittingPose(false);
+        if (Posture.changing(d)) { w.last = null; w.stuck = 0; return; }   // getting up first: only then it turns and walks (not counted as stuck)
+        if (now > w.until) { giveUp(d, w); return; }
         Vec3 g = beside(d, m, w.side, w.top ? 0.5 : Num.sono_lado_encosto);
         Vec3 to = new Vec3(g.x - d.getX(), 0, g.z - d.getZ());
         double dist = to.length();

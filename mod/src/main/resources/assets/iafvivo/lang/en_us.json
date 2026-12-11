@@ -131,5 +131,14 @@
   "iafvivo.food.today": "Eaten today: %s / %s",
   "iafvivo.food.will_grow": "Will grow at the end of the day",
   "iafvivo.food.wont_grow": "Has not eaten enough to grow yet",
-  "iafvivo.food.double": "Double days kept: %s/4"
+  "iafvivo.food.double": "Double days kept: %s/4",
+  "key.iafvivo.climb": "Grab / climb a big monster",
+  "iafvivo.boss.stagger": "Stagger",
+  "iafvivo.boss.downed": "Down!",
+  "iafvivo.boss.shaking": "Shaking!",
+  "iafvivo.climb.hold": "HOLD ON (Shift)!",
+  "iafvivo.climb.holding": "Holding tight...",
+  "iafvivo.climb.help": "W A S D climb · attack strikes · Shift holds · Space leaps off",
+  "iafvivo.climb.tired": "Too tired to grab on right now",
+  "iafvivo.climb.slipped": "Your grip gave out"
 }

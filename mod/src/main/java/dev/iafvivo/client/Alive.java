@@ -143,6 +143,12 @@ public final class Alive {
     public static void apply(TabulaModel model, EntityDragonBase d, float age) {
         if (d == null || d.level() == null) return;
         applyAlive(model, d, age);
+        if (dev.iafvivo.Boss.shaking(d)) {          // someone climbing it: it shakes them off, the whole body heaving
+            add(model, "BodyUpper", 0.08f * Mth.sin(age * 1.4f), 0.14f * Mth.sin(age * 1.9f), 0.26f * Mth.sin(age * 1.3f));
+            add(model, "Neck1", 0.15f * Mth.sin(age * 1.6f + 1f), 0.3f * Mth.sin(age * 1.1f), 0f);
+            add(model, "Tail1", 0f, 0.35f * Mth.sin(age * 1.2f + 2f), 0f);
+            add(model, "Tail2", 0f, 0.3f * Mth.sin(age * 1.2f + 2.6f), 0f);
+        }
         Mouth.update(model, d, age - (float) Math.floor(age));   // flames leave from the drawn mouth
         seat(model, d, age - (float) Math.floor(age));
         holdBreath(d);

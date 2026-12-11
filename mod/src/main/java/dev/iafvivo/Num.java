@@ -307,6 +307,36 @@ public final class Num {
     @V(value = "Ticks que o parceiro segue depois de chamado (20 = 1 s).", min = 100, max = 24000) public static int par_chamado_tempo = 1200;
     @V(value = "Distância máxima (blocos) do parceiro para ele ser chamado.", min = 4, max = 128) public static double par_chamado_raio = 32.0;
 
+    @S(value = "chefes", desc = "Monstros grandes como chefes (estilo Dragon's Dogma): barra de vida e de atordoamento, pontos fracos, atordoar e derrubar, fúria com pouca vida. Valem para o Ciclope e para os dragões a partir do estágio abaixo.")
+    @V(value = "Ligado: dragões e Ciclope viram chefes (barras, pontos fracos, escalada).") public static boolean chefes_ligado = true;
+    @V(value = "Estágio mínimo do dragão para ser chefe (e dar para escalar).", min = 1, max = 5) public static int chefe_dragao_estagio = 3;
+    @V(value = "Atordoamento: a barra enche com esta fração da vida máxima em dano (0,35 = 35% da vida em golpes comuns).", min = 0.02, max = 5) public static double chefe_atordoar_fracao = 0.35;
+    @V(value = "Atordoamento: segundos sem levar golpe até a barra começar a esvaziar.", min = 0, max = 60) public static double chefe_atordoar_espera = 4.0;
+    @V(value = "Atordoamento: quanto esvazia por segundo (fração da barra).", min = 0, max = 1) public static double chefe_atordoar_esvazia = 0.06;
+    @V(value = "Um golpe só que enche esta fração da barra faz o chefe cambalear (1,2 s parado).", min = 0.01, max = 1) public static double chefe_cambalear_golpe = 0.18;
+    @V(value = "Segundos caído quando a barra enche (o Ciclope senta no chão; o dragão cai, e cai do céu se estiver voando).", min = 0.5, max = 30) public static double chefe_caido_tempo = 5.0;
+    @V(value = "Caído: multiplicador do dano nos pontos fracos (exposto).", min = 1, max = 10) public static double chefe_caido_dano = 1.5;
+    @V(value = "Fúria: abaixo desta fração da vida o chefe fica mais rápido e bate mais forte.", min = 0, max = 1) public static double chefe_furia_vida = 0.4;
+    @V(value = "Fúria: multiplicador do dano que ele causa.", min = 1, max = 5) public static double chefe_furia_dano = 1.25;
+    @V(value = "Fúria: velocidade a mais (0,2 = +20%).", min = 0, max = 2) public static double chefe_furia_velocidade = 0.2;
+    @V(value = "Distância (blocos) em que a barra do chefe aparece para quem lutou com ele.", min = 8, max = 256) public static double chefe_barra_alcance = 48.0;
+    @V(value = "Segundos que a barra continua para quem bateu nele ou foi alvo dele.", min = 1, max = 600) public static double chefe_barra_lembra = 30.0;
+    @V(value = "Ciclope: tamanho no jogo (1 = a altura da caixa de colisão do Ice and Fire).", min = 0.2, max = 5) public static double ciclope_tamanho = 1.0;
+
+    @S(value = "escalada", desc = "Agarrar e escalar chefes (tecla G perto de um): andar com W A S D, golpear com o botão de ataque, segurar com SHIFT quando ele se sacode, pular fora com ESPAÇO. Caindo, rola ao tocar o chão e leva menos dano.")
+    @V(value = "Alcance (blocos) para agarrar a partir da beira do corpo dele.", min = 0.5, max = 10) public static double escalada_alcance = 2.5;
+    @V(value = "Velocidade escalando (blocos por segundo).", min = 0.2, max = 20) public static double escalada_velocidade = 2.4;
+    @V(value = "Fôlego (pega) máximo.", min = 10, max = 1000) public static double escalada_folego = 100.0;
+    @V(value = "Fôlego gasto por segundo só pendurado.", min = 0, max = 100) public static double escalada_gasto = 1.6;
+    @V(value = "Fôlego gasto por segundo segurando (SHIFT) enquanto ele se sacode.", min = 0, max = 200) public static double escalada_gasto_segurar = 16.0;
+    @V(value = "Fôlego gasto por golpe dado escalando.", min = 0, max = 100) public static double escalada_gasto_golpe = 4.0;
+    @V(value = "Fôlego recuperado por segundo no chão.", min = 0, max = 500) public static double escalada_recupera = 30.0;
+    @V(value = "Segundos com alguém escalando até ele se sacudir pela primeira vez.", min = 0.5, max = 60) public static double escalada_sacudir_primeiro = 3.0;
+    @V(value = "Segundos entre sacudidas (mais um sorteio de até metade disso).", min = 1, max = 120) public static double escalada_sacudir_intervalo = 7.0;
+    @V(value = "Segundos de cada sacudida.", min = 0.3, max = 10) public static double escalada_sacudir_tempo = 2.0;
+    @V(value = "Golpe escalando: multiplicador do dano do jogador.", min = 0, max = 10) public static double escalada_dano = 1.0;
+    @V(value = "Caindo de um chefe: o dano da queda é multiplicado por isto ao rolar no chão.", min = 0, max = 1) public static double escalada_rolar_dano = 0.4;
+
     // NUMBERS-END
 
     // =====================================================================================================

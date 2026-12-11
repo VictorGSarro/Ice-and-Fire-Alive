@@ -131,5 +131,14 @@
   "iafvivo.food.today": "Comeu hoje: %s / %s",
   "iafvivo.food.will_grow": "Vai crescer no fim do dia",
   "iafvivo.food.wont_grow": "Ainda não comeu o bastante para crescer",
-  "iafvivo.food.double": "Dias em dobro guardados: %s/4"
+  "iafvivo.food.double": "Dias em dobro guardados: %s/4",
+  "key.iafvivo.climb": "Agarrar / escalar monstro grande",
+  "iafvivo.boss.stagger": "Atordoamento",
+  "iafvivo.boss.downed": "Caído!",
+  "iafvivo.boss.shaking": "Se sacudindo!",
+  "iafvivo.climb.hold": "SEGURE (Shift)!",
+  "iafvivo.climb.holding": "Segurando firme...",
+  "iafvivo.climb.help": "W A S D escala · ataque golpeia · Shift segura · Espaço pula fora",
+  "iafvivo.climb.tired": "Sem fôlego para se agarrar agora",
+  "iafvivo.climb.slipped": "Sua pegada acabou"
 }

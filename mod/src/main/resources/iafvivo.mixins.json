@@ -30,13 +30,15 @@
     "DragonSlotsMixin",
     "DragonAgingMixin",
     "DragonGrowInvoker",
-    "DragonMateMixin"
+    "DragonMateMixin",
+    "FloatingAccess"
   ],
   "client": [
     "DragonAnimatorMixin",
     "FlameParticleMixin",
     "OutlineMixin",
-    "RagdollBreakMixin"
+    "RagdollBreakMixin",
+    "HumanoidPoseMixin"
   ],
   "injectors": {
     "defaultRequire": 1
