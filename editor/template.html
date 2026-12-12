@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>__TITLE__</title>
+<title>Animador</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root { --bg:#16181d; --panel:#1f232b; --line:#2e3440; --text:#e6e6e6; --dim:#9aa3b2; --acc:#e8a33d; --blue:#5aa9ff; }
@@ -45,10 +45,15 @@
 <body>
 <div id="app">
   <div id="view">
-    <div id="hint">Arraste a bolinha: o membro acompanha · Shift: só aquele osso · Ctrl+clique: anéis e setas · L: travar no lugar · roda/botão direito: câmera</div>
+    <div id="hint">Clique num bloco: aparecem a bolinha e os anéis dele · arraste a bolinha: o membro acompanha (Shift: só aquele bloco) · L: travar no lugar · arraste o fundo: girar a câmera</div>
     <div id="tip"></div>
   </div>
   <div id="side">
+    <h3>Modelo</h3>
+    <div class="row"><select id="modelSel" style="flex:1;min-width:0"></select></div>
+    <div class="btns"><button id="openModel" title="Um .bbmodel (Modded Entity, Box UV) vira o modelo animado aqui">Abrir do Blockbench…</button></div>
+    <input id="modelFile" type="file" accept=".bbmodel" style="display:none">
+
     <h3>Animação</h3>
     <div class="row"><label>Nome</label><input id="animName" type="text" value="minha_animacao" style="flex:1"></div>
     <div class="row"><label>Repetir</label><input id="loop" type="checkbox"></div>
@@ -69,19 +74,16 @@
       <button id="undo">Desfazer (Ctrl+Z)</button>
     </div>
     <div class="row"><label>Fantasma</label><input id="onion" type="checkbox" checked><span class="help">quadro anterior/próximo</span></div>
-    <div class="row"><label>Bolinhas</label><input id="showHandles" type="checkbox" checked></div>
-    <div class="row"><label>Dedos</label><input id="showFingers" type="checkbox"><span class="help" id="smallHelp">dedos da asa e do pé</span></div>
-    <div class="row"><label>Juntas</label><input id="allJoints" type="checkbox"><span class="help" id="jointsHelp">todas as outras juntas do modelo</span></div>
+    <div class="row"><label>Bolinhas</label><input id="showHandles" type="checkbox"><span class="help">todas (sem marcar: só a do bloco clicado)</span></div>
     <div class="row"><label>Tamanho</label><input id="hSize" type="range" min="0.3" max="3" step="0.1" value="1"></div>
 
-    <h3>Bolinha selecionada</h3>
+    <h3>Bloco selecionado</h3>
     <div class="help" id="selName" style="margin-bottom:6px"></div>
     <div class="btns">
       <button id="lockBtn">Travar (L)</button>
       <button id="selReset">Voltar ao descanso</button>
     </div>
-    <div class="help" style="margin-top:6px"><b>Ctrl + clique</b> na bolinha: controle de precisão</div>
-    <div class="btns" style="margin-top:4px">
+    <div class="btns" style="margin-top:6px">
       <button id="modeRot">Girar (R)</button>
       <button id="modeMove">Mover (T)</button>
       <button id="gizOff">Fechar (Esc)</button>
@@ -97,12 +99,13 @@
 
     <h3>Como usar</h3>
     <div class="help">
+      <b>Clique num bloco</b> do modelo: ele fica contornado e aparecem a bolinha dele e os anéis para girar. Numa junta (cotovelo, joelho, pescoço…) os anéis ficam na junta; num bloco solto (peito, barriga, olho…) ficam no centro do bloco. Clique no fundo para soltar.<br>
       <b>Bolinha amarela</b> (mão, pé, cabeça, ponta da cauda): arraste e o membro inteiro acompanha, com os ossos do mesmo tamanho.<br>
       <b>Bolinha azul</b> (juntas, dedos, mandíbula): arraste para mexer dali para trás. <b>Shift</b>: só aquele osso.<br>
       <b>Bolinha vermelha</b>: peito e quadril.<br>
-      <b>Bolinha verde</b> (marque <b>Juntas</b>): cada outra junta do modelo (olho, pupila, garras, dentes, chifres, espinhos…). Arraste para girar.<br>
+      <b>Bolinha verde</b>: os outros blocos (olho, pupila, garras, dentes, chifres, espinhos…). Arraste para girar.<br>
       <b>Travar</b> (L): a bolinha fica cinza e aquela parte fica presa no lugar, sem girar nem sair de onde está. As outras só se esticam até onde as juntas soltas alcançam: com o pescoço travado, puxar a cabeça mexe só a cabeça. Com um pé travado, inclinar o corpo dobra a perna e para quando ela não estica mais.<br>
-      <b>Ctrl + clique</b>: aparece o controle — anéis para girar, setas para mover a ponta (R/T alternam).<br>
+      <b>R / T</b>: anéis para girar ou setas para mover a ponta.<br>
       <b>Duplo clique</b> numa bolinha: volta aquele osso ao descanso.<br>
       Faça uma pose, aperte <b>+ Quadro</b>, mude a pose, e assim por diante — como no Pivot. <b>▶</b> toca.
     </div>
@@ -131,11 +134,21 @@ const $ = id => document.getElementById(id);
 const animName = $('animName'), loop = $('loop'), smooth = $('smooth'), bLift = $('bLift'), bLiftV = $('bLiftV'), tip = $('tip'), out = $('out'),
       file = $('file'), copy = $('copy'), onion = $('onion'), showHandles = $('showHandles'), mirRL = $('mirRL'), mirLR = $('mirLR'),
       resetPose = $('resetPose'), undo = $('undo'), addFrame = $('addFrame'), dupFrame = $('dupFrame'), delFrame = $('delFrame'),
-      prev = $('prev'), next = $('next'), play = $('play'), dur = $('dur'), showFingers = $('showFingers'),
-      hSize = $('hSize'), allJoints = $('allJoints'), selName = $('selName'), lockBtn = $('lockBtn'), selReset = $('selReset'), modeRot = $('modeRot'), modeMove = $('modeMove'), gizOff = $('gizOff');
-const MODEL = __MODEL__;
-const SKIN = "__SKIN__";
-// what kind of body this editor animates (dragon by default; the player and the monsters bring their own)
+      prev = $('prev'), next = $('next'), play = $('play'), dur = $('dur'),
+      hSize = $('hSize'), modelSel = $('modelSel'), openModel = $('openModel'), modelFile = $('modelFile'), selName = $('selName'), lockBtn = $('lockBtn'), selReset = $('selReset'), modeRot = $('modeRot'), modeMove = $('modeMove'), gizOff = $('gizOff');
+// every model this editor knows (the mod's own); one opened from Blockbench is kept in the browser
+const MODELS = __MODELS__;
+function pickKey() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  let s = null; try { s = localStorage.getItem('animador-modelo'); } catch (e) {}
+  for (const k of [h, s]) if (MODELS[k] || (k === 'arquivo' && stored())) return k;
+  return Object.keys(MODELS)[0];
+}
+function stored() { try { return JSON.parse(localStorage.getItem('animador-arquivo')); } catch (e) { return null; } }
+const KEY = pickKey(), ENTRY = KEY === 'arquivo' ? stored() : MODELS[KEY];
+const MODEL = ENTRY.model, SKIN = ENTRY.skin;
+document.title = ENTRY.title;
+// what kind of body this editor animates (the dragon's by default; the others bring their own)
 const RIG = Object.assign({
   store: 'dragon-anim',
   chains: { neck: ['Neck1', 'Neck2', 'Neck3', 'Head'], tail: ['Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5', 'Club'],
@@ -151,7 +164,7 @@ const RIG = Object.assign({
     Neck1: 'pescoço 1', Neck2: 'pescoço 2', Neck3: 'pescoço 3', Tail1: 'cauda 1', Tail2: 'cauda 2', Tail3: 'cauda 3', Tail4: 'cauda 4', Tail5: 'cauda 5',
     BodyUpper: 'peito', BodyLower: 'quadril' },
   smallHelp: 'dedos da asa e do pé', pairs: null, rootY: 24.016, cam: [70, 40, 70], target: [0, 14, 4], note: 'eixos do Tabula'
-}, __RIG__);
+}, ENTRY.rig);
 const DEG = Math.PI / 180;
 
 // ---------------------------------------------------------------- skeleton (model space: units, y down, head to -z)
@@ -171,10 +184,31 @@ const TOES = [];
 const POSABLE = new Set([...RIG.body, ...RIG.extra, ...Object.values(CHAINS).flat(), ...FINGERS].filter(n => bones[n]));
 // every other joint of the model (each part with its own pivot; a cube that only belongs to a part is no joint)
 const JOINTS = order.map(b => b.name).filter(n => !POSABLE.has(n) && !/#\d+$/.test(n) && !/_a\d+$/.test(n));
-const EDITABLE = [...POSABLE, ...JOINTS];
+const EDITABLE = [...POSABLE, ...JOINTS], EDIT_SET = new Set(EDITABLE);
+// the block a mesh belongs to: its own bone, or the nearest one above it that can be moved
+function ownerOf(n) { let k = n; while (k && !EDIT_SET.has(k)) k = bones[k].parent; return k; }
 
 // the end of a bone: the next joint of its chain, a named point, or the far face of its own box
 
+// the far end of a bone: the face of its own cubes (pieces '#k' included) farthest from its joint
+const TIP = {};
+for (const b of order) {
+  let best = null, bl = -1;
+  const look = (bb, M) => {
+    if (!bb.dim.some(v => v)) return;
+    const o = bb.off, d = bb.dim, c = [o[0] + d[0] / 2, o[1] + d[1] / 2, o[2] + d[2] / 2];
+    for (const f of [[o[0], c[1], c[2]], [o[0] + d[0], c[1], c[2]], [c[0], o[1], c[2]], [c[0], o[1] + d[1], c[2]], [c[0], c[1], o[2]], [c[0], c[1], o[2] + d[2]]]) {
+      const v = new THREE.Vector3(...f); if (M) v.applyMatrix4(M);
+      if (v.lengthSq() > bl) { bl = v.lengthSq(); best = v; }
+    }
+  };
+  look(b, null);
+  for (const k of b.children) if (/#\d+$/.test(k)) {
+    const kb = bones[k];
+    look(kb, new THREE.Matrix4().makeTranslation(kb.pos.x, kb.pos.y, kb.pos.z).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...kb.rest, 'ZYX'))));
+  }
+  TIP[b.name] = best || new THREE.Vector3();
+}
 function farFace(b) {
   const o = b.off, d = b.dim, c = [o[0] + d[0] / 2, o[1] + d[1] / 2, o[2] + d[2] / 2];
   const faces = [[o[0], c[1], c[2]], [o[0] + d[0], c[1], c[2]], [c[0], o[1], c[2]], [c[0], o[1] + d[1], c[2]], [c[0], c[1], o[2]], [c[0], c[1], o[2] + d[2]]];
@@ -189,7 +223,7 @@ function endLocal(name) {
   for (const ch of Object.values(CHAINS)) { const i = ch.indexOf(name); if (i >= 0 && i < ch.length - 1) return bones[ch[i + 1]].pos.clone(); }
   const kid = bones[name].children.find(k => /^finger/.test(k));
   if (kid) return bones[kid].pos.clone();
-  return farFace(bones[name]);
+  return TIP[name].clone();
 }
 
 // ---------------------------------------------------------------- poses: per bone, change from rest (rad, Tabula axes)
@@ -263,7 +297,7 @@ const meshes = {};
 for (const b of order) {
   if (b.dim[0] * b.dim[1] + b.dim[1] * b.dim[2] + b.dim[0] * b.dim[2] === 0) continue;
   const m = new THREE.Mesh(boxGeometry(b), mat);
-  m.matrixAutoUpdate = false; root.add(m); meshes[b.name] = m;
+  m.matrixAutoUpdate = false; m.userData.bone = b.name; root.add(m); meshes[b.name] = m;
 }
 
 // ghost of the frames before/after (stick figure)
@@ -284,7 +318,7 @@ function stickFigure(W) {
 
 // ---------------------------------------------------------------- handles
 const handleGroup = new THREE.Group(); scene.add(handleGroup);
-const HANDLES = [];
+const HANDLES = [], HANDLE_OF = {};
 const ends = RIG.ends;
 function chainOf(name) { for (const [k, ch] of Object.entries(CHAINS)) if (ch.includes(name)) return k; return null; }
 const LABEL = RIG.labels;
@@ -304,7 +338,7 @@ for (const n of EDITABLE) {
     new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.9 }));
   m.renderOrder = 10; m.userData = { bone: n, chain: ch, isEnd, body, joint };
   m.material.color.setHex(baseColor(m));
-  handleGroup.add(m); HANDLES.push(m);
+  handleGroup.add(m); HANDLES.push(m); HANDLE_OF[n] = m;
 }
 // locked bones are held in place: they keep where they are and how they are turned while anything else is edited;
 // remembered with the animation
@@ -413,10 +447,15 @@ function solveIK(p, joints, endBone, target) {
 
 // ---------------------------------------------------------------- dragging
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
-let drag = null;
+let drag = null, downAt = null;
+// a click on a block (not a drag of the camera) picks it
+function pickBlock(ev) {
+  setMouse(ev); ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(Object.values(meshes), false);
+  return hit.length ? ownerOf(hit[0].object.userData.bone) : null;
+}
 function setMouse(ev) { const r = renderer.domElement.getBoundingClientRect(); mouse.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1); }
 function pick(ev) {
-  if (!showHandles.checked) return null;
   setMouse(ev); ray.setFromCamera(mouse, camera);
   const hit = ray.intersectObjects(HANDLES.filter(h => h.visible), false);
   return hit.length ? hit[0].object : null;
@@ -424,9 +463,8 @@ function pick(ev) {
 renderer.domElement.addEventListener('pointerdown', ev => {
   if (ev.button !== 0 || playing || tc.dragging || tc.axis) return;
   const h = pick(ev);
-  if (!h) return;
-  select(h);
-  if (ev.ctrlKey || ev.metaKey) { attachGizmo(); return; }
+  if (!h) { downAt = { x: ev.clientX, y: ev.clientY }; return; }
+  select(h); attachGizmo();
   if (locked.has(h.userData.bone)) return;
   ev.preventDefault(); controls.enabled = false;
   snapshot();
@@ -457,14 +495,27 @@ function pullTo(p, n, ch, target, single) {
 }
 
 // ---------------------------------------------------------------- selection, lock, gizmo (Ctrl + click)
-function select(h) { selected = h; syncSelection(); }
+function select(h) { selected = h; syncSelection(); outline(); }
+// the picked block is outlined (each of its cubes)
+const edgeMat = new THREE.LineBasicMaterial({ color: 0xf2c14e, depthTest: false, transparent: true });
+let edges = [];
+function outline() {
+  for (const e of edges) { root.remove(e); e.geometry.dispose(); }
+  edges = [];
+  if (!selected) return;
+  const n = selected.userData.bone;
+  for (const [k, m] of Object.entries(meshes)) if (ownerOf(k) === n) {
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), edgeMat);
+    e.matrixAutoUpdate = false; e.matrix.copy(m.matrix); e.renderOrder = 9; e.userData.mesh = m; root.add(e); edges.push(e);
+  }
+}
 function syncSelection() {
   for (const h of HANDLES) {
     const n = h.userData.bone;
     h.material.color.setHex(locked.has(n) ? 0x7d8590 : baseColor(h));
     h.material.opacity = h === selected ? 1 : 0.85;
   }
-  selName.textContent = selected ? label(selected.userData.bone) : 'nenhum (clique numa bolinha)';
+  selName.textContent = selected ? label(selected.userData.bone) : 'nenhum (clique num bloco do modelo)';
   lockBtn.textContent = selected && locked.has(selected.userData.bone) ? 'Destravar (L)' : 'Travar (L)';
   lockBtn.disabled = selReset.disabled = !selected;
 }
@@ -539,7 +590,14 @@ window.addEventListener('keydown', e => {
 });
 hSize.addEventListener('input', () => { refresh(); save(); });
 function endDrag() { if (drag) { drag = null; controls.enabled = true; save(); drawFrames(); } }
-renderer.domElement.addEventListener('pointerup', endDrag);
+renderer.domElement.addEventListener('pointerup', ev => {
+  if (downAt && !drag && !playing && Math.hypot(ev.clientX - downAt.x, ev.clientY - downAt.y) < 5) {
+    const n = pickBlock(ev);
+    if (n && HANDLE_OF[n]) { select(HANDLE_OF[n]); attachGizmo(); } else { select(null); tc.detach(); }
+    refresh();
+  }
+  downAt = null; endDrag();
+});
 renderer.domElement.addEventListener('pointercancel', endDrag);
 renderer.domElement.addEventListener('dblclick', ev => {
   const h = pick(ev); if (!h || locked.has(h.userData.bone)) return;
@@ -713,8 +771,9 @@ function exportBtn() {
 function apply(p) {
   const W = worldOf(p);
   for (const [n, m] of Object.entries(meshes)) m.matrix.copy(W[n]);
+  for (const e of edges) e.matrix.copy(e.userData.mesh.matrix);
   for (const h of HANDLES) {
-    h.visible = showHandles.checked && !playing && (showFingers.checked || !FINGERS.includes(h.userData.bone)) && (allJoints.checked || !h.userData.joint);
+    h.visible = !playing && (showHandles.checked || h === selected || locked.has(h.userData.bone));
     h.position.copy(root.localToWorld(endWorld(W, h.userData.bone)));
     h.scale.setScalar(+hSize.value);
   }
@@ -732,7 +791,7 @@ function refresh() {
   });
   syncSliders();
 }
-onion.onchange = refresh; showHandles.onchange = refresh; showFingers.onchange = refresh; allJoints.onchange = refresh;
+onion.onchange = refresh; showHandles.onchange = refresh;
 animName.onchange = save; loop.onchange = save; smooth.onchange = save;
 
 function resize() {
@@ -751,8 +810,83 @@ function loopFn(now) {
   controls.update(); renderer.render(scene, camera);
   requestAnimationFrame(loopFn);
 }
-$('smallHelp').textContent = RIG.smallHelp; if (!FINGERS.length) showFingers.closest('.row').style.display = 'none';
-if (!JOINTS.length) allJoints.closest('.row').style.display = 'none';
+// ---------------------------------------------------------------- models: pick one, or open one from Blockbench
+for (const [k, e] of Object.entries(MODELS)) modelSel.add(new Option(e.title.replace(/^Animador de /, ''), k));
+{ const st = stored(); if (st) modelSel.add(new Option(st.title.replace(/^Animador de /, '') + ' (Blockbench)', 'arquivo')); }
+modelSel.value = KEY;
+function useModel(k) { try { localStorage.setItem('animador-modelo', k); } catch (e) {} location.hash = k; location.reload(); }
+modelSel.onchange = () => useModel(modelSel.value);
+openModel.onclick = () => modelFile.click();
+modelFile.onchange = async () => {
+  const f = modelFile.files[0]; if (!f) return;
+  try {
+    const e = fromBlockbench(JSON.parse(await f.text()), f.name.replace(/\.bbmodel$/i, ''));
+    localStorage.setItem('animador-arquivo', JSON.stringify(e));
+    useModel('arquivo');
+  } catch (err) { alert('Não consegui abrir esse modelo: ' + err.message); }
+  modelFile.value = '';
+};
+// .bbmodel (Modded Entity, Box UV) -> the editor's model, as tools/rig/bbmodel_para_rig.py and montar_animadores.py do
+function fromBlockbench(m, fname) {
+  const els = Object.fromEntries((m.elements || []).map(e => [e.uuid, e])), groups = Object.fromEntries((m.groups || []).map(g => [g.uuid, g]));
+  const bonesR = [], cubesR = [], seen = new Set();
+  const walk = (nodes, parent) => {
+    for (const n of nodes) {
+      const uid = typeof n === 'string' ? n : n.uuid;
+      if (els[uid]) {
+        const e = els[uid]; if ((e.type || 'cube') !== 'cube') continue;
+        const c = { bone: parent, from: e.from, to: e.to, uv: e.uv_offset || [0, 0], inflate: e.inflate || 0, mirror: !!e.mirror_uv };
+        const r = e.rotation || [0, 0, 0];
+        if (r.some(a => Math.abs(a) > 1e-6)) { c.origin = e.origin || [0, 0, 0]; c.rot = r; }
+        cubesR.push(c); continue;
+      }
+      const g = typeof n === 'string' ? groups[n] : (groups[n.uuid] || n);
+      if (!g || !g.name) continue;
+      let name = g.name, k = 2; while (seen.has(name)) name = g.name + '_' + (k++);
+      seen.add(name);
+      bonesR.push({ name, parent, pivot: g.origin || [0, 0, 0], rot: g.rotation || [0, 0, 0] });
+      walk(typeof n === 'string' ? (g.children || []) : (n.children || g.children || []), name);
+    }
+  };
+  walk(m.outliner || [], null);
+  if (cubesR.some(c => c.bone === null) || !bonesR.length) {
+    bonesR.unshift({ name: 'root', parent: null, pivot: [0, 0, 0], rot: [0, 0, 0] });
+    cubesR.forEach(c => { if (c.bone === null) c.bone = 'root'; });
+    bonesR.slice(1).forEach(b => { if (b.parent === null) b.parent = 'root'; });
+  }
+  const by = Object.fromEntries(bonesR.map(b => [b.name, b]));
+  const turn = (v, r, o) => { const q = new THREE.Vector3(v[0] - o[0], v[1] - o[1], v[2] - o[2]).applyEuler(new THREE.Euler(r[0] * DEG, r[1] * DEG, r[2] * DEG, 'ZYX')); return [q.x + o[0], q.y + o[1], q.z + o[2]]; };
+  let low = 1e9, high = -1e9;
+  for (const c of cubesR) for (let i = 0; i < 8; i++) {
+    let p = [0, 1, 2].map(k => (i >> k & 1 ? c.to : c.from)[k]);
+    if (c.rot) p = turn(p, c.rot, c.origin);
+    for (let b = by[c.bone]; b; b = by[b.parent]) p = turn(p, b.rot, b.pivot);
+    low = Math.min(low, p[1]); high = Math.max(high, p[1]);
+  }
+  const res = m.resolution || { width: 64, height: 64 };
+  const out = [], own = {};
+  for (const c of cubesR) (own[c.bone] = own[c.bone] || []).push(c);
+  const box = (c, o) => ({ off: [o[0] - c.to[0], o[1] - c.to[1], c.from[2] - o[2]], dim: [0, 1, 2].map(i => c.to[i] - c.from[i]), tx: [...c.uv], mir: c.mirror, sc: [1, 1, 1], mc: c.inflate });
+  for (const b of bonesR) {
+    const p = b.pivot, r = b.rot, pp = b.parent ? by[b.parent].pivot : null;
+    const pos = pp ? [-(p[0] - pp[0]), -(p[1] - pp[1]), p[2] - pp[2]] : [-p[0], 24 - p[1], p[2]];
+    const cs = own[b.name] || [], flat = cs.filter(c => !c.rot), turned = cs.filter(c => c.rot);
+    out.push(Object.assign({ n: b.name, p: b.parent, pos, rot: [-r[0], -r[1], r[2]] }, flat.length ? box(flat[0], p) : { off: [0, 0, 0], dim: [0, 0, 0], tx: [0, 0], mir: false, sc: [1, 1, 1], mc: 0 }));
+    let k = 0;
+    for (const c of flat.slice(1)) out.push(Object.assign({ n: b.name + '#' + (k++), p: b.name, pos: [0, 0, 0], rot: [0, 0, 0] }, box(c, p)));
+    for (const c of turned) { const o = c.origin; out.push(Object.assign({ n: b.name + '#' + (k++), p: b.name, pos: [-(o[0] - p[0]), -(o[1] - p[1]), o[2] - p[2]], rot: [-c.rot[0], -c.rot[1], c.rot[2]] }, box(c, o))); }
+  }
+  let skin = ((m.textures || [])[0] || {}).source || '';
+  if (!skin.startsWith('data:image')) {
+    const cv = document.createElement('canvas'); cv.width = res.width; cv.height = res.height;
+    const g = cv.getContext('2d'); g.fillStyle = '#9a958d'; g.fillRect(0, 0, cv.width, cv.height); skin = cv.toDataURL();
+  }
+  const first = bonesR[0].name, h = Math.max(8, high - low);
+  return { title: 'Animador de ' + (m.name || fname), model: { tw: res.width, th: res.height, cubes: out }, skin,
+    rig: { store: 'anim-' + (m.name || fname), chains: {}, ends: {}, body: [first], extra: [], small: null, endPoints: {}, liftBone: first,
+      sliders: { bPitch: [first, 0, -1], bYaw: [first, 1, 1], bRoll: [first, 2, 1] }, labels: {}, smallHelp: '', pairs: null,
+      rootY: Math.round((24 - low) * 1000) / 1000, cam: [h * 1.6, h * 1.1, h * 1.8], target: [0, h * 0.5, 0], note: 'eixos do Minecraft', handle: h / 28 } };
+}
 load(); resize(); setMode('rotate'); syncSelection(); refresh(); drawFrames();
 requestAnimationFrame(loopFn);
 </script>

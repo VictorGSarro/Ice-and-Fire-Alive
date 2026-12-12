@@ -12,7 +12,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | Pasta | O que é |
 |---|---|
 | `releases/` | O jar 0.60.14 antigo, feito à mão. As versões novas saem na página **Releases** do GitHub (ver abaixo). |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.75.0**. |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.76.0**. |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
@@ -26,7 +26,8 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | `tools/` | Scripts Python que geram o jar principal "GoT" do Ice and Fire: modelo, pele, asas, espinhos, armaduras e prévias em imagem. |
 | `patcher/` | Patcher Java já compilado (sem código-fonte) que injeta classes no jar principal. Ordem e histórico das versões em `patcher/README.txt`. |
 | `anim/` | Scripts Python que geram animações (ex.: `hop180.py`, giro de 180 graus com pulo). Em `anim/para-aprovar/`, animações novas esperando aprovação antes de entrar no jogo. |
-| `editor/` | Animadores em HTML (Dragão, Jogador, Ciclope), todos do mesmo `template.html`. Abra o `Animador de ….html` no navegador. Para remontar ou criar o de um monstro novo: `python3 tools/editor/montar_animadores.py`. |
+| `editor/` | O animador em HTML, um arquivo só (`Animador.html`, feito do `template.html`): escolhe-se o modelo (Dragão, Ciclope, Jogador) ou abre-se um `.bbmodel` do Blockbench. Para remontar ou pôr um monstro novo: `python3 tools/editor/montar_animadores.py`. |
+| `modelos/ciclope/` | O Ciclope para o Blockbench (`ciclope.bbmodel`, igual ao `rigs/ciclope.json` do jogo) e as juntas dele (`juntas.json`, usado por `tools/rig/ajustar_juntas.py`). |
 
 ## Onde baixar o mod
 
@@ -135,6 +136,14 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
   no mod (`rigs/dragao.json`) é o mesmo arquivo do Animador de Dragão (o `montar_animadores.py` grava os dois); o do
   Ciclope é o `rigs/ciclope.json` do Animador de Ciclope. Num mundo jogado no próprio PC o servidor usa o que foi
   desenhado; num servidor dedicado ele usa os mesmos modelos com a pose que ele conhece.
+- 0.76.0: juntas do Ciclope refeitas sem mudar o desenho: joelho no joelho (antes no meio da coxa), cotovelo no
+  cotovelo, ombro e quadril na ponta do braço e da coxa, pescoço na base da cabeça, mandíbula na dobradiça. A coluna
+  tem duas juntas (lombar `UpperBody` e costas `Costas`, nova, que leva ombros, peito, braços e cabeça). Barriga, peito,
+  olho, chifre e orelhas giram no próprio centro. As pontas das presas (`bottomTeeth*`) estão presas nas presas de cima,
+  não na mandíbula. `tools/rig/ajustar_juntas.py` refaz as juntas e `tools/rig/rig_para_bbmodel.py` devolve o rig ao
+  Blockbench. Um animador só (`editor/Animador.html`) para todos os modelos, que também abre um `.bbmodel`: clique num
+  bloco e aparecem a bolinha e os anéis dele (na junta, ou no centro de um bloco solto); as bolinhas só aparecem do
+  bloco clicado e das partes travadas.
 - Animadores (12/dez/2026, sem mudar o mod): **Juntas** mostra uma bolinha verde em cada outra junta do modelo (olho,
   pupila, dentes, chifres, garras, membranas, espinhos); os nomes dizem onde fica cada ponto (cotovelo, joelho, pé, mão).
   **Travar** agora prende a parte no lugar: ela não gira nem sai de onde está, e o resto só se mexe até onde as juntas

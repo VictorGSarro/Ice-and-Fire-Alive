@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Monta os animadores (HTML de um arquivo só) a partir de editor/template.html.
+"""Monta o animador (um HTML só, editor/Animador.html) a partir de editor/template.html, com todos os modelos
+do mod dentro; no animador se escolhe o modelo (ou se abre um .bbmodel do Blockbench).
 
   python3 tools/editor/montar_animadores.py
 
-Gera em editor/:
-  - "Animador de Dragao.html"  (modelo e skin do dragão, os mesmos de antes)
-  - "Animador de Jogador.html" (corpo do jogador, skin lisa)
-  - "Animador de Ciclope.html" (rig do ciclope + textura do jogo)
+Modelos: Dragão (editor/model.json + editor/dragao.png, o mesmo modelo que vai para rigs/dragao.json),
+Ciclope (rigs/ciclope.json + a textura do jogo) e Jogador (corpo do Minecraft, skin lisa).
 
 Para um monstro novo: converta o .bbmodel com tools/rig/bbmodel_para_rig.py e
 acrescente uma entrada em ANIMADORES (cadeias, pontas, nomes e pares de lados).
@@ -100,8 +99,8 @@ def player_skin(path):
 
 
 ANIMADORES = {
-    'Dragao': dict(title='Animador de Dragão', rig={}, source='built'),
-    'Jogador': dict(title='Animador de Jogador', source='player', rig=dict(
+    'dragao': dict(title='Animador de Dragão', rig={}, source='built'),
+    'jogador': dict(title='Animador de Jogador', source='player', rig=dict(
         store='player-anim',
         chains=dict(neck=['head'], armR=['right_arm'], armL=['left_arm'], legR=['right_leg'], legL=['left_leg']),
         ends=dict(neck='head', armR='right_arm', armL='left_arm', legR='right_leg', legL='left_leg'),
@@ -111,15 +110,15 @@ ANIMADORES = {
                     right_leg='pé D (perna inteira)', left_leg='pé E (perna inteira)'),
         smallHelp='', pairs=[['right_arm', 'left_arm'], ['right_leg', 'left_leg']],
         rootY=24, cam=[42, 26, 48], target=[0, 15, 0], note='eixos do Minecraft; root gira o corpo todo', handle=0.7)),
-    'Ciclope': dict(title='Animador de Ciclope', source='rig', rigfile='ciclope.json', tex='ciclope.png', rig=dict(
+    'ciclope': dict(title='Animador de Ciclope', source='rig', rigfile='ciclope.json', tex='ciclope.png', rig=dict(
         store='ciclope-anim',
-        chains=dict(neck=['Head'], armR=['rightarm', 'rightarm2'], armL=['leftarm', 'leftarm2'],
+        chains=dict(neck=['UpperBody', 'Costas', 'Head'], armR=['rightarm', 'rightarm2'], armL=['leftarm', 'leftarm2'],
                     legR=['rightleg', 'rightleg2'], legL=['leftleg', 'leftleg2']),
         ends=dict(neck='Head', armR='rightarm2', armL='leftarm2', legR='rightleg2', legL='leftleg2'),
-        body=['body', 'UpperBody'], extra=['Jaw', 'Belly', 'Chest', 'Horn', 'rightear', 'Leftear', 'Eye'], small=None,
+        body=['body'], extra=['Jaw', 'Belly', 'Chest', 'Horn', 'rightear', 'Leftear', 'Eye'], small=None,
         endPoints={}, liftBone='body',
-        sliders=dict(bPitch=['UpperBody', 0, -1], bYaw=['UpperBody', 1, 1], bRoll=['UpperBody', 2, 1]),
-        labels=dict(body='quadril (corpo todo)', UpperBody='tronco', Belly='barriga', Chest='peito', Head='cabeça', Jaw='mandíbula',
+        sliders=dict(bPitch=['UpperBody', 0, -1], bYaw=['UpperBody', 1, 1], bRoll=['UpperBody', 2, 1], bWaist=['Costas', 0, -1]),
+        labels=dict(body='quadril (corpo todo)', UpperBody='lombar (base da coluna)', Costas='costas (meio da coluna)', Belly='barriga', Chest='peito', Head='cabeça', Jaw='mandíbula',
                     Eye='olho', Eye_1='pupila', Horn='chifre', Horn2='ponta do chifre', rightear='orelha D', Leftear='orelha E',
                     rightarm='cotovelo D (braço)', rightarm2='mão D (antebraço)', leftarm='cotovelo E (braço)', leftarm2='mão E (antebraço)',
                     rightleg='joelho D (coxa)', rightleg2='pé D (canela)', leftleg='joelho E (coxa)', leftleg2='pé E (canela)',
@@ -132,8 +131,8 @@ ANIMADORES = {
 
 def main():
     tpl = open(os.path.join(ED, 'template.html'), encoding='utf-8').read()
-    dragon = os.path.join(ED, 'Animador de Dragao.html')
-    dmodel, dskin = from_built(dragon)
+    dmodel, dskin = json.load(open(os.path.join(ED, 'model.json'))), data_url(os.path.join(ED, 'dragao.png'))
+    models = {}
     for key, a in ANIMADORES.items():
         rig = dict(a['rig'])
         if a['source'] == 'built':
@@ -148,11 +147,11 @@ def main():
             r = json.load(open(os.path.join(RIGS, a['rigfile'])))
             model, skin = rig_to_model(r), data_url(os.path.join(TEX, a['tex']))
             rig.setdefault('rootY', round(24 - r['ground'], 3))
-        html = (tpl.replace('__TITLE__', a['title']).replace('__RIG__', json.dumps(rig, ensure_ascii=False))
-                   .replace('__MODEL__', json.dumps(model, separators=(',', ':'))).replace('__SKIN__', skin))
-        out = os.path.join(ED, f'Animador de {key}.html')
-        open(out, 'w', encoding='utf-8').write(html)
-        print('ok', out, len(model['cubes']), 'partes')
+        models[key] = dict(title=a['title'], model=model, skin=skin, rig=rig)
+        print('ok', a['title'], len(model['cubes']), 'partes')
+    out = os.path.join(ED, 'Animador.html')
+    open(out, 'w', encoding='utf-8').write(tpl.replace('__MODELS__', json.dumps(models, ensure_ascii=False, separators=(',', ':'))))
+    print('ok', out)
 
 
 if __name__ == '__main__':
