@@ -57,15 +57,20 @@ public final class Boss {
     public static final int NORMAL = 0, STAGGERED = 1, DOWNED = 2, SHAKING = 3;
 
     /** what kind of boss: whether it can be climbed */
-    public record Profile(String id, boolean climbable) {}
-    public static final Profile CYCLOPS = new Profile("ciclope", true);
-    public static final Profile DRAGON = new Profile("dragao", true);
+    public record Profile(String id, boolean climbable, boolean boss) {}
+    public static final Profile CYCLOPS = new Profile("ciclope", true, true);
+    public static final Profile DRAGON = new Profile("dragao", true, true);
+    /** a dragon too young to be a boss but big enough to climb: no bars, no stagger, it only minds being hurt */
+    public static final Profile DRAGON_CLIMB = new Profile("dragao", true, false);
 
     /** the profile of a boss (null: not a boss) */
     public static Profile profile(Entity e) {
         if (!Num.chefes_ligado || !(e instanceof LivingEntity)) return null;
         if (e instanceof EntityCyclops) return CYCLOPS;
-        if (e instanceof EntityDragonBase d && d.getDragonStage() >= Num.chefe_dragao_estagio && !d.isModelDead()) return DRAGON;
+        if (e instanceof EntityDragonBase d && !d.isModelDead()) {
+            if (d.getDragonStage() >= Num.chefe_dragao_estagio) return DRAGON;
+            if (d.getDragonStage() >= Num.escalada_dragao_estagio) return DRAGON_CLIMB;
+        }
         return null;
     }
 
@@ -131,6 +136,7 @@ public final class Boss {
         boolean enraged, weak;         // weak: a knee gave way (limping, a strong blow brings it down)
         final float[] knee = {0f, 0f}; // how hurt each knee is (0..1; 1 = it gives way)
         Vec3 pin; float pinYaw;        // rooted to the spot
+        float irk; UUID irkBy; boolean growled;   // a dragon: how much the one on it has hurt it lately, and who
         long knockOk = -1;             // a blow from something its size: it may be pushed
         final Map<UUID, Long> fought = new HashMap<>();
         ServerBossEvent life, daze;
@@ -349,11 +355,19 @@ public final class Boss {
             if (att instanceof LivingEntity ab && att != v && profile(att) != null) {
                 if (ab instanceof EntityCyclops && !Brute.dealing()) { e.setCanceled(true); return; }
                 State s = STATES.get(ab);
-                if (s != null && (s.state == DOWNED || s.state == STAGGERED)) { e.setCanceled(true); return; }
+                if (s != null && (s.state == DOWNED || s.state == STAGGERED) && !(ab instanceof EntityCyclops && Brute.dealing())) { e.setCanceled(true); return; }
                 if (s != null && s.enraged) e.setAmount(e.getAmount() * (float) Num.chefe_furia_dano);
             }
             if (profile(v) == null || !v.isAlive() || att == null || att == v) return;
             if (v instanceof OwnableEntity o && o.getOwner() == att) return;          // its owner playing with it
+            if (v instanceof EntityDragonBase dv && att instanceof Player hp && Climb.on(hp) == v) {
+                // hurt by the one on it: it minds, more the more it hurts (a young one sooner, an old one later)
+                State si = state(v);
+                float age = (float) (1 + Num.dragao_irritacao_idade * (3 - dv.getDragonStage()));
+                si.irk = Math.min(1.2f, si.irk + age * (float) (Num.dragao_irritacao_golpe + e.getAmount() / Math.max(1f, v.getMaxHealth()) * Num.dragao_irritacao_dano));
+                si.irkBy = hp.getUUID();
+            }
+            if (!profile(v).boss()) return;
             State s = state(v);
             long now = v.level().getGameTime();
             if (heavy(att)) s.knockOk = now;
@@ -456,7 +470,7 @@ public final class Boss {
                 }
             } else s.pin = null;
             // enraged below a share of its life
-            boolean rage = b.getHealth() < b.getMaxHealth() * Num.chefe_furia_vida && b.isAlive();
+            boolean rage = pr.boss() && b.getHealth() < b.getMaxHealth() * Num.chefe_furia_vida && b.isAlive();
             if (rage != s.enraged) {
                 s.enraged = rage;
                 var speed = b.getAttribute(Attributes.MOVEMENT_SPEED);
@@ -472,7 +486,26 @@ public final class Boss {
             }
             // someone on it: if nothing else holds its attention, after a while it stops and shakes them off
             Set<Player> on = Climb.climbers(b);
-            if (!on.isEmpty()) {
+            if (!on.isEmpty() && b instanceof EntityDragonBase dg) {
+                // a dragon puts up with whoever is on it and goes about its life; hurt, it looks for them and growls,
+                // then shifts uneasily (a short shake), and if it keeps being hurt it shakes them off for good
+                s.irk = Math.max(0f, s.irk - (float) Num.dragao_irritacao_passa / 20f);
+                Player by = null;
+                for (Player p : on) if (p.getUUID().equals(s.irkBy)) by = p;
+                if (by == null && !on.isEmpty()) by = on.iterator().next();
+                if (s.irk >= Num.dragao_irritacao_olhar && by != null) {
+                    dg.getLookControl().setLookAt(by, 30f, 30f);
+                    if (!s.growled) { s.growled = true; dg.playAmbientSound(); }
+                } else if (s.irk < Num.dragao_irritacao_olhar * 0.5) s.growled = false;
+                if (s.state == NORMAL && now >= s.nextShake && s.irk >= Num.dragao_irritacao_incomodo) {
+                    boolean hard = s.irk >= 1f;
+                    set(b, s, SHAKING, now + Math.round(Num.escalada_sacudir_tempo * 20 * (hard ? 1f : 0.35f)));
+                    s.nextShake = s.until + (hard ? 40 : 60);
+                    s.irk = hard ? 0.55f : s.irk - 0.1f;
+                    Climb.shakeStarts(b);
+                    b.level().playSound(null, b.blockPosition(), SoundEvents.RAVAGER_STUNNED, SoundSource.HOSTILE, hard ? 2f : 1.2f, 0.6f);
+                }
+            } else if (!on.isEmpty()) {
                 if (s.climbedSince < 0) { s.climbedSince = now; s.nextShake = now + Math.round(Num.escalada_sacudir_primeiro * 20); }
                 LivingEntity tg = b instanceof Mob m ? m.getTarget() : null;
                 boolean busy = tg != null && tg.isAlive() && !on.contains(tg);
@@ -484,7 +517,7 @@ public final class Boss {
                     b.level().playSound(null, b.blockPosition(), SoundEvents.RAVAGER_STUNNED, SoundSource.HOSTILE, 2f, 0.6f);
                 } else if (busy && now >= s.nextShake) s.nextShake = now + 20;
             } else { s.climbedSince = -1; if (s.state == SHAKING) s.state = NORMAL; }
-            if (now % 5 == 0) bars(b, s);
+            if (now % 5 == 0 && pr.boss()) bars(b, s);
             sync(b, s, now % 40 == 0);
         }
 

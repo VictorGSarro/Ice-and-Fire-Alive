@@ -115,6 +115,7 @@ public final class ClimbClient {
         kick *= 0.6f; kickRoll *= 0.75f;
         if (switchCool > 0) switchCool--;
         if (p == null || mc.level == null) { boss = -1; return; }
+        if (Num.depuracao_hitboxes && p.tickCount % 4 == 0) debug(p);
         // held in a cyclops's fist: where its hand is
         held = false;
         for (Brute.Sync s : Brute.CLIENT.values()) {
@@ -153,6 +154,21 @@ public final class ClimbClient {
     }
 
     /** over the surface, the way you look: across the face, round its edges, onto the next part */
+    /** the body boxes of the monsters around, at their hit size, drawn as coloured dust at their corners (one colour per region) */
+    static void debug(Player p) {
+        for (Entity en : p.level().getEntities(p, p.getBoundingBox().inflate(48), x -> x instanceof LivingEntity l && Boss.profile(l) != null)) {
+            for (Body.Box b0 : Body.boxes((LivingEntity) en, 1f)) {
+                Body.Box b = dev.iafvivo.Impact.sized(b0);
+                int rgb = dev.iafvivo.Impact.region(b.part).hashCode() * 0x9E3779B1;
+                var dust = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f), 0.6f);
+                for (int k = 0; k < 8; k++) {
+                    Vec3 q = b.at(new float[]{(k & 1) == 0 ? -1 : 1, (k & 2) == 0 ? -1 : 1, (k & 4) == 0 ? -1 : 1});
+                    p.level().addParticle(dust, q.x, q.y, q.z, 0, 0, 0);
+                }
+            }
+        }
+    }
+
     static void crawl(Player p, List<Body.Box> bx, float fwd, float strafe) {
         Body.Box x = bx.get(box);
         Vec3 n = x.normal(l), look = p.getLookAngle(), up = new Vec3(0, 1, 0);
@@ -163,6 +179,14 @@ public final class ClimbClient {
         Vec3 d = f.scale(fwd).add(r.scale(strafe));
         if (d.lengthSqr() < 1e-6) return;
         d = d.normalize().scale(Num.escalada_velocidade / 20.0);
+        // which way you are going on the surface: a short trail of sparks from your hands along it
+        if (p.tickCount % 3 == 0) {
+            Vec3 o = x.at(l).add(n.scale(0.12)), u = d.normalize();
+            for (int k = 1; k <= 3; k++) {
+                Vec3 q = o.add(u.scale(0.22 * k));
+                p.level().addParticle(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, q.x, q.y, q.z, u.x * 0.02, u.y * 0.02, u.z * 0.02);
+            }
+        }
         // across the face (and round an edge onto the box's next face)
         int a = 0; for (int i = 1; i < 3; i++) if (Math.abs(l[i]) > Math.abs(l[a])) a = i;
         float[] nl = l.clone();

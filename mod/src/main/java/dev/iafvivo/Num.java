@@ -338,10 +338,35 @@ public final class Num {
     @V(value = "Segundos de cada sacudida.", min = 0.3, max = 10) public static double escalada_sacudir_tempo = 3.5;
     @V(value = "Golpe escalando: multiplicador do dano do jogador.", min = 0, max = 10) public static double escalada_dano = 1.0;
     @V(value = "Caindo de um chefe: o dano da queda é multiplicado por isto ao rolar no chão.", min = 0, max = 1) public static double escalada_rolar_dano = 0.4;
+    @V(value = "Estágio mínimo do dragão para dar para escalar (abaixo do estágio de chefe, sem barras nem atordoamento).", min = 1, max = 5) public static int escalada_dragao_estagio = 2;
+    @V(value = "Fôlego: multiplicador do gasto enquanto o monstro corre (balança muito).", min = 1, max = 10) public static double escalada_gasto_corrida = 2.5;
+    @V(value = "Dragão: irritação por golpe de quem está nele (1 = ele se sacode para tirar a pessoa).", min = 0, max = 1) public static double dragao_irritacao_golpe = 0.15;
+    @V(value = "Dragão: irritação a mais pelo dano: a fração da vida dele que o golpe tirou, vezes este número.", min = 0, max = 100) public static double dragao_irritacao_dano = 12.0;
+    @V(value = "Dragão: irritação que passa por segundo sem ser machucado.", min = 0, max = 1) public static double dragao_irritacao_passa = 0.03;
+    @V(value = "Dragão: irritação a partir da qual ele procura quem o machuca (vira a cabeça e rosna).", min = 0, max = 1) public static double dragao_irritacao_olhar = 0.2;
+    @V(value = "Dragão: irritação a partir da qual ele se mexe incomodado (uma sacudida curta).", min = 0, max = 1) public static double dragao_irritacao_incomodo = 0.5;
+    @V(value = "Dragão: quanto mais irritável é um filhote (estágio 1) que um ancião (estágio 5), que é mais paciente.", min = 0, max = 2) public static double dragao_irritacao_idade = 0.12;
+
+    @S(value = "impacto", desc = "Dano só por impacto: uma parte do corpo de um chefe só machuca quando vem contra você rápido (o movimento dela somado ao seu). Encostar, ficar parado junto da barriga ou da perna, ou ser empurrado devagar não machuca; quem já está encostado é só empurrado, e só leva outro golpe depois de se afastar e ser atingido de novo. As caixas de dano de cada região do corpo podem ser aumentadas ou diminuídas aqui, sem mexer no modelo.")
+    @V(value = "Velocidade mínima (blocos por segundo) com que a parte tem que vir contra você para contar como golpe.", min = 0, max = 30) public static double impacto_vel_min = 2.0;
+    @V(value = "Ticks (1/20 s) separado da parte até poder levar outro golpe dela.", min = 1, max = 100) public static int impacto_separar = 6;
+    @V(value = "Tamanho das caixas de dano da cabeça (1 = o modelo).", min = 0.2, max = 4) public static double hitbox_cabeca = 1.0;
+    @V(value = "Tamanho das caixas de dano do tronco e das costas.", min = 0.2, max = 4) public static double hitbox_tronco = 1.0;
+    @V(value = "Tamanho das caixas de dano da barriga.", min = 0.2, max = 4) public static double hitbox_barriga = 1.0;
+    @V(value = "Tamanho das caixas de dano dos ombros e do peito.", min = 0.2, max = 4) public static double hitbox_ombros = 1.0;
+    @V(value = "Tamanho das caixas de dano dos braços.", min = 0.2, max = 4) public static double hitbox_bracos = 1.1;
+    @V(value = "Tamanho das caixas de dano dos antebraços e mãos.", min = 0.2, max = 4) public static double hitbox_maos = 1.2;
+    @V(value = "Tamanho das caixas de dano das coxas.", min = 0.2, max = 4) public static double hitbox_pernas = 1.0;
+    @V(value = "Tamanho das caixas de dano das canelas e pés.", min = 0.2, max = 4) public static double hitbox_pes = 1.15;
+    @V(value = "Tamanho das caixas de dano das asas (dragões).", min = 0.2, max = 4) public static double hitbox_asas = 1.0;
+    @V(value = "Tamanho das caixas de dano da cauda (dragões).", min = 0.2, max = 4) public static double hitbox_cauda = 1.1;
+    @V(value = "Mostrar as caixas do corpo dos chefes no jogo (cada região de uma cor), para ajustar.") public static boolean depuracao_hitboxes = false;
 
     @S(value = "ciclope", desc = "O Ciclope: lento, forte e perigoso. Golpes próprios (soco, pisão, chute, agarrão) que só acertam onde a mão ou o pé encostam. Couro duro: só ferro para cima atravessa (menos no olho). Joelhos e olho são os pontos fracos.")
     @V(value = "Altura dele (blocos).", min = 4, max = 20) public static double ciclope_altura = 10.0;
     @V(value = "Ritmo dos golpes (1 = a velocidade da animação; menor = mais lento).", min = 0.2, max = 2) public static double ciclope_golpe_ritmo_2 = 1.0;
+    @V(value = "Dano de quando ele cai em cima de alguém (o corpo descendo).", min = 0, max = 200) public static double ciclope_queda_dano = 20.0;
+    @V(value = "Dano de um braço ou do corpo dele acertando alguém no chão enquanto se sacode.", min = 0, max = 200) public static double ciclope_sacudir_dano = 8.0;
     @V(value = "Dano do soco.", min = 0, max = 200) public static double ciclope_soco_dano = 18.0;
     @V(value = "Dano do pisão (no pé; a onda em volta dá menos).", min = 0, max = 200) public static double ciclope_pisao_dano = 24.0;
     @V(value = "Raio (blocos) da onda do pisão.", min = 0, max = 10) public static double ciclope_pisao_raio = 3.0;

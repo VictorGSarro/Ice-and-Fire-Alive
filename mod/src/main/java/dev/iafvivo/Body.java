@@ -49,6 +49,9 @@ public final class Body {
             this.climb = solid && Math.max(h[0], Math.max(h[1], h[2])) >= 0.18;
         }
 
+        /** the same box, grown (or shrunk) round its centre */
+        public Box scaled(double k) { return new Box(part, entry, solid, c, ax, new double[]{h[0] * k, h[1] * k, h[2] * k}); }
+
         /** a point given in the box's own measure (-1..1 on each axis) */
         public Vec3 at(float[] l) {
             return c.add(ax[0].scale(l[0] * h[0])).add(ax[1].scale(l[1] * h[1])).add(ax[2].scale(l[2] * h[2]));

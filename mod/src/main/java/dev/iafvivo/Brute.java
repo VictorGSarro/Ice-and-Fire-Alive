@@ -332,14 +332,16 @@ public final class Brute {
                 Long last = s.runHit.get(l.getId());
                 if (last != null && now - last < 20) continue;
                 if (bx == null) bx = Body.boxes(c, 1f);
-                var ab = l.getBoundingBox().inflate(0.15);
-                for (Body.Box b : bx) {
-                    if (!b.touches(ab)) continue;
+                Vec3[] vel = Impact.speeds(c, bx);
+                for (int i = 0; i < bx.size(); i++) {
+                    Body.Box b = bx.get(i);
+                    float hard = Impact.lands(c, bx, vel, i, l);
+                    if (hard <= 0) continue;
                     boolean arm = b.part.contains("arm");
                     float k = arm ? (s.gait == 2 ? (float) Num.ciclope_furia_bracos : 0.6f) : b.part.contains("leg") ? 0.5f : 0.8f;
                     double kb = (arm && s.gait == 2 ? 3.2 : 1.6) * (0.6 + v * 5);
                     s.runHit.put(l.getId(), now);
-                    hit(c, l, (float) Num.ciclope_corrida_dano * k, kb, arm && s.gait == 2 ? 0.7 : 0.4, -s.dirX, -s.dirZ);
+                    hit(c, l, (float) Num.ciclope_corrida_dano * k * hard, kb, arm && s.gait == 2 ? 0.7 : 0.4, -s.dirX, -s.dirZ);
                     s.allowed *= 0.75;                   // it stumbles on, losing a little of its speed
                     break;
                 }
@@ -360,7 +362,11 @@ public final class Brute {
         LivingEntity tg = c.getTarget();
         int tid = tg != null && tg.isAlive() ? tg.getId() : -1;
         if (s.move == NONE) s.target = tid;
-        if (Boss.stateOf(c) != Boss.NORMAL) {
+        // every part's speed this tick: a blow lands only where a part comes at someone (Impact)
+        Impact.speeds(c, Body.boxes(c, 1f));
+        int bstate = Boss.stateOf(c);
+        if (bstate == Boss.DOWNED || bstate == Boss.SHAKING) bodyBlows(c, s, bstate, now);
+        if (bstate != Boss.NORMAL) {
             if (s.move != NONE || s.held != null) cancel(c);
             s.allowed = 0; s.turnV = 0; s.yaw = c.yBodyRot;
             sync(c, s, false); return;
@@ -447,13 +453,15 @@ public final class Brute {
             } else if (WINDOW[s.move] != null && f >= WINDOW[s.move][0] && f <= WINDOW[s.move][1]) {
                 // the blow lands where its fist (or foot, or backside) touches
                 Set<String> strikers = Set.of(STRIKERS[s.move]);
+                Vec3[] vel = Impact.speeds(c, bx);
                 for (LivingEntity l : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(8), x -> x != c && x.isAlive() && !(x instanceof EntityCyclops))) {
                     if (s.hit.contains(l.getId()) || l instanceof Player p && (p.isSpectator() || Climb.on(p) == c)) continue;
-                    var ab = l.getBoundingBox().inflate(0.1);
-                    for (Body.Box b : bx) {
-                        if (!strikers.contains(b.part) || !b.touches(ab)) continue;
+                    for (int i = 0; i < bx.size(); i++) {
+                        if (!strikers.contains(bx.get(i).part)) continue;
+                        float k = Impact.lands(c, bx, vel, i, l);
+                        if (k <= 0) continue;
                         s.hit.add(l.getId());
-                        deal(c, l, s.move, 1f);
+                        deal(c, l, s.move, k);
                         break;
                     }
                 }
@@ -515,6 +523,28 @@ public final class Brute {
             }
         }
         sync(c, s, false);
+    }
+
+    /** going down or shaking itself: whatever part of it comes down on (or swings into) someone hits them, once */
+    static void bodyBlows(EntityCyclops c, S s, int state, long now) {
+        List<Body.Box> bx = Body.boxes(c, 1f);
+        Vec3[] vel = Impact.speeds(c, bx);
+        Set<String> regions = state == Boss.DOWNED ? Set.of("tronco", "barriga", "cabeca", "ombros") : Set.of("bracos", "maos", "tronco", "barriga");
+        for (LivingEntity l : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(4), x -> x != c && x.isAlive() && !(x instanceof EntityCyclops))) {
+            if (l instanceof Player p && (p.isSpectator() || p.isCreative() || Climb.on(p) == c) || l == s.held) continue;
+            Long last = s.runHit.get(l.getId());
+            if (last != null && now - last < 20) continue;
+            for (int i = 0; i < bx.size(); i++) {
+                if (!regions.contains(Impact.region(bx.get(i).part))) continue;
+                float k = Impact.lands(c, bx, vel, i, l);
+                if (k <= 0) continue;
+                s.runHit.put(l.getId(), now);
+                Vec3 out = l.position().subtract(bx.get(i).c);
+                if (state == Boss.DOWNED) hit(c, l, (float) Num.ciclope_queda_dano * k, 1.0, 0.3, -out.x, -out.z);
+                else hit(c, l, (float) Num.ciclope_sacudir_dano * k, 1.8, 0.4, -out.x, -out.z);
+                break;
+            }
+        }
     }
 
     static void take(EntityCyclops c, S s, LivingEntity t) {

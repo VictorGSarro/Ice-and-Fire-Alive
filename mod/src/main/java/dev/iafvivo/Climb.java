@@ -167,9 +167,9 @@ public final class Climb {
     static boolean finite(float[] l) { return l != null && l.length == 3 && Float.isFinite(l[0]) && Float.isFinite(l[1]) && Float.isFinite(l[2]); }
     static float[] clampL(float[] l) { return new float[]{Mth.clamp(l[0], -1f, 1f), Mth.clamp(l[1], -1f, 1f), Mth.clamp(l[2], -1f, 1f)}; }
 
-    /** a spot a climber standing at p can grab: a way in (on a dragon), within reach and not too high above their feet */
+    /** a spot a climber standing at p can grab: any surface of the body within reach and not too high above their feet */
     public static boolean reachable(LivingEntity boss, Body.Box b, Vec3 at, Vec3 feet, double slack) {
-        if (!b.climb || boss instanceof com.github.alexthe666.iceandfire.entity.EntityDragonBase && !b.entry) return false;
+        if (!b.climb) return false;   // any part of the body it can reach, wherever it is right now (a lowered head too)
         if (at.y - feet.y > Num.escalada_altura_entrada + slack) return false;
         Vec3 mid = feet.add(0, 0.9, 0);
         return at.distanceTo(mid) <= Num.escalada_alcance + 0.9 + slack;
@@ -295,6 +295,7 @@ public final class Climb {
             boolean shaking = Boss.shaking(b);
             if (!shaking && (c.won || c.struggle > 0)) { c.won = false; c.struggle = 0; tell(p, c, 0, Vec3.ZERO); }
             double use = (shaking && !c.won ? Num.escalada_gasto_segurar : Num.escalada_gasto) / 20.0;
+            if (b.getDeltaMovement().horizontalDistance() * 20 > 3.5 || b.isSprinting()) use *= Num.escalada_gasto_corrida;   // harder to hold on while it runs
             g = (float) Math.max(0, g - use);
             GRIP.put(p.getUUID(), g);
             if (g <= 0) {
