@@ -136,9 +136,7 @@
   "iafvivo.boss.stagger": "Atordoamento",
   "iafvivo.boss.downed": "Caído!",
   "iafvivo.boss.shaking": "Se sacudindo!",
-  "iafvivo.climb.hold": "SEGURE (Shift)!",
-  "iafvivo.climb.holding": "Segurando firme...",
-  "iafvivo.climb.help": "W A S D escala · ataque golpeia · Shift segura · Espaço pula fora",
   "iafvivo.climb.tired": "Sem fôlego para se agarrar agora",
-  "iafvivo.climb.slipped": "Sua pegada acabou"
+  "iafvivo.climb.slipped": "Sua pegada acabou",
+  "iafvivo.climb.struggle": "CLIQUE!"
 }

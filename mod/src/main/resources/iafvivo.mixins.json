@@ -38,7 +38,9 @@
     "FlameParticleMixin",
     "OutlineMixin",
     "RagdollBreakMixin",
-    "HumanoidPoseMixin"
+    "HumanoidPoseMixin",
+    "RendererModelAccess",
+    "RendererShadowAccess"
   ],
   "injectors": {
     "defaultRequire": 1

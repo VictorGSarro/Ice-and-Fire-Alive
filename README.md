@@ -12,7 +12,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | Pasta | O que é |
 |---|---|
 | `releases/` | O jar 0.60.14 antigo, feito à mão. As versões novas saem na página **Releases** do GitHub (ver abaixo). |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.73.0**. |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.74.0**. |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
@@ -117,6 +117,18 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
   próprias (sistema do mod, sem Player Animator): escalar, segurar, golpear, pular, cair e rolar. Animações do
   ciclope e do jogador são provisórias. Seções `chefes` e `escalada` no arquivo de números. Animadores novos de
   Jogador e Ciclope. Corrigido: o par de dragões voltou a dormir junto (parou na 0.72.3).
+- 0.74.0: Ciclope lento, forte e perigoso. 10 blocos de altura (a caixa de colisão cresce junto). Golpes próprios e
+  lentos (soco, pisão com onda no chão, chute, agarrão) que só acertam onde a mão ou o pé encostam no jogador, gastam
+  mais a armadura e derrubam o escudo; no agarrão a mão segue o alvo até fechar, levanta, morde e joga. Couro duro:
+  abaixo de ferro quase nada passa, menos no olho; dano fora dos pontos fracos vai mais para o atordoamento. O joelho
+  sangra até ceder (dano só ali), ele manca cambaleando e um golpe forte o derruba; se não, volta a lutar. Atordoado,
+  não se move. Só ciclopes, chefes e dragões o empurram. Andar de homem muito pesado (peso de um pé para o outro,
+  quadril, tronco, braços atrasados), tremor e poeira a cada passo, pisca, pupila e peito seguem o alvo. O modelo do
+  Victor substitui o do Ice and Fire dentro do renderizador dele (vivo e morto). Escalada parte por parte sobre o
+  corpo de verdade: só agarra o que alcança (até 3 blocos acima dos pés; dragão pelas asas, pés e cauda), anda para
+  onde olha e passa de uma parte para outra. Sacudida: clique rápido até vencer; até lá a barra larga de fôlego acima
+  da HUD se gasta e no fim ele te joga; o fôlego volta devagar no chão. Corrigido: braços para cima ao pular fora.
+  Barras só com nome e nível. Seções `ciclope` e `escalada_2` no arquivo de números (valores novos).
 - 0.72.2: revisão de conflitos. Dragão mandado ficar (sentado, seguindo) não fica mais levantando e deitando sem parar
   junto do parceiro dormindo; seguindo o parceiro no ar não é empurrado para longe quando o líder desacelera; em combate
   e indo para o ninho não é empurrado no ar; seguindo o parceiro não troca o caminho por voo; não para para farejar no

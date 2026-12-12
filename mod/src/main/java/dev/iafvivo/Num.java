@@ -323,20 +323,47 @@ public final class Num {
     @V(value = "Segundos que a barra continua para quem bateu nele ou foi alvo dele.", min = 1, max = 600) public static double chefe_barra_lembra = 30.0;
     @V(value = "Ciclope: tamanho no jogo (1 = a altura da caixa de colisão do Ice and Fire).", min = 0.2, max = 5) public static double ciclope_tamanho = 1.0;
 
-    @S(value = "escalada", desc = "Agarrar e escalar chefes (tecla G perto de um): andar com W A S D, golpear com o botão de ataque, segurar com SHIFT quando ele se sacode, pular fora com ESPAÇO. Caindo, rola ao tocar o chão e leva menos dano.")
-    @V(value = "Alcance (blocos) para agarrar a partir da beira do corpo dele.", min = 0.5, max = 10) public static double escalada_alcance = 2.5;
-    @V(value = "Velocidade escalando (blocos por segundo).", min = 0.2, max = 20) public static double escalada_velocidade = 2.4;
-    @V(value = "Fôlego (pega) máximo.", min = 10, max = 1000) public static double escalada_folego = 100.0;
+    @S(value = "escalada_2", desc = "Agarrar e escalar chefes (tecla G perto de uma parte que você alcança): anda pela superfície do corpo com W A S D (para onde você olha), golpeia com o botão de ataque, pula fora com ESPAÇO. Quando ele se sacode, clique rápido até vencer; enquanto não vence, o fôlego (a barra larga acima da HUD) se gasta e no fim ele te joga. Caindo, rola ao tocar o chão e leva menos dano.")
+    @V(value = "Alcance (blocos) para agarrar uma parte do corpo dele.", min = 0.5, max = 10) public static double escalada_alcance = 2.5;
+    @V(value = "Altura máxima (blocos acima dos seus pés) da parte que dá para agarrar: não dá para pegar do ar o que está mais alto.", min = 0.5, max = 20) public static double escalada_altura_entrada = 3.0;
+    @V(value = "Velocidade escalando (blocos por segundo).", min = 0.2, max = 20) public static double escalada_velocidade = 2.0;
+    @V(value = "Fôlego máximo.", min = 10, max = 1000) public static double escalada_folego = 100.0;
     @V(value = "Fôlego gasto por segundo só pendurado.", min = 0, max = 100) public static double escalada_gasto = 1.6;
-    @V(value = "Fôlego gasto por segundo segurando (SHIFT) enquanto ele se sacode.", min = 0, max = 200) public static double escalada_gasto_segurar = 16.0;
+    @V(value = "Fôlego gasto por segundo enquanto ele se sacode e você ainda não venceu.", min = 0, max = 200) public static double escalada_gasto_segurar = 14.0;
+    @V(value = "Cliques para vencer uma sacudida.", min = 1, max = 100) public static int escalada_cliques = 10;
     @V(value = "Fôlego gasto por golpe dado escalando.", min = 0, max = 100) public static double escalada_gasto_golpe = 4.0;
-    @V(value = "Fôlego recuperado por segundo no chão.", min = 0, max = 500) public static double escalada_recupera = 30.0;
-    @V(value = "Segundos com alguém escalando até ele se sacudir pela primeira vez.", min = 0.5, max = 60) public static double escalada_sacudir_primeiro = 3.0;
-    @V(value = "Segundos entre sacudidas (mais um sorteio de até metade disso).", min = 1, max = 120) public static double escalada_sacudir_intervalo = 7.0;
-    @V(value = "Segundos de cada sacudida.", min = 0.3, max = 10) public static double escalada_sacudir_tempo = 2.0;
+    @V(value = "Fôlego recuperado por segundo no chão (aos poucos).", min = 0, max = 500) public static double escalada_recupera = 8.0;
+    @V(value = "Segundos com alguém escalando até ele se sacudir pela primeira vez.", min = 0.5, max = 60) public static double escalada_sacudir_primeiro = 6.0;
+    @V(value = "Segundos entre sacudidas (mais um sorteio de até metade disso).", min = 1, max = 120) public static double escalada_sacudir_intervalo = 10.0;
+    @V(value = "Segundos de cada sacudida.", min = 0.3, max = 10) public static double escalada_sacudir_tempo = 3.5;
     @V(value = "Golpe escalando: multiplicador do dano do jogador.", min = 0, max = 10) public static double escalada_dano = 1.0;
     @V(value = "Caindo de um chefe: o dano da queda é multiplicado por isto ao rolar no chão.", min = 0, max = 1) public static double escalada_rolar_dano = 0.4;
 
+    @S(value = "ciclope", desc = "O Ciclope: lento, forte e perigoso. Golpes próprios (soco, pisão, chute, agarrão) que só acertam onde a mão ou o pé encostam. Couro duro: só ferro para cima atravessa (menos no olho). Joelhos e olho são os pontos fracos.")
+    @V(value = "Altura dele (blocos).", min = 4, max = 20) public static double ciclope_altura = 10.0;
+    @V(value = "Velocidade andando (fração da normal dele).", min = 0.1, max = 2) public static double ciclope_passo = 0.55;
+    @V(value = "Ritmo dos golpes (1 = a velocidade da animação; menor = mais lento).", min = 0.2, max = 2) public static double ciclope_golpe_ritmo = 0.7;
+    @V(value = "Dano do soco.", min = 0, max = 200) public static double ciclope_soco_dano = 18.0;
+    @V(value = "Dano do pisão (no pé; a onda em volta dá menos).", min = 0, max = 200) public static double ciclope_pisao_dano = 24.0;
+    @V(value = "Raio (blocos) da onda do pisão.", min = 0, max = 10) public static double ciclope_pisao_raio = 3.0;
+    @V(value = "Dano do chute.", min = 0, max = 200) public static double ciclope_chute_dano = 16.0;
+    @V(value = "Dano da mordida (no agarrão).", min = 0, max = 200) public static double ciclope_mordida_dano = 20.0;
+    @V(value = "Desgaste extra das armaduras por golpe.", min = 0, max = 20) public static double ciclope_armadura_extra = 3.0;
+    @V(value = "Alcance (blocos além da beira dele) para começar um golpe.", min = 0.5, max = 10) public static double ciclope_alcance = 3.0;
+    @V(value = "Segundos de espera entre golpes.", min = 0, max = 10) public static double ciclope_espera = 1.5;
+    @V(value = "Chance de tentar agarrar em vez de bater (alvos pequenos).", min = 0, max = 1) public static double ciclope_agarrar_chance = 0.25;
+    @V(value = "Dano mínimo da arma (ferro = 6) para atravessar o couro.", min = 0, max = 50) public static double ciclope_couro_minimo = 6.0;
+    @V(value = "Abaixo disso, o dano no couro é multiplicado por isto.", min = 0, max = 1) public static double ciclope_couro_fraco = 0.08;
+    @V(value = "Dano no corpo fora dos pontos fracos (multiplicador na vida).", min = 0, max = 2) public static double ciclope_corpo_vida = 0.2;
+    @V(value = "Atordoamento por golpe no corpo (multiplicador).", min = 0, max = 5) public static double ciclope_corpo_atordoa = 1.5;
+    @V(value = "Dano no olho (multiplicador).", min = 0, max = 10) public static double ciclope_olho_dano = 2.5;
+    @V(value = "Dano acumulado no olho para cegá-lo.", min = 1, max = 200) public static double ciclope_olho_cegar = 20.0;
+    @V(value = "Atordoamento por golpe (multiplicador geral: menor = menos cambaleio).", min = 0, max = 5) public static double ciclope_atordoar_mult = 0.5;
+    @V(value = "Vida de cada joelho (fração da vida máxima dele): o dano ali enche o sangramento até ceder.", min = 0.01, max = 2) public static double ciclope_joelho_vida = 0.2;
+    @V(value = "Segundos cambaleando depois que o joelho cede (um golpe forte o derruba).", min = 0.5, max = 30) public static double ciclope_joelho_tempo = 6.0;
+    @V(value = "Dano mínimo de um golpe forte (para derrubá-lo cambaleando).", min = 0, max = 50) public static double ciclope_golpe_forte = 7.0;
+    @V(value = "Força do tremor a cada passo (câmera).", min = 0, max = 5) public static double ciclope_tremor = 1.0;
+    @V(value = "Distância (blocos) em que o tremor dos passos é sentido.", min = 0, max = 64) public static double ciclope_tremor_alcance = 24.0;
     // NUMBERS-END
 
     // =====================================================================================================

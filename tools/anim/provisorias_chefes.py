@@ -46,16 +46,45 @@ C.append(clip('ciclope_rugido', 1.5, [
     (0.9, 0.5, B(UpperBody=[-14, -4, 0], Head=[-24, -6, -3], Jaw=[42, 0, 0], rightarm=[-18, 0, 48], leftarm=[-18, 0, -48], rightarm2=[-40, 0, 0], leftarm2=[-40, 0, 0])),
     (1.5, 0, B(UpperBody=Z, Head=Z, Jaw=Z, rightarm=Z, leftarm=Z, rightarm2=Z, leftarm2=Z)),
 ]))
-# agarrar e comer: 40 ticks (2,0 s); morde no tick 25 (1,25 s)
-C.append(clip('ciclope_agarrar', 2.0, [
-    (0.0, 0, B(rightarm=Z, rightarm2=Z, UpperBody=Z, Head=Z, Jaw=Z)),
-    (0.4, 0, B(rightarm=[-75, 0, -5], rightarm2=[-10, 0, 0], UpperBody=[22, 0, 0], Head=[10, 0, 0], Jaw=Z)),
-    (0.8, 0, B(rightarm=[-120, 0, -20], rightarm2=[-70, 0, 0], UpperBody=[0, 0, 0], Head=[-5, 0, 0], Jaw=[10, 0, 0])),
-    (1.1, 0, B(rightarm=[-135, 0, -25], rightarm2=[-85, 0, 0], UpperBody=[-6, 0, 0], Head=[-12, 0, 0], Jaw=[45, 0, 0])),
-    (1.25, 0, B(rightarm=[-135, 0, -25], rightarm2=[-90, 0, 0], UpperBody=[4, 0, 0], Head=[2, 0, 0], Jaw=[0, 0, 0])),
-    (1.6, 0, B(rightarm=[-120, 0, -20], rightarm2=[-80, 0, 0], UpperBody=[2, 0, 0], Head=[0, 0, 0], Jaw=[14, 0, 0])),
-    (2.0, 0, B(rightarm=Z, rightarm2=Z, UpperBody=Z, Head=Z, Jaw=Z)),
+# agarrar (próprio do IaF Vivo): 3,4 s. Estica a mão (a mão segue o alvo de 0,68 s a 1,43 s, no jogo), fecha,
+# levanta até a boca, morde em 2,5 s e joga longe em ~3,0 s.
+REACH = B(rightarm=[-70, 0, -6], rightarm2=[-8, 0, 0], UpperBody=[26, 0, 0], Head=[16, 0, 0], Jaw=[6, 0, 0], leftarm=[10, 0, -14], rightleg=[-10, 0, 0], leftleg=[8, 0, 0])
+C.append(clip('ciclope_agarrar', 3.4, [
+    (0.0, 0, B(rightarm=Z, rightarm2=Z, UpperBody=Z, Head=Z, Jaw=Z, leftarm=Z, rightleg=Z, leftleg=Z)),
+    (0.68, -1.5, REACH),
+    (1.43, -1.5, {**REACH, 'rightarm2': [-14, 0, 0]}),
+    (1.9, 0, B(rightarm=[-125, 0, -22], rightarm2=[-80, 0, 0], UpperBody=[-4, 0, 0], Head=[-8, 0, 0], Jaw=[8, 0, 0], leftarm=[-10, 0, -20], rightleg=Z, leftleg=Z)),
+    (2.3, 0, B(rightarm=[-135, 0, -25], rightarm2=[-88, 0, 0], UpperBody=[-8, 0, 0], Head=[-14, 0, 0], Jaw=[48, 0, 0], leftarm=[-10, 0, -20], rightleg=Z, leftleg=Z)),
+    (2.5, -0.5, B(rightarm=[-135, 0, -25], rightarm2=[-92, 0, 0], UpperBody=[6, 0, 0], Head=[6, 0, 0], Jaw=[0, 0, 0], leftarm=[-10, 0, -20], rightleg=Z, leftleg=Z)),
+    (2.8, 0, B(rightarm=[-150, 0, -10], rightarm2=[-60, 0, 0], UpperBody=[-12, -10, 0], Head=[-6, 0, 0], Jaw=[10, 0, 0], leftarm=[0, 0, -15], rightleg=Z, leftleg=Z)),
+    (3.0, -1, B(rightarm=[-60, 0, 30], rightarm2=[-5, 0, 0], UpperBody=[20, 18, 0], Head=[10, 0, 0], Jaw=[0, 0, 0], leftarm=[15, 0, -15], rightleg=[-8, 0, 0], leftleg=[6, 0, 0])),
+    (3.4, 0, B(rightarm=Z, rightarm2=Z, UpperBody=Z, Head=Z, Jaw=Z, leftarm=Z, rightleg=Z, leftleg=Z)),
 ]))
+# soco (próprio do IaF Vivo): 1,6 s, lento e pesado. Puxa o braço para trás girando o tronco (dá tempo de esquivar),
+# solta com o peso do corpo; acerta de 0,67 s a 0,96 s.
+C.append(clip('ciclope_soco', 1.6, [
+    (0.0, 0, B(rightarm=Z, rightarm2=Z, leftarm=Z, leftarm2=Z, UpperBody=Z, Head=Z, rightleg=Z, leftleg=Z, Jaw=Z)),
+    (0.55, 0.5, B(rightarm=[40, 0, 28], rightarm2=[-75, 0, 0], leftarm=[-35, 0, -18], leftarm2=[-30, 0, 0], UpperBody=[-8, 28, -4], Head=[4, -22, 0],
+                  rightleg=[8, 0, 0], leftleg=[-14, 0, 0], Jaw=[10, 0, 0])),
+    (0.66, 0.5, B(rightarm=[44, 0, 30], rightarm2=[-80, 0, 0], leftarm=[-38, 0, -18], leftarm2=[-30, 0, 0], UpperBody=[-10, 30, -4], Head=[4, -24, 0],
+                  rightleg=[8, 0, 0], leftleg=[-14, 0, 0], Jaw=[14, 0, 0])),
+    (0.8, -1.5, B(rightarm=[-88, 0, -4], rightarm2=[-4, 0, 0], leftarm=[25, 0, -20], leftarm2=[-20, 0, 0], UpperBody=[18, -22, 3], Head=[8, 18, 0],
+                  rightleg=[-10, 0, 0], leftleg=[12, 0, 0], Jaw=[30, 0, 0])),
+    (0.96, -1.8, B(rightarm=[-84, 0, -2], rightarm2=[-8, 0, 0], leftarm=[22, 0, -20], leftarm2=[-20, 0, 0], UpperBody=[20, -24, 3], Head=[10, 20, 0],
+                   rightleg=[-10, 0, 0], leftleg=[12, 0, 0], Jaw=[20, 0, 0])),
+    (1.6, 0, B(rightarm=Z, rightarm2=Z, leftarm=Z, leftarm2=Z, UpperBody=Z, Head=Z, rightleg=Z, leftleg=Z, Jaw=Z)),
+]))
+# cambaleando com o joelho cedido (loop): mancando no lugar, o joelho direito dobrado, os braços abertos para não cair
+C.append(clip('ciclope_cambaleando', 2.0, [
+    (0.0, -2.5, B(rightleg=[-10, 0, 6], rightleg2=[38, 0, 0], leftleg=[6, 0, -4], leftleg2=[8, 0, 0], UpperBody=[14, 8, 10], Head=[10, -6, -6],
+                  rightarm=[-20, 0, 38], leftarm=[-10, 0, -30], rightarm2=[-25, 0, 0], leftarm2=[-20, 0, 0], Jaw=[20, 0, 0])),
+    (0.6, -3.5, B(rightleg=[-14, 0, 8], rightleg2=[48, 0, 0], leftleg=[10, 0, -4], leftleg2=[14, 0, 0], UpperBody=[20, -6, 16], Head=[14, 6, -10],
+                  rightarm=[-30, 0, 50], leftarm=[-18, 0, -38], rightarm2=[-30, 0, 0], leftarm2=[-25, 0, 0], Jaw=[28, 0, 0])),
+    (1.2, -2, B(rightleg=[-6, 0, 4], rightleg2=[32, 0, 0], leftleg=[2, 0, -2], leftleg2=[6, 0, 0], UpperBody=[10, 10, 4], Head=[6, -8, 0],
+                rightarm=[-12, 0, 30], leftarm=[-6, 0, -24], rightarm2=[-20, 0, 0], leftarm2=[-15, 0, 0], Jaw=[16, 0, 0])),
+    (2.0, -2.5, B(rightleg=[-10, 0, 6], rightleg2=[38, 0, 0], leftleg=[6, 0, -4], leftleg2=[8, 0, 0], UpperBody=[14, 8, 10], Head=[10, -6, -6],
+                  rightarm=[-20, 0, 38], leftarm=[-10, 0, -30], rightarm2=[-25, 0, 0], leftarm2=[-20, 0, 0], Jaw=[20, 0, 0])),
+], loop=True))
 # cambaleia (golpe forte): 1,2 s
 C.append(clip('ciclope_cambalear', 1.2, [
     (0.0, 0, B(UpperBody=Z, Head=Z, rightarm=Z, leftarm=Z, rightleg=Z, leftleg=Z)),

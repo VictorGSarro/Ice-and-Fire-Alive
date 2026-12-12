@@ -168,7 +168,7 @@ public final class PlayerPose {
             St s = en.getValue();
             if (s.loop != null && "jogador_cair".equals(s.loop.name) && (p.onGround() || p.isInWater())) { s.lastLoop = s.loop; s.lastLoopEnd = now(0); s.loop = null; }
             if (s.target >= 0 && s.loop != null && lvl.getEntity(s.target) instanceof LivingEntity b) {
-                Vec3 c = Boss.center(b, 1f);
+                Vec3 c = b.position().add(0, b.getBbHeight() * 0.5, 0);
                 float yaw = (float) (Mth.atan2(c.z - p.getZ(), c.x - p.getX()) * Mth.RAD_TO_DEG) - 90f;
                 p.yBodyRot = yaw; p.yBodyRotO = yaw;
             }

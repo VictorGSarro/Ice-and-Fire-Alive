@@ -123,7 +123,8 @@ public final class Rig {
             float[] r = rest.get(e.getKey());
             ModelPart p = e.getValue();
             p.x = r[0]; p.y = r[1]; p.z = r[2]; p.xRot = r[3]; p.yRot = r[4]; p.zRot = r[5];
-            p.visible = true;
+            p.visible = true; p.skipDraw = false;
+            p.xScale = 1f; p.yScale = 1f; p.zScale = 1f;
         }
     }
 

@@ -15,7 +15,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -23,11 +22,13 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -37,45 +38,28 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
- * Big monsters fought as bosses, the Dragon's Dogma way. Every boss shares the same states and only its profile
- * changes (where its weak points are, how much it takes to bring it down, whether it can be climbed):
- * NORMAL; STAGGERED (a hard blow: it reels a moment); DOWNED (its stagger bar filled: it goes down, weak points
- * exposed); SHAKING (someone is on it: it shakes to throw them off). Below a share of its life it is ENRAGED (faster,
- * hits harder). Two bars at the top of the screen for whoever fights it: its life and its stagger.
- * Where a blow lands is read on an ellipsoid round its body: azimuth (0 = its front) and elevation (90 = the top).
+ * Big monsters fought as bosses, the Dragon's Dogma way. Every boss shares the same states:
+ * NORMAL; STAGGERED (a hard blow: it reels, rooted to the spot; or a knee gave way: it limps in place until a strong
+ * blow brings it down, or it fights again); DOWNED (its stagger bar filled: it goes down and does not move at all);
+ * SHAKING (someone is on it and nothing else holds its attention: it stops and shakes them off).
+ * Below a share of its life it is ENRAGED. Two bars at the top of the screen: its life (name and level) and its stagger.
+ * Where a blow lands is read on its body, part by part (Body): the cyclops's eye is its weak point, its knees bleed
+ * and give way, the rest of its hide mostly shakes it; anything weaker than iron barely gets through (but the eye).
  */
 public final class Boss {
     private Boss() {}
 
     public static final int NORMAL = 0, STAGGERED = 1, DOWNED = 2, SHAKING = 3;
 
-    /** a weak point (or a hard one): where on the body (degrees), what it does to the damage and to the stagger */
-    public record Zone(String name, float azMax, float elMin, float elMax, float damage, float stagger) {
-        boolean has(float az, float el) { return Math.abs(az) <= azMax && el >= elMin && el <= elMax; }
-    }
-
-    /** what kind of boss: its weak points, how wide the climbable body is (times its hitbox), its name for the shake */
-    public record Profile(String id, List<Zone> zones, float widen, float heighten, boolean climbable) {
-        Zone zone(float az, float el) {
-            for (Zone z : zones) if (z.has(az, el)) return z;
-            return null;
-        }
-    }
-
-    // the cyclops: its head and the eye are the weak point; its legs topple it (the stagger)
-    public static final Profile CYCLOPS = new Profile("ciclope", List.of(
-            new Zone("olho", 70, 55, 90, 2.5f, 3.0f),
-            new Zone("cabeca", 180, 60, 90, 1.8f, 2.0f),
-            new Zone("pernas", 180, -90, -40, 1.0f, 2.2f)), 1.35f, 1.0f, true);
-    // a dragon: the head, and the heart under its chest (the soft belly in front)
-    public static final Profile DRAGON = new Profile("dragao", List.of(
-            new Zone("cabeca", 35, 5, 90, 2.0f, 2.5f),
-            new Zone("coracao", 70, -90, -30, 2.5f, 3.0f),
-            new Zone("costas", 180, 50, 90, 1.2f, 1.0f)), 1.0f, 1.0f, true);
+    /** what kind of boss: whether it can be climbed */
+    public record Profile(String id, boolean climbable) {}
+    public static final Profile CYCLOPS = new Profile("ciclope", true);
+    public static final Profile DRAGON = new Profile("dragao", true);
 
     /** the profile of a boss (null: not a boss) */
     public static Profile profile(Entity e) {
@@ -85,56 +69,66 @@ public final class Boss {
         return null;
     }
 
-    // ------------------------------------------------------------------------------------------- the body as an ellipsoid
-    public static double radiusH(LivingEntity b) { Profile p = profile(b); return b.getBbWidth() * 0.5 * (p != null ? p.widen() : 1f); }
-    public static double radiusV(LivingEntity b) { Profile p = profile(b); return b.getBbHeight() * 0.5 * (p != null ? p.heighten() : 1f); }
-    public static Vec3 center(LivingEntity b, float partial) {
-        return new Vec3(Mth.lerp(partial, b.xo, b.getX()), Mth.lerp(partial, b.yo, b.getY()) + b.getBbHeight() * 0.5, Mth.lerp(partial, b.zo, b.getZ()));
+    /** its level, shown on its bar */
+    public static int level(LivingEntity b) {
+        if (b instanceof EntityDragonBase d) return d.getDragonStage();
+        return Math.max(1, 1 + Math.round((b.getMaxHealth() - 100f) / 25f));
     }
 
-    /** a point in the world as {azimuth, elevation} on the boss (degrees; azimuth 0 = its front, + = its right) */
-    public static float[] spot(LivingEntity b, Vec3 p) {
-        Vec3 c = center(b, 1f);
-        double dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z;
-        double yaw = Math.toRadians(b.yBodyRot);
-        double f = -Math.sin(yaw) * dx + Math.cos(yaw) * dz, r = -Math.cos(yaw) * dx - Math.sin(yaw) * dz;
-        double az = Math.toDegrees(Math.atan2(r, f));
-        double el = Math.toDegrees(Math.atan2(dy / Math.max(0.1, radiusV(b)), Math.hypot(f, r) / Math.max(0.1, radiusH(b))));
-        return new float[]{(float) az, (float) el};
-    }
+    // ------------------------------------------------------------------------------------------- where it was hit
+    /** a part of the body: what a blow there does to its life and to its stagger; fragile = the hide doesn't matter */
+    public record Zone(String name, float damage, float stagger, boolean fragile, int knee) {}
+    static final Zone EYE = new Zone("olho", 1f, 2.0f, true, -1);
 
-    /** the point on the boss's body at {azimuth, elevation}, pushed out by `out` blocks (where a climber is) */
-    public static Vec3 surface(LivingEntity b, float az, float el, double out, float partial) {
-        Vec3 c = center(b, partial);
-        double yaw = Math.toRadians(Mth.rotLerp(partial, b.yBodyRotO, b.yBodyRot));
-        double a = Math.toRadians(az), e = Math.toRadians(el);
-        double rh = radiusH(b) + out, rv = radiusV(b) + out;
-        double f = rh * Math.cos(e) * Math.cos(a), r = rh * Math.cos(e) * Math.sin(a), y = rv * Math.sin(e);
-        return c.add(-Math.sin(yaw) * f - Math.cos(yaw) * r, y, Math.cos(yaw) * f - Math.sin(yaw) * r);
-    }
-
-    /** where a blow lands: the arrow's tip, or the attacker's aim on the body */
-    static float[] hitSpot(LivingEntity b, DamageSource s) {
-        Entity att = s.getEntity(), direct = s.getDirectEntity();
-        if (att instanceof Player p && Climb.on(p) == b) return Climb.spot(p);
-        if (direct != null && direct != att) return spot(b, direct.position());
-        if (att instanceof LivingEntity l) {
-            Vec3 eye = l.getEyePosition(), look = l.getLookAngle();
-            var hit = b.getBoundingBox().inflate(0.6).clip(eye, eye.add(look.scale(12)));
-            return spot(b, hit.orElse(eye.add(look.scale(Math.max(0, eye.distanceTo(center(b, 1f)) - radiusH(b))))));
+    static Zone zone(LivingEntity b, Body.Spot s) {
+        if (s == null) return null;
+        String p = s.part();
+        if (b instanceof EntityCyclops) {
+            if (p.startsWith("Eye")) return new Zone("olho", (float) Num.ciclope_olho_dano, 2.0f, true, -1);
+            for (int k = 0; k < 2; k++) {
+                String leg = k == 0 ? "rightleg" : "leftleg";
+                if (!p.equals(leg) && !p.equals(leg + "2")) continue;
+                Vec3 knee = Body.joint(b, leg + "2", 1f);
+                RigR r = rig();
+                double rad = r != null ? 9.0 / 16.0 * Body.scale(b, r.d) : 1.0;
+                if (knee != null && knee.distanceTo(s.at()) <= rad) return new Zone("joelho", 0f, 1.2f, false, k);
+            }
+            float body = (float) Num.ciclope_corpo_vida;
+            if (p.equals("Head") || p.equals("Jaw") || p.startsWith("Horn") || p.endsWith("ear") || p.contains("Teeth"))
+                return new Zone("cabeca", body * 2f, (float) Num.ciclope_corpo_atordoa * 1.3f, false, -1);
+            return new Zone("couro", body, (float) Num.ciclope_corpo_atordoa, false, -1);
         }
-        return null;
+        switch (p) {
+            case "cabeca": return new Zone("cabeca", 2.0f, 2.5f, true, -1);
+            case "peito": {
+                // the heart: under its chest, at the front
+                if (s.l()[1] < -0.2f && s.l()[2] > 0.2f) return new Zone("coracao", 2.5f, 3.0f, true, -1);
+                return new Zone("peito", 1f, 1f, false, -1);
+            }
+            case "perna": return new Zone("perna", 1f, 2.0f, false, -1);
+            case "asa": return new Zone("asa", 0.9f, 1.5f, false, -1);
+            case "cauda": return new Zone("cauda", 1f, 1.2f, false, -1);
+            default: return new Zone(p, 1f, 1f, false, -1);
+        }
     }
+    private record RigR(Body.RigData d) {}
+    private static RigR rig() { Body.RigData d = Body.RigData.get("ciclope"); return d == null ? null : new RigR(d); }
 
     // ------------------------------------------------------------------------------------------- state
+    static final ThreadLocal<Boolean> BLINDING = ThreadLocal.withInitial(() -> false);
+
     static final class State {
         int state = NORMAL;
-        long until, lastHit, nextShake = -1, climbedSince = -1;
+        long until, lastHit, nextShake = -1, climbedSince = -1, since;
         float stagger;                 // 0..1
-        boolean enraged;
+        float eye;                     // damage taken in the eye (the cyclops goes blind past a point)
+        boolean enraged, weak;         // weak: a knee gave way (limping, a strong blow brings it down)
+        final float[] knee = {0f, 0f}; // how hurt each knee is (0..1; 1 = it gives way)
+        Vec3 pin; float pinYaw;        // rooted to the spot
+        long knockOk = -1;             // a blow from something its size: it may be pushed
         final Map<UUID, Long> fought = new HashMap<>();
         ServerBossEvent life, daze;
-        int synced = -1; float syncedStagger = -1; boolean syncedRage;
+        int synced = -1; float syncedStagger = -1, syncedKnee = -1; boolean syncedRage, syncedWeak;
     }
     private static final Map<LivingEntity, State> STATES = Collections.synchronizedMap(new WeakHashMap<>());
     static State state(LivingEntity b) { return STATES.computeIfAbsent(b, k -> new State()); }
@@ -151,60 +145,94 @@ public final class Boss {
     public static boolean shaking(LivingEntity b) { return stateOf(b) == SHAKING; }
     public static boolean down(LivingEntity b) { int s = stateOf(b); return s == DOWNED || s == STAGGERED; }
 
-    /** fill the stagger bar (amount: damage after weak points); a hard blow makes it reel, a full bar brings it down */
+    static void set(LivingEntity b, State s, int st, long until) {
+        s.state = st; s.until = until; s.since = b.level().getGameTime();
+    }
+
+    /** fill the stagger bar; a hard blow makes it reel, a full bar brings it down */
     static void stagger(LivingEntity b, State s, float amount) {
         if (s.state == DOWNED) return;
         float max = (float) Math.max(1.0, b.getMaxHealth() * Num.chefe_atordoar_fracao);
-        float add = amount / max;
+        float add = amount / max * (b instanceof EntityCyclops ? (float) Num.ciclope_atordoar_mult : 1f);
         s.stagger = Math.min(1f, s.stagger + add);
         long now = b.level().getGameTime();
         s.lastHit = now;
         if (s.stagger >= 1f) { down(b, s); return; }
         if (add >= Num.chefe_cambalear_golpe && s.state != STAGGERED) {
-            s.state = STAGGERED; s.until = now + 24;
+            set(b, s, STAGGERED, now + 24);
             stopActing(b);
             if (b instanceof EntityDragonBase d) Acts.lock(d, 1.2f);
             b.level().playSound(null, b.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.HOSTILE, 1.6f, 0.6f);
         }
     }
 
-    /** the bar is full: it goes down (a flying dragon falls out of the sky) */
+    /** a knee gives way: it limps in place, half stunned, until a strong blow brings it down or it gets over it */
+    static void kneeGives(LivingEntity b, State s, int k) {
+        long now = b.level().getGameTime();
+        s.weak = true;
+        set(b, s, STAGGERED, now + Math.round(Num.ciclope_joelho_tempo * 20));
+        stopActing(b);
+        b.level().playSound(null, b.blockPosition(), SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.HOSTILE, 2f, 0.5f);
+        b.level().playSound(null, b.blockPosition(), SoundEvents.RAVAGER_STUNNED, SoundSource.HOSTILE, 2.5f, 0.5f);
+    }
+
+    /** the bar is full (or a strong blow on a failing knee): it goes down (a flying dragon falls out of the sky) */
     static void down(LivingEntity b, State s) {
         long now = b.level().getGameTime();
         float hold = (float) Num.chefe_caido_tempo;
-        s.state = DOWNED;
         s.stagger = 1f;
+        s.weak = false;
         float len = hold + 2.6f;                                      // falling, lying there, getting up
         if (b instanceof EntityDragonBase d) {
             if (d.isFlying() || d.isHovering()) { Grapple.knockDown(d); len += 3f; }
             else Acts.play(d, Acts.FALL, hold, 0);
             len = Math.max(len, Acts.length(Acts.FALL, hold));
         }
-        s.until = now + Math.round(len * 20);
+        set(b, s, DOWNED, now + Math.round(len * 20));
         stopActing(b);
         b.level().playSound(null, b.blockPosition(), SoundEvents.GENERIC_BIG_FALL, SoundSource.HOSTILE, 3f, 0.5f);
         b.level().playSound(null, b.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.8f, 0.4f);
     }
 
-    /** no attack carries on while it reels or lies there */
+    /** no attack carries on while it reels, limps or lies there */
     static void stopActing(LivingEntity b) {
         if (b instanceof Mob m) m.getNavigation().stop();
-        if (b instanceof EntityCyclops c) c.setAnimation(dev.vladeezyy.rampart.animation.IAnimatedEntity.NO_ANIMATION);
+        if (b instanceof EntityCyclops c) { c.setAnimation(dev.vladeezyy.rampart.animation.IAnimatedEntity.NO_ANIMATION); Brute.cancel(c); }
+    }
+
+    /** the server's idea of the clip its state plays (the same timing as the client's), for where its body is */
+    static Object[] stateClip(LivingEntity b) {
+        State s = STATES.get(b);
+        if (s == null || s.state == NORMAL) return null;
+        long now = b.level().getGameTime();
+        float rem = (s.until - now) / 20f, el = (now - s.since) / 20f;
+        if (s.state == DOWNED) {
+            float total = (s.until - s.since) / 20f;
+            var up = dev.iafvivo.client.Anim.get("ciclope_levantar"); var fall = dev.iafvivo.client.Anim.get("ciclope_cair");
+            float upLen = up != null ? up.length : 1.6f;
+            if (rem <= upLen && up != null) return new Object[]{"ciclope_levantar", upLen - rem};
+            if (fall != null && total - rem < fall.length) return new Object[]{"ciclope_cair", total - rem};
+            return new Object[]{"ciclope_caido", total - rem};
+        }
+        if (s.state == STAGGERED) return new Object[]{s.weak ? "ciclope_cambaleando" : "ciclope_cambalear", el};
+        if (s.state == SHAKING) return new Object[]{"ciclope_sacudir", el};
+        return null;
     }
 
     static final ResourceLocation RAGE = ResourceLocation.fromNamespaceAndPath(IafVivo.MODID, "boss_rage");
 
     // ------------------------------------------------------------------------------------------- network
-    /** server -> watchers: the boss's state, its stagger bar (0..1), enraged, ticks left in that state */
-    public record Sync(int boss, int state, float stagger, boolean rage, int left) implements CustomPacketPayload {
+    /** server -> watchers: state, stagger bar (0..1), enraged, ticks left, each knee's hurt (0..1), limping */
+    public record Sync(int boss, int state, float stagger, boolean rage, int left, float kneeR, float kneeL, boolean weak) implements CustomPacketPayload {
         public static final Type<Sync> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(IafVivo.MODID, "boss"));
-        public static final StreamCodec<ByteBuf, Sync> CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, Sync::boss, ByteBufCodecs.VAR_INT, Sync::state, ByteBufCodecs.FLOAT, Sync::stagger,
-                ByteBufCodecs.BOOL, Sync::rage, ByteBufCodecs.VAR_INT, Sync::left, Sync::new);
+        public static final StreamCodec<ByteBuf, Sync> CODEC = new StreamCodec<>() {
+            @Override public Sync decode(ByteBuf b) { return new Sync(ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), b.readFloat(), b.readBoolean(), ByteBufCodecs.VAR_INT.decode(b), b.readFloat(), b.readFloat(), b.readBoolean()); }
+            @Override public void encode(ByteBuf b, Sync s) { ByteBufCodecs.VAR_INT.encode(b, s.boss); ByteBufCodecs.VAR_INT.encode(b, s.state); b.writeFloat(s.stagger); b.writeBoolean(s.rage); ByteBufCodecs.VAR_INT.encode(b, s.left); b.writeFloat(s.kneeR); b.writeFloat(s.kneeL); b.writeBoolean(s.weak); }
+        };
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
-    /** client: what the server last said about each boss (state, when it was said, ticks left then) */
-    public record ClientView(int state, float stagger, boolean rage, long at, int left) {}
+    /** client: what the server last said about each boss */
+    public record ClientView(int state, float stagger, boolean rage, long at, int left, float kneeR, float kneeL, boolean weak) {}
     public static final Map<Integer, ClientView> CLIENT = new java.util.concurrent.ConcurrentHashMap<>();
 
     @EventBusSubscriber(modid = IafVivo.MODID, bus = EventBusSubscriber.Bus.MOD)
@@ -213,33 +241,35 @@ public final class Boss {
         public static void register(RegisterPayloadHandlersEvent e) {
             e.registrar("1").playToClient(Sync.TYPE, Sync.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
                 var lvl = ctx.player().level();
-                CLIENT.put(p.boss(), new ClientView(p.state(), p.stagger(), p.rage(), lvl.getGameTime(), p.left()));
+                CLIENT.put(p.boss(), new ClientView(p.state(), p.stagger(), p.rage(), lvl.getGameTime(), p.left(), p.kneeR(), p.kneeL(), p.weak()));
             }));
         }
     }
 
     static void sync(LivingEntity b, State s, boolean force) {
-        if (!force && s.synced == s.state && Math.abs(s.syncedStagger - s.stagger) < 0.02f && s.syncedRage == s.enraged) return;
-        s.synced = s.state; s.syncedStagger = s.stagger; s.syncedRage = s.enraged;
+        float kn = s.knee[0] + s.knee[1] * 7f;
+        if (!force && s.synced == s.state && Math.abs(s.syncedStagger - s.stagger) < 0.02f && s.syncedRage == s.enraged
+                && Math.abs(s.syncedKnee - kn) < 0.01f && s.syncedWeak == s.weak) return;
+        s.synced = s.state; s.syncedStagger = s.stagger; s.syncedRage = s.enraged; s.syncedKnee = kn; s.syncedWeak = s.weak;
         int left = (int) Math.max(0, s.until - b.level().getGameTime());
-        PacketDistributor.sendToPlayersTrackingEntity(b, new Sync(b.getId(), s.state, s.stagger, s.enraged, left));
+        PacketDistributor.sendToPlayersTrackingEntity(b, new Sync(b.getId(), s.state, s.stagger, s.enraged, left, s.knee[0], s.knee[1], s.weak));
     }
 
     // ------------------------------------------------------------------------------------------- the bars
     static void bars(LivingEntity b, State s) {
         if (!(b.level() instanceof ServerLevel sl)) return;
         long now = b.level().getGameTime();
+        Component name = Component.empty().append(b.getDisplayName()).append(Component.literal("  Nv. " + level(b)));
         if (s.life == null) {
-            s.life = new ServerBossEvent(b.getDisplayName(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
-            s.daze = new ServerBossEvent(Component.translatable("iafvivo.boss.stagger"), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_6);
+            s.life = new ServerBossEvent(name, BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
+            s.daze = new ServerBossEvent(Component.empty(), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_6);
         }
-        s.life.setName(b.getDisplayName());
+        s.life.setName(name);
         s.life.setProgress(Mth.clamp(b.getHealth() / b.getMaxHealth(), 0f, 1f));
         s.life.setColor(s.enraged ? BossEvent.BossBarColor.PINK : BossEvent.BossBarColor.RED);
         boolean downed = s.state == DOWNED;
-        s.daze.setName(Component.translatable(downed ? "iafvivo.boss.downed" : s.state == SHAKING ? "iafvivo.boss.shaking" : "iafvivo.boss.stagger"));
         s.daze.setColor(downed ? BossEvent.BossBarColor.PURPLE : BossEvent.BossBarColor.YELLOW);
-        s.daze.setProgress(downed ? Mth.clamp((s.until - now) / (float) Math.max(1, Math.round((Num.chefe_caido_tempo + 2.6) * 20)), 0f, 1f) : s.stagger);
+        s.daze.setProgress(downed ? Mth.clamp((s.until - now) / (float) Math.max(1, s.until - s.since), 0f, 1f) : s.stagger);
         double range = Num.chefe_barra_alcance;
         long keep = Math.round(Num.chefe_barra_lembra * 20);
         List<ServerPlayer> want = new ArrayList<>();
@@ -264,43 +294,104 @@ public final class Boss {
         if (s != null && s.life != null) { s.life.removeAllPlayers(); s.daze.removeAllPlayers(); }
     }
 
+    /** something its own size: a cyclops, another boss, a dragon (only they can push it about) */
+    static boolean heavy(Entity e) {
+        return e instanceof EntityCyclops || e instanceof EntityDragonBase || profile(e) != null;
+    }
+
+    /** the attacker's weapon: how hard the hand hits, or the arrow */
+    static float weapon(LivingIncomingDamageEvent e) {
+        Entity att = e.getSource().getEntity(), direct = e.getSource().getDirectEntity();
+        if (att instanceof LivingEntity l && (direct == null || direct == att)) {
+            var a = l.getAttribute(Attributes.ATTACK_DAMAGE);
+            return a != null ? (float) a.getValue() : e.getAmount();
+        }
+        return e.getAmount();
+    }
+
     // ------------------------------------------------------------------------------------------- events
     @EventBusSubscriber(modid = IafVivo.MODID)
     public static final class Events {
-        /** where it was hit decides how much it hurts and how much it shakes it; a boss knocked flat hurts no one */
         @SubscribeEvent
         public static void hurt(LivingIncomingDamageEvent e) { Safe.run("Boss.hurt", () -> hurt$(e)); }
         static void hurt$(LivingIncomingDamageEvent e) {
             LivingEntity v = e.getEntity();
-            if (v.level().isClientSide) return;
+            if (v.level().isClientSide || BLINDING.get()) return;
             Entity att = e.getSource().getEntity();
-            // the boss hits someone: not while it reels or lies there; harder when enraged
+            // the boss hits someone: the cyclops only with its own blows (its hand touching you); none while it
+            // reels or lies there; harder when enraged
             if (att instanceof LivingEntity ab && att != v && profile(att) != null) {
+                if (ab instanceof EntityCyclops && !Brute.dealing()) { e.setCanceled(true); return; }
                 State s = STATES.get(ab);
                 if (s != null && (s.state == DOWNED || s.state == STAGGERED)) { e.setCanceled(true); return; }
                 if (s != null && s.enraged) e.setAmount(e.getAmount() * (float) Num.chefe_furia_dano);
             }
-            Profile pr = profile(v);
-            if (pr == null || !v.isAlive() || att == null || att == v) return;
+            if (profile(v) == null || !v.isAlive() || att == null || att == v) return;
             if (v instanceof OwnableEntity o && o.getOwner() == att) return;          // its owner playing with it
             State s = state(v);
-            float dmg = e.getAmount(), stg = 1f;
-            float[] at = att instanceof Player || e.getSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile ? hitSpot(v, e.getSource()) : null;
-            Zone z = at != null ? pr.zone(at[0], at[1]) : null;
-            if (z != null) {
-                dmg *= z.damage(); stg = z.stagger();
-                if (s.state == DOWNED) dmg *= (float) Num.chefe_caido_dano;
-                if (z.damage() > 1.4f && v.level() instanceof ServerLevel sl) {        // a weak point: you feel it
-                    Vec3 p = surface(v, at[0], at[1], 0.2, 1f);
-                    sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, p.x, p.y, p.z, 10, 0.2, 0.2, 0.2, 0.3);
-                    sl.playSound(null, p.x, p.y, p.z, SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.2f, 0.7f);
+            long now = v.level().getGameTime();
+            if (heavy(att)) s.knockOk = now;
+            float raw = e.getAmount(), dmg = raw, stg = 1f;
+            boolean aimed = att instanceof Player || e.getSource().getDirectEntity() instanceof Projectile;
+            Body.Spot at = aimed ? Body.hit(v, e.getSource()) : null;
+            Zone z = zone(v, at);
+            if (att instanceof Player p) s.fought.put(p.getUUID(), now);
+            if (v instanceof EntityCyclops && !heavy(att)) {
+                // its hide: anything weaker than iron barely gets through, but the eye
+                boolean soft = weapon(e) < Num.ciclope_couro_minimo && (z == null || !z.fragile());
+                if (soft) {
+                    dmg *= (float) Num.ciclope_couro_fraco; stg = 0.3f;
+                    v.level().playSound(null, v.getX(), v.getY() + 1, v.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 1f, 0.6f);
+                }
+                if (z != null && z.knee() >= 0) {
+                    // the knee takes it, and only the knee: it bleeds until it gives way
+                    float kneeHp = (float) Math.max(1.0, v.getMaxHealth() * Num.ciclope_joelho_vida);
+                    s.knee[z.knee()] = Math.min(1f, s.knee[z.knee()] + (soft ? raw * (float) Num.ciclope_couro_fraco : raw) / kneeHp);
+                    e.setAmount(0.01f);
+                    if (v.level() instanceof ServerLevel sl)
+                        sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState()),
+                                at.at().x, at.at().y, at.at().z, 12, 0.2, 0.2, 0.2, 0.1);
+                    if (s.state == STAGGERED && s.weak && raw >= Num.ciclope_golpe_forte && !soft) { down(v, s); sync(v, s, true); return; }
+                    if (s.knee[z.knee()] >= 1f && !s.weak && s.state != DOWNED) { kneeGives(v, s, z.knee()); sync(v, s, true); return; }
+                    stagger(v, s, raw * z.stagger() * (soft ? 0.3f : 1f));
+                    sync(v, s, false);
+                    return;
                 }
             }
+            if (z != null && v instanceof EntityCyclops c && z.name().equals("olho") && !c.isBlinded()) {
+                // enough in the eye and it goes blind (Ice and Fire's own blinding: it gropes about, sees little)
+                s.eye += raw;
+                if (s.eye >= Num.ciclope_olho_cegar) {
+                    BLINDING.set(true);
+                    try { c.onHitEye(e.getSource(), 0f); } catch (Throwable ignored) {} finally { BLINDING.set(false); }
+                }
+            }
+            if (z != null) {
+                dmg *= z.damage(); stg *= z.stagger();
+                if (z.fragile() && v.level() instanceof ServerLevel sl && at != null) {        // a weak point: you feel it
+                    sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, at.at().x, at.at().y, at.at().z, 10, 0.2, 0.2, 0.2, 0.3);
+                    sl.playSound(null, at.at().x, at.at().y, at.at().z, SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.2f, 0.7f);
+                }
+            }
+            if (s.state == DOWNED) dmg *= (float) Num.chefe_caido_dano;
             if (att instanceof Player cl && Climb.on(cl) == v) dmg *= (float) Num.escalada_dano;
             e.setAmount(dmg);
-            if (att instanceof Player p) s.fought.put(p.getUUID(), v.level().getGameTime());
-            stagger(v, s, dmg * stg);
+            // limping on a failed knee: a strong blow brings it down
+            if (s.state == STAGGERED && s.weak && raw >= Num.ciclope_golpe_forte && stg >= 0.5f) { down(v, s); sync(v, s, true); return; }
+            stagger(v, s, raw * stg);
             sync(v, s, false);
+        }
+
+        /** only something its own size pushes it about */
+        @SubscribeEvent
+        public static void knock(LivingKnockBackEvent e) {
+            LivingEntity v = e.getEntity();
+            if (v.level().isClientSide || profile(v) == null) return;
+            State s = STATES.get(v);
+            boolean down = s != null && s.state != NORMAL;
+            if (down || !(v instanceof EntityCyclops) || s == null || s.knockOk != v.level().getGameTime()) {
+                if (v instanceof EntityCyclops || down) e.setCanceled(true);
+            }
         }
 
         @SubscribeEvent
@@ -317,12 +408,25 @@ public final class Boss {
             // states run out
             if (s.state != NORMAL && now >= s.until) {
                 if (s.state == DOWNED) s.stagger = 0f;
+                if (s.state == DOWNED || s.state == STAGGERED && s.weak) {
+                    // back on its feet: the knee holds again, if not as well as before
+                    for (int k = 0; k < 2; k++) if (s.knee[k] >= 1f) s.knee[k] = 0.5f;
+                    s.weak = false;
+                }
                 s.state = NORMAL;
             }
-            if (s.state == DOWNED || s.state == STAGGERED) {
-                if (b instanceof Mob m) { m.getNavigation().stop(); m.setZza(0); m.setXxa(0); m.setJumping(false); }
-                if (b.onGround()) { Vec3 v = b.getDeltaMovement(); b.setDeltaMovement(0, v.y, 0); }
-            }
+            // reeling, limping, lying there, shaking: rooted to the spot, not moving at all
+            boolean rooted = s.state != NORMAL;
+            if (rooted) {
+                if (b instanceof Mob m) { m.getNavigation().stop(); m.setZza(0); m.setXxa(0); m.setJumping(false); m.setTarget(m.getTarget()); }
+                if (b.onGround() || s.state == SHAKING && !(b instanceof EntityDragonBase d && (d.isFlying() || d.isHovering()))) {
+                    if (s.pin == null) { s.pin = b.position(); s.pinYaw = b.yBodyRot; }
+                    Vec3 v = b.getDeltaMovement();
+                    b.setDeltaMovement(0, Math.min(0, v.y), 0);
+                    b.setPos(s.pin.x, b.getY(), s.pin.z);
+                    b.setYRot(s.pinYaw); b.yBodyRot = s.pinYaw; b.yRotO = s.pinYaw; b.yBodyRotO = s.pinYaw;
+                }
+            } else s.pin = null;
             // enraged below a share of its life
             boolean rage = b.getHealth() < b.getMaxHealth() * Num.chefe_furia_vida && b.isAlive();
             if (rage != s.enraged) {
@@ -333,24 +437,25 @@ public final class Boss {
                     else speed.removeModifier(RAGE);
                 }
                 if (rage) {
-                    if (b instanceof EntityCyclops c && s.state == NORMAL) c.setAnimation(EntityCyclops.ANIMATION_ROAR);
+                    if (b instanceof EntityCyclops c && s.state == NORMAL && Brute.idle(c)) c.setAnimation(EntityCyclops.ANIMATION_ROAR);
                     else if (b instanceof EntityDragonBase d && s.state == NORMAL) Acts.play(d, Acts.ROAR_CHALLENGE, 0, 200);
                     b.level().playSound(null, b.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 2.5f, 0.6f);
                 }
             }
-            // someone on it: after a while it shakes to throw them off
-            int on = Climb.count(b);
-            if (on > 0) {
+            // someone on it: if nothing else holds its attention, after a while it stops and shakes them off
+            Set<Player> on = Climb.climbers(b);
+            if (!on.isEmpty()) {
                 if (s.climbedSince < 0) { s.climbedSince = now; s.nextShake = now + Math.round(Num.escalada_sacudir_primeiro * 20); }
-                if (s.state == NORMAL && now >= s.nextShake) {
-                    s.state = SHAKING;
-                    s.until = now + Math.round(Num.escalada_sacudir_tempo * 20);
+                LivingEntity tg = b instanceof Mob m ? m.getTarget() : null;
+                boolean busy = tg != null && tg.isAlive() && !on.contains(tg);
+                if (s.state == NORMAL && now >= s.nextShake && !busy && (!(b instanceof EntityCyclops c) || Brute.idle(c))) {
+                    set(b, s, SHAKING, now + Math.round(Num.escalada_sacudir_tempo * 20));
                     s.nextShake = s.until + Math.round(Num.escalada_sacudir_intervalo * 20 * (1 + 0.5 * b.getRandom().nextFloat()));
                     stopActing(b);
+                    Climb.shakeStarts(b);
                     b.level().playSound(null, b.blockPosition(), SoundEvents.RAVAGER_STUNNED, SoundSource.HOSTILE, 2f, 0.6f);
-                }
+                } else if (busy && now >= s.nextShake) s.nextShake = now + 20;
             } else { s.climbedSince = -1; if (s.state == SHAKING) s.state = NORMAL; }
-            if (s.state == SHAKING && b instanceof Mob m) m.getNavigation().stop();
             if (now % 5 == 0) bars(b, s);
             sync(b, s, now % 40 == 0);
         }

@@ -25,27 +25,32 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
- * Climbing a boss, as in Dragon's Dogma: grab it (G close to it), crawl over its body (W A S D), strike where you
- * are (attack button: a weak point under you hurts it far more), hold on tight while it shakes (SHIFT) or be thrown
- * off, leap off (SPACE). Your grip runs out the longer you hang on. Thrown or leaping off you roll as you land and
- * the fall hurts much less. The climber's own game moves them over the body (it knows where the boss is drawn);
- * the server keeps the record, checks it and decides grip, shakes and blows.
+ * Climbing a boss, as in Dragon's Dogma, part by part over its real body: you grab a part you can reach (G; nothing
+ * higher than a few blocks above your feet, so no jumping onto a dragon's chest: its wings, feet and tail; on the
+ * cyclops whatever part you reach), then crawl over the surface where you look (W A S D), from one part onto the next.
+ * You strike where you are (attack button: a weak point under you hurts far more) and leap off (SPACE). When it shakes
+ * you click fast until you win; until then your stamina (the wide bar above the hotbar) drains, and when it is gone
+ * you are thrown. Stamina comes back slowly on the ground. Thrown or leaping off you roll as you land.
+ * The climber's game moves them over the body as it is drawn; the server keeps the record and checks it.
  */
 public final class Climb {
     private Climb() {}
 
     static final class C {
         final LivingEntity boss;
-        float az, el;
-        boolean holding;
-        long still;                        // the last tick it moved (for the clip: crawling or hanging)
+        int box; float[] l;
+        long still, lastClick;
+        float struggle; boolean won;
         String clip = "";
-        C(LivingEntity b, float az, float el) { boss = b; this.az = az; this.el = el; }
+        C(LivingEntity b, int box, float[] l) { boss = b; this.box = box; this.l = l; }
     }
     private static final Map<Player, C> ON = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<UUID, Float> GRIP = new HashMap<>();
@@ -53,42 +58,67 @@ public final class Climb {
 
     /** the boss this player is climbing (server), or null */
     public static LivingEntity on(Player p) { C c = ON.get(p); return c == null ? null : c.boss; }
-    public static float[] spot(Player p) { C c = ON.get(p); return c == null ? null : new float[]{c.az, c.el}; }
-    public static int count(LivingEntity b) {
-        int n = 0;
-        synchronized (ON) { for (C c : ON.values()) if (c.boss == b) n++; }
-        return n;
+    /** where on the body this climber is (from the boxes given), or null */
+    public static Body.Spot spot(Player p, List<Body.Box> bx) {
+        C c = ON.get(p);
+        if (c == null || c.box < 0 || c.box >= bx.size()) return null;
+        Body.Box b = bx.get(c.box);
+        return new Body.Spot(c.box, c.l.clone(), b.at(c.l), b.part);
+    }
+    public static Set<Player> climbers(LivingEntity b) {
+        Set<Player> s = new HashSet<>();
+        synchronized (ON) { for (var en : ON.entrySet()) if (en.getValue().boss == b) s.add(en.getKey()); }
+        return s;
+    }
+    public static int count(LivingEntity b) { return climbers(b).size(); }
+    /** it starts to shake: everyone on it has to win again */
+    static void shakeStarts(LivingEntity b) {
+        for (Player p : climbers(b)) {
+            C c = ON.get(p);
+            if (c == null) continue;
+            c.struggle = 0; c.won = false;
+            if (p instanceof ServerPlayer sp) tell(sp, c, 0, Vec3.ZERO);
+        }
     }
     static float grip(Player p) { return GRIP.getOrDefault(p.getUUID(), (float) Num.escalada_folego); }
 
-    public static final int LEAP = 0, STRIKE = 1;
-    public static final int F_THROWN = 1, F_LEAPT = 2;
+    public static final int LEAP = 0, STRIKE = 1, STRUGGLE = 2;
+    public static final int F_THROWN = 1, F_LEAPT = 2, F_WON = 4;
 
     // ------------------------------------------------------------------------------------------- network
-    /** climber -> server: grab that boss */
-    public record Grab(int boss) implements CustomPacketPayload {
+    static final StreamCodec<ByteBuf, float[]> L3 = new StreamCodec<>() {
+        @Override public float[] decode(ByteBuf b) { return new float[]{b.readFloat(), b.readFloat(), b.readFloat()}; }
+        @Override public void encode(ByteBuf b, float[] l) { b.writeFloat(l[0]); b.writeFloat(l[1]); b.writeFloat(l[2]); }
+    };
+    /** climber -> server: grab that boss there */
+    public record Grab(int boss, int box, float[] l) implements CustomPacketPayload {
         public static final Type<Grab> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(IafVivo.MODID, "climb_grab"));
-        public static final StreamCodec<ByteBuf, Grab> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Grab::boss, Grab::new);
+        public static final StreamCodec<ByteBuf, Grab> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Grab::boss, ByteBufCodecs.VAR_INT, Grab::box, L3, Grab::l, Grab::new);
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
-    /** climber -> server, each tick: where on the body (degrees) and whether SHIFT is held */
-    public record Move(float az, float el, boolean holding) implements CustomPacketPayload {
+    /** climber -> server, each tick: where on the body */
+    public record Move(int box, float[] l) implements CustomPacketPayload {
         public static final Type<Move> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(IafVivo.MODID, "climb_move"));
-        public static final StreamCodec<ByteBuf, Move> CODEC = StreamCodec.composite(ByteBufCodecs.FLOAT, Move::az, ByteBufCodecs.FLOAT, Move::el, ByteBufCodecs.BOOL, Move::holding, Move::new);
+        public static final StreamCodec<ByteBuf, Move> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Move::box, L3, Move::l, Move::new);
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
-    /** climber -> server: leap off, strike */
+    /** climber -> server: leap off, strike, a click against its shaking */
     public record Act(int act) implements CustomPacketPayload {
         public static final Type<Act> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(IafVivo.MODID, "climb_act"));
         public static final StreamCodec<ByteBuf, Act> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Act::act, Act::new);
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
-    /** server -> climber: the boss it is on (-1: off), where, its grip, why it let go and how it flies off */
-    public record State(int boss, float az, float el, float grip, int flags, float vx, float vy, float vz) implements CustomPacketPayload {
+    /** server -> climber: the boss it is on (-1: off), where, its stamina and struggle, why it let go and how it flies off */
+    public record State(int boss, int box, float[] l, float grip, float struggle, int flags, float vx, float vy, float vz) implements CustomPacketPayload {
         public static final Type<State> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(IafVivo.MODID, "climb_state"));
         public static final StreamCodec<ByteBuf, State> CODEC = new StreamCodec<>() {
-            @Override public State decode(ByteBuf b) { return new State(ByteBufCodecs.VAR_INT.decode(b), b.readFloat(), b.readFloat(), b.readFloat(), ByteBufCodecs.VAR_INT.decode(b), b.readFloat(), b.readFloat(), b.readFloat()); }
-            @Override public void encode(ByteBuf b, State s) { ByteBufCodecs.VAR_INT.encode(b, s.boss); b.writeFloat(s.az); b.writeFloat(s.el); b.writeFloat(s.grip); ByteBufCodecs.VAR_INT.encode(b, s.flags); b.writeFloat(s.vx); b.writeFloat(s.vy); b.writeFloat(s.vz); }
+            @Override public State decode(ByteBuf b) {
+                return new State(ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), L3.decode(b), b.readFloat(), b.readFloat(), ByteBufCodecs.VAR_INT.decode(b), b.readFloat(), b.readFloat(), b.readFloat());
+            }
+            @Override public void encode(ByteBuf b, State s) {
+                ByteBufCodecs.VAR_INT.encode(b, s.boss); ByteBufCodecs.VAR_INT.encode(b, s.box); L3.encode(b, s.l); b.writeFloat(s.grip); b.writeFloat(s.struggle);
+                ByteBufCodecs.VAR_INT.encode(b, s.flags); b.writeFloat(s.vx); b.writeFloat(s.vy); b.writeFloat(s.vz);
+            }
         };
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
@@ -105,8 +135,8 @@ public final class Climb {
         @SubscribeEvent
         public static void register(RegisterPayloadHandlersEvent e) {
             var r = e.registrar("1");
-            r.playToServer(Grab.TYPE, Grab.CODEC, (p, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer sp) Safe.run("Climb.grab", () -> grab(sp, p.boss())); }));
-            r.playToServer(Move.TYPE, Move.CODEC, (p, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer sp) move(sp, p); }));
+            r.playToServer(Grab.TYPE, Grab.CODEC, (p, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer sp) Safe.run("Climb.grab", () -> grab(sp, p)); }));
+            r.playToServer(Move.TYPE, Move.CODEC, (p, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer sp) Safe.run("Climb.move", () -> move(sp, p)); }));
             r.playToServer(Act.TYPE, Act.CODEC, (p, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer sp) Safe.run("Climb.act", () -> act(sp, p.act())); }));
             r.playToClient(State.TYPE, State.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.iafvivo.client.ClimbClient.state(p)));
             r.playToClient(Anim.TYPE, Anim.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.iafvivo.client.PlayerPose.take(p)));
@@ -119,24 +149,36 @@ public final class Climb {
     }
 
     static void tell(ServerPlayer p, C c, int flags, Vec3 v) {
-        PacketDistributor.sendToPlayer(p, new State(c == null ? -1 : c.boss.getId(), c == null ? 0 : c.az, c == null ? 0 : c.el, grip(p), flags,
-                (float) v.x, (float) v.y, (float) v.z));
+        PacketDistributor.sendToPlayer(p, new State(c == null ? -1 : c.boss.getId(), c == null ? -1 : c.box, c == null ? new float[3] : c.l, grip(p),
+                c == null ? 0 : c.won ? 1f : c.struggle, flags | (c != null && c.won ? F_WON : 0), (float) v.x, (float) v.y, (float) v.z));
+    }
+
+    static boolean finite(float[] l) { return l != null && l.length == 3 && Float.isFinite(l[0]) && Float.isFinite(l[1]) && Float.isFinite(l[2]); }
+    static float[] clampL(float[] l) { return new float[]{Mth.clamp(l[0], -1f, 1f), Mth.clamp(l[1], -1f, 1f), Mth.clamp(l[2], -1f, 1f)}; }
+
+    /** a spot a climber standing at p can grab: a way in (on a dragon), within reach and not too high above their feet */
+    public static boolean reachable(LivingEntity boss, Body.Box b, Vec3 at, Vec3 feet, double slack) {
+        if (boss instanceof com.github.alexthe666.iceandfire.entity.EntityDragonBase && !b.entry) return false;
+        if (at.y - feet.y > Num.escalada_altura_entrada + slack) return false;
+        Vec3 mid = feet.add(0, 0.9, 0);
+        return at.distanceTo(mid) <= Num.escalada_alcance + 0.9 + slack;
     }
 
     // ------------------------------------------------------------------------------------------- grab, move, strike, let go
-    static void grab(ServerPlayer p, int id) {
-        if (ON.containsKey(p) || p.isSpectator() || p.isPassenger() || p.isSleeping()) return;
-        Entity e = p.level().getEntity(id);
+    static void grab(ServerPlayer p, Grab g) {
+        if (ON.containsKey(p) || p.isSpectator() || p.isPassenger() || p.isSleeping() || !finite(g.l())) return;
+        Entity e = p.level().getEntity(g.boss());
         if (!(e instanceof LivingEntity b) || !b.isAlive()) return;
         Boss.Profile pr = Boss.profile(b);
         if (pr == null || !pr.climbable() || b.hasPassenger(p)) return;
-        Vec3 mid = p.position().add(0, p.getBbHeight() * 0.5, 0);
-        float[] s = Boss.spot(b, mid);
-        double gap = mid.distanceTo(Boss.surface(b, s[0], s[1], 0, 1f));
-        boolean inside = mid.distanceTo(Boss.center(b, 1f)) < Boss.center(b, 1f).distanceTo(Boss.surface(b, s[0], s[1], 0, 1f));
-        if (!inside && gap > Num.escalada_alcance + 0.5) return;
+        List<Body.Box> bx = Body.boxes(b, 1f);
+        if (g.box() < 0 || g.box() >= bx.size()) return;
+        Body.Box x = bx.get(g.box());
+        float[] l = clampL(g.l());
+        // the server's idea of its pose is close but not exact: a little slack
+        if (!reachable(b, x, x.at(l), p.position(), 1.5)) return;
         if (grip(p) < Num.escalada_folego * 0.15) { p.displayClientMessage(net.minecraft.network.chat.Component.translatable("iafvivo.climb.tired"), true); return; }
-        C c = new C(b, s[0], Mth.clamp(s[1], -70f, 84f));
+        C c = new C(b, g.box(), l);
         c.still = p.level().getGameTime();
         ON.put(p, c);
         p.fallDistance = 0;
@@ -154,42 +196,56 @@ public final class Climb {
 
     static void move(ServerPlayer p, Move m) {
         C c = ON.get(p);
-        if (c == null || !Float.isFinite(m.az()) || !Float.isFinite(m.el())) return;
-        // no faster than climbing can go (a few ticks of slack for the network)
-        double step = Math.toDegrees(Num.escalada_velocidade / 20.0 * 4 / Math.max(0.5, Math.min(Boss.radiusH(c.boss), Boss.radiusV(c.boss))));
-        float da = Mth.wrapDegrees(m.az() - c.az), de = m.el() - c.el;
-        if (Math.abs(da) > 0.01f || Math.abs(de) > 0.01f) c.still = p.level().getGameTime();
-        c.az = Mth.wrapDegrees(c.az + (float) Mth.clamp(da, -step * Math.max(1, 1 / Math.max(0.15, Math.cos(Math.toRadians(c.el)))), step * Math.max(1, 1 / Math.max(0.15, Math.cos(Math.toRadians(c.el))))));
-        c.el = Mth.clamp(c.el + (float) Mth.clamp(de, -step, step), -70f, 86f);
-        c.holding = m.holding();
+        if (c == null || !finite(m.l())) return;
+        List<Body.Box> bx = Body.boxes(c.boss, 1f);
+        if (m.box() < 0 || m.box() >= bx.size()) return;
+        float[] l = clampL(m.l());
+        Vec3 now = bx.get(m.box()).at(l);
+        Vec3 was = c.box < bx.size() ? bx.get(c.box).at(c.l) : now;
+        // no faster than climbing can go (slack for the network and for the server's rougher pose)
+        if (now.distanceTo(was) > Num.escalada_velocidade / 20.0 * 6 + 1.5) return;
+        if (m.box() != c.box || Math.abs(l[0] - c.l[0]) + Math.abs(l[1] - c.l[1]) + Math.abs(l[2] - c.l[2]) > 0.002f) c.still = p.level().getGameTime();
+        c.box = m.box(); c.l = l;
     }
 
     static void act(ServerPlayer p, int a) {
         C c = ON.get(p);
         if (c == null) return;
         if (a == LEAP) { let(p, c, F_LEAPT); return; }
+        long now = p.level().getGameTime();
+        if (a == STRUGGLE) {
+            if (!Boss.shaking(c.boss) || c.won || now - c.lastClick < 2) return;
+            c.lastClick = now;
+            c.struggle = Math.min(1f, c.struggle + 1f / Math.max(1, Num.escalada_cliques));
+            if (c.struggle >= 1f) {
+                c.won = true;
+                p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 1f, 1.3f);
+            }
+            tell(p, c, 0, Vec3.ZERO);
+            return;
+        }
         if (a == STRIKE) {
             float g = grip(p);
-            if (g < Num.escalada_gasto_golpe || p.getAttackStrengthScale(0.5f) < 0.8f || c.holding) return;
+            if (g < Num.escalada_gasto_golpe || p.getAttackStrengthScale(0.5f) < 0.8f || Boss.shaking(c.boss) && !c.won) return;
             GRIP.put(p.getUUID(), g - (float) Num.escalada_gasto_golpe);
             p.swing(InteractionHand.MAIN_HAND, true);
             p.attack(c.boss);
             anim(p, "jogador_golpe", false, c.boss.getId());
-            if (p.level() instanceof ServerLevel sl) {
-                Vec3 at = Boss.surface(c.boss, c.az, c.el, 0.1, 1f);
-                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.DAMAGE_INDICATOR, at.x, at.y, at.z, 4, 0.15, 0.15, 0.15, 0.1);
-                sl.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 1.3f, 0.8f);
+            Body.Spot s = spot(p, Body.boxes(c.boss, 1f));
+            if (s != null && p.level() instanceof ServerLevel sl) {
+                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.DAMAGE_INDICATOR, s.at().x, s.at().y, s.at().z, 4, 0.15, 0.15, 0.15, 0.1);
+                sl.playSound(null, s.at().x, s.at().y, s.at().z, SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 1.3f, 0.8f);
             }
         }
     }
 
-    /** off the boss: leaping (SPACE), thrown by a shake, out of grip, or the boss gone */
+    /** off the boss: leaping (SPACE), thrown by a shake, out of stamina, or the boss gone */
     static void let(ServerPlayer p, C c, int flags) {
         ON.remove(p);
         p.fallDistance = 0;
         Vec3 v = Vec3.ZERO;
         if (c.boss.isAlive() && c.boss.level() == p.level()) {
-            Vec3 out = p.position().add(0, 0.9, 0).subtract(Boss.center(c.boss, 1f));
+            Vec3 out = p.position().add(0, 0.9, 0).subtract(c.boss.position().add(0, c.boss.getBbHeight() * 0.5, 0));
             out = new Vec3(out.x, 0, out.z);
             out = out.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, p.getYRot()).scale(-1) : out.normalize();
             v = (flags & F_LEAPT) != 0 ? out.scale(0.55).add(0, 0.55, 0) : (flags & F_THROWN) != 0 ? out.scale(0.9).add(0, 0.35, 0) : out.scale(0.25);
@@ -197,7 +253,9 @@ public final class Climb {
         }
         ROLL.put(p, p.level().getGameTime() + 200);
         tell(p, null, flags, v);
-        anim(p, (flags & F_LEAPT) != 0 ? "jogador_pular" : "jogador_cair", (flags & F_LEAPT) == 0, -1);
+        // falling (arms out, not the climbing pose), with the jump played over it
+        anim(p, "jogador_cair", true, -1);
+        if ((flags & F_LEAPT) != 0) anim(p, "jogador_pular", false, -1);
         if ((flags & F_THROWN) != 0) p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1.2f, 0.6f);
     }
 
@@ -210,24 +268,33 @@ public final class Climb {
             C c = ON.get(p);
             float g = grip(p);
             if (c == null) {
-                // the grip comes back on firm ground
-                if (g < Num.escalada_folego && (p.onGround() || p.isInWater())) GRIP.put(p.getUUID(), (float) Math.min(Num.escalada_folego, g + Num.escalada_recupera / 20.0));
+                // stamina comes back, slowly, on firm ground
+                if (g < Num.escalada_folego && (p.onGround() || p.isInWater())) {
+                    GRIP.put(p.getUUID(), (float) Math.min(Num.escalada_folego, g + Num.escalada_recupera / 20.0));
+                    if (p.level().getGameTime() % 5 == 0) tell(p, null, 0, Vec3.ZERO);
+                }
                 return;
             }
             LivingEntity b = c.boss;
             if (!b.isAlive() || b.level() != p.level() || Boss.profile(b) == null || !p.isAlive() || p.isPassenger() || p.isSpectator()) { let(p, c, 0); return; }
-            Vec3 where = Boss.surface(b, c.az, c.el, 0.45, 1f);
+            List<Body.Box> bx = Body.boxes(b, 1f);
+            if (c.box >= bx.size()) { let(p, c, 0); return; }
+            Vec3 where = bx.get(c.box).at(c.l);
             if (p.position().add(0, 0.9, 0).distanceTo(where) > 6 + b.getBbWidth()) { let(p, c, 0); return; }
             boolean shaking = Boss.shaking(b);
-            if (shaking && !c.holding) { let(p, c, F_THROWN); return; }
-            double use = (shaking ? Num.escalada_gasto_segurar : Num.escalada_gasto) / 20.0;
+            if (!shaking && (c.won || c.struggle > 0)) { c.won = false; c.struggle = 0; tell(p, c, 0, Vec3.ZERO); }
+            double use = (shaking && !c.won ? Num.escalada_gasto_segurar : Num.escalada_gasto) / 20.0;
             g = (float) Math.max(0, g - use);
             GRIP.put(p.getUUID(), g);
-            if (g <= 0) { let(p, c, 0); p.displayClientMessage(net.minecraft.network.chat.Component.translatable("iafvivo.climb.slipped"), true); return; }
+            if (g <= 0) {
+                if (shaking) let(p, c, F_THROWN);
+                else { let(p, c, 0); p.displayClientMessage(net.minecraft.network.chat.Component.translatable("iafvivo.climb.slipped"), true); }
+                return;
+            }
             p.fallDistance = 0;
             ((dev.iafvivo.mixin.FloatingAccess) p.connection).iafvivo$setFloating(0);    // hanging on a monster is not flying
             long now = p.level().getGameTime();
-            clip(p, c, shaking || c.holding ? "jogador_segurar" : now - c.still < 6 ? "jogador_escalar_mover" : "jogador_escalar");
+            clip(p, c, shaking ? "jogador_segurar" : now - c.still < 6 ? "jogador_escalar_mover" : "jogador_escalar");
             if (now % 4 == 0) tell(p, c, 0, Vec3.ZERO);
         }
 

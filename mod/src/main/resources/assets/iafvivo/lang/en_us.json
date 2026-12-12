@@ -136,9 +136,7 @@
   "iafvivo.boss.stagger": "Stagger",
   "iafvivo.boss.downed": "Down!",
   "iafvivo.boss.shaking": "Shaking!",
-  "iafvivo.climb.hold": "HOLD ON (Shift)!",
-  "iafvivo.climb.holding": "Holding tight...",
-  "iafvivo.climb.help": "W A S D climb · attack strikes · Shift holds · Space leaps off",
   "iafvivo.climb.tired": "Too tired to grab on right now",
-  "iafvivo.climb.slipped": "Your grip gave out"
+  "iafvivo.climb.slipped": "Your grip gave out",
+  "iafvivo.climb.struggle": "CLICK!"
 }
