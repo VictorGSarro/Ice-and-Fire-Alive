@@ -158,7 +158,7 @@ public final class Climb {
 
     /** a spot a climber standing at p can grab: a way in (on a dragon), within reach and not too high above their feet */
     public static boolean reachable(LivingEntity boss, Body.Box b, Vec3 at, Vec3 feet, double slack) {
-        if (boss instanceof com.github.alexthe666.iceandfire.entity.EntityDragonBase && !b.entry) return false;
+        if (!b.climb || boss instanceof com.github.alexthe666.iceandfire.entity.EntityDragonBase && !b.entry) return false;
         if (at.y - feet.y > Num.escalada_altura_entrada + slack) return false;
         Vec3 mid = feet.add(0, 0.9, 0);
         return at.distanceTo(mid) <= Num.escalada_alcance + 0.9 + slack;

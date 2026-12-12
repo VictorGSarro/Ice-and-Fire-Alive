@@ -99,7 +99,7 @@ public final class ClimbClient {
                 Vec3 at = x.at(ll);
                 if (!Climb.reachable(b, x, at, p.position(), 0)) continue;
                 boolean buried = false;
-                for (int j = 0; j < bx.size() && !buried; j++) if (j != i && bx.get(j).inside(at, 0.06f)) buried = true;
+                for (int j = 0; j < bx.size() && !buried; j++) if (j != i && bx.get(j).solid && bx.get(j).inside(at, 0.06f)) buried = true;
                 if (buried) continue;
                 double d = at.distanceToSqr(aim);
                 if (d < bd) { bd = d; best = new Object[]{b, i, ll}; }
@@ -182,7 +182,7 @@ public final class ClimbClient {
         Vec3 ahead = at.add(d.normalize().scale(0.45));
         int best = -1; float[] bl = null; double bd = Double.MAX_VALUE;
         for (int j = 0; j < bx.size(); j++) {
-            if (j == box) continue;
+            if (j == box || !bx.get(j).climb) continue;
             Body.Box y = bx.get(j);
             boolean in = y.inside(at, 0.02f);
             float[] yl = y.surface(in ? at.add(x.normal(nl).scale(0.3)).add(d.scale(2)) : ahead);
@@ -190,7 +190,7 @@ public final class ClimbClient {
             double gap = ya.distanceTo(ahead);
             if (!in && (gap > 0.3 || ya.distanceTo(was) > 0.8)) continue;
             boolean buried = false;
-            for (int k = 0; k < bx.size() && !buried; k++) if (k != j && bx.get(k).inside(ya, 0.04f)) buried = true;
+            for (int k = 0; k < bx.size() && !buried; k++) if (k != j && bx.get(k).solid && bx.get(k).inside(ya, 0.04f)) buried = true;
             if (buried && !in) continue;
             double score = (in ? 0 : 1) + gap;
             if (score < bd) { bd = score; best = j; bl = yl; }

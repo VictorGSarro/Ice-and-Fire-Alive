@@ -41,7 +41,13 @@ public final class Body {
         public final Vec3 c;
         public final Vec3[] ax;
         public final double[] h;
-        Box(String part, boolean entry, Vec3 c, Vec3[] ax, double[] h) { this.part = part; this.entry = entry; this.c = c; this.ax = ax; this.h = h; }
+        /** drawn (a hidden part is no surface and takes no blow); big enough to climb on */
+        public final boolean solid, climb;
+        Box(String part, boolean entry, Vec3 c, Vec3[] ax, double[] h) { this(part, entry, true, c, ax, h); }
+        Box(String part, boolean entry, boolean solid, Vec3 c, Vec3[] ax, double[] h) {
+            this.part = part; this.entry = entry; this.solid = solid; this.c = c; this.ax = ax; this.h = h;
+            this.climb = solid && Math.max(h[0], Math.max(h[1], h[2])) >= 0.18;
+        }
 
         /** a point given in the box's own measure (-1..1 on each axis) */
         public Vec3 at(float[] l) {
@@ -117,9 +123,33 @@ public final class Body {
             RigData r = RigData.get("ciclope");
             if (r != null) return r.boxes(b, partial, pose(b, r));
         }
-        if (b instanceof EntityDragonBase d) return dragon(d, partial);
+        if (b instanceof EntityDragonBase d) {
+            List<Box> exact = DragonRig.boxes(d, partial);
+            return exact != null ? exact : dragon(d, partial);
+        }
         return List.of();
     }
+
+    // ------------------------------------------------------------------------------------------- as it is drawn
+    /**
+     * How the game drew it last (client): its model's place relative to its feet and its turn, captured as it is drawn.
+     * The server of a world played on this computer reads the same record, so its blows, the climbing and the weak
+     * points follow the model exactly as it is on screen; a dedicated server, which draws nothing, works from the
+     * model's files and its own idea of the pose.
+     */
+    public record Seen(Matrix4f core, long at) {}
+    public static final Map<Integer, Seen> SEEN = new ConcurrentHashMap<>();
+    /** a dragon's parts as drawn last: per part of rigs/dragao.json {x, y, z, x, y, z rotation, shown} */
+    public static final Map<Integer, float[][]> DRAGON_POSE = new ConcurrentHashMap<>();
+    /** the model's place in the world from the last drawing, turned and moved to where it is now */
+    static Matrix4f seenPlaced(LivingEntity b, float partial) {
+        Seen s = SEEN.get(b.getId());
+        if (s == null) return null;
+        float yaw = Mth.rotLerp(partial, b.yBodyRotO, b.yBodyRot);
+        return new Matrix4f().translate((float) Mth.lerp(partial, b.xo, b.getX()), (float) Mth.lerp(partial, b.yo, b.getY()), (float) Mth.lerp(partial, b.zo, b.getZ()))
+                .rotateY((180f - yaw) * Mth.DEG_TO_RAD).mul(s.core());
+    }
+    public static void forget(int id) { SEEN.remove(id); DRAGON_POSE.remove(id); CLIENT_POSE.remove(id); }
 
     /** the cyclops's pose now: its last drawn pose (client), or rest and its blow (server) */
     public static final Map<Integer, float[][]> CLIENT_POSE = new ConcurrentHashMap<>();
@@ -140,6 +170,9 @@ public final class Body {
     public static Matrix4f placed(LivingEntity b, RigData r, float partial) {
         float yaw = Mth.rotLerp(partial, b.yBodyRotO, b.yBodyRot);
         float k = scale(b, r);
+        Matrix4f seen = seenPlaced(b, partial);
+        if (seen != null)       // as drawn: Ice and Fire's renderer, then our model's own fit (CyclopsLook.Model)
+            return seen.translate(0f, 1.501f, 0f).scale(k / 2.25f).translate(0f, -1.501f + r.ground / 16f, 0f).scale(1f / 16f);
         return new Matrix4f()
                 .translate((float) Mth.lerp(partial, b.xo, b.getX()), (float) Mth.lerp(partial, b.yo, b.getY()), (float) Mth.lerp(partial, b.zo, b.getZ()))
                 .rotateY((180f - yaw) * Mth.DEG_TO_RAD)
@@ -174,12 +207,12 @@ public final class Body {
         Spot best = null; double bd = Double.MAX_VALUE;
         for (int i = 0; i < bx.size(); i++) {
             Box x = bx.get(i);
-            if (entryOnly && !x.entry) continue;
+            if (!x.solid || entryOnly && !x.entry) continue;
             float[] l = x.surface(p);
             Vec3 at = x.at(l);
             // a face buried inside another part is no surface
             boolean buried = false;
-            for (int j = 0; j < bx.size() && !buried; j++) if (j != i && bx.get(j).inside(at, 0.06f)) buried = true;
+            for (int j = 0; j < bx.size() && !buried; j++) if (j != i && bx.get(j).solid && bx.get(j).inside(at, 0.06f)) buried = true;
             double d = at.distanceToSqr(p) + (buried ? 4.0 : 0);
             if (d < bd) { bd = d; best = new Spot(i, l, at, x.part); }
         }
@@ -199,7 +232,7 @@ public final class Body {
         if (att instanceof LivingEntity l) {
             Vec3 eye = l.getEyePosition(), look = l.getLookAngle();
             int best = -1; double bt = 8;
-            for (int i = 0; i < bx.size(); i++) { double t = bx.get(i).ray(eye, look); if (t >= 0 && t < bt) { bt = t; best = i; } }
+            for (int i = 0; i < bx.size(); i++) { if (!bx.get(i).solid) continue; double t = bx.get(i).ray(eye, look); if (t >= 0 && t < bt) { bt = t; best = i; } }
             if (best >= 0) { Box x = bx.get(best); Vec3 at = eye.add(look.scale(bt)); return new Spot(best, x.surface(at), at, x.part); }
             return nearest(bx, eye.add(look.scale(Math.min(4.5, eye.distanceTo(b.position())))), false);
         }
@@ -237,6 +270,96 @@ public final class Body {
             out.add(new Box((String) p[0], (Boolean) p[1], c, new Vec3[]{right, up, fwd}, new double[]{hh[0] * W, hh[1] * H, hh[2] * W}));
         }
         return out;
+    }
+
+    // ------------------------------------------------------------------------------------------- a dragon, exactly
+    /**
+     * The dragon's model (rigs/dragao.json: the very model the dragon animator uses, Ice and Fire's own parts), posed
+     * as the game drew it (every part's place and turn, from Ice and Fire's animation and ours): one box per part.
+     */
+    public static final class DragonRig {
+        public final List<String> names = new ArrayList<>();
+        final List<Integer> parent = new ArrayList<>();
+        final List<float[]> off = new ArrayList<>(), dim = new ArrayList<>(), sc = new ArrayList<>();
+        final List<String> part = new ArrayList<>();
+        final List<Boolean> entry = new ArrayList<>();
+
+        private DragonRig(JsonObject o) {
+            for (var e : o.getAsJsonArray("cubes")) {
+                JsonObject c = e.getAsJsonObject();
+                names.add(c.get("n").getAsString());
+                String p = c.has("p") && !c.get("p").isJsonNull() ? c.get("p").getAsString() : null;
+                parent.add(p == null ? -1 : names.indexOf(p));
+                off.add(RigData.v(c, "off")); dim.add(RigData.v(c, "dim"));
+                sc.add(c.has("sc") ? RigData.v(c, "sc") : new float[]{1, 1, 1});
+            }
+            for (int i = 0; i < names.size(); i++) {
+                String k = kind(i);
+                part.add(k);
+                entry.add(k.equals("asa") || k.equals("perna") || k.equals("cauda"));
+            }
+        }
+        /** which part of the body: by its name, else its parent's */
+        String kind(int i) {
+            for (int j = i, n = 0; j >= 0 && n < 64; j = parent.get(j), n++) {
+                String s = names.get(j);
+                if (s.startsWith("Head") || s.equals("Jaw") || s.startsWith("Horn") || s.startsWith("Teeth")) return "cabeca";
+                if (s.startsWith("Neck")) return "pescoco";
+                if (s.startsWith("arm") || s.startsWith("finger") || s.startsWith("membrane")) return "asa";
+                if (s.startsWith("Thigh") || s.startsWith("Leg") || s.startsWith("Toe") || s.startsWith("Claw")) return "perna";
+                if (s.startsWith("Tail") || s.equals("Club")) return "cauda";
+                if (s.equals("BodyUpper")) return "peito_exato";
+                if (s.equals("BodyLower")) return "peito";
+            }
+            return "peito";
+        }
+        public int size() { return names.size(); }
+
+        static List<Box> boxes(EntityDragonBase d, float partial) {
+            DragonRig r = get();
+            float[][] pose = DRAGON_POSE.get(d.getId());
+            Matrix4f base = seenPlaced(d, partial);
+            if (r == null || pose == null || base == null || pose.length != r.size()) return null;
+            int n = r.size();
+            Matrix4f[] m = new Matrix4f[n];
+            boolean[] shown = new boolean[n];
+            List<Box> out = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                float[] p = pose[i];
+                int pa = r.parent.get(i);
+                Matrix4f x = pa >= 0 ? new Matrix4f(m[pa]) : new Matrix4f(base);
+                float[] s = r.sc.get(i);
+                if (p != null) x.translate(p[0] / 16f, p[1] / 16f, p[2] / 16f).rotateZYX(p[5], p[4], p[3]).scale(s[0], s[1], s[2]);
+                m[i] = x;
+                shown[i] = p != null && p[6] > 0.5f && (pa < 0 || shown[pa]);
+                float[] o = r.off.get(i), dm = r.dim.get(i);
+                Vector3f c = x.transformPosition(new Vector3f((o[0] + dm[0] / 2f) / 16f, (o[1] + dm[1] / 2f) / 16f, (o[2] + dm[2] / 2f) / 16f));
+                Vec3[] ax = new Vec3[3];
+                double[] h = new double[3];
+                for (int a = 0; a < 3; a++) {
+                    Vector3f dv = x.transformDirection(new Vector3f(a == 0 ? 1 : 0, a == 1 ? 1 : 0, a == 2 ? 1 : 0));
+                    float len = Math.max(1e-6f, dv.length());
+                    ax[a] = new Vec3(dv.x / len, dv.y / len, dv.z / len);
+                    h[a] = Math.max(0.03, dm[a] / 32.0 * len);
+                }
+                boolean solid = shown[i] && dm[0] * dm[1] + dm[1] * dm[2] + dm[0] * dm[2] > 0;
+                out.add(new Box(r.part.get(i), r.entry.get(i), solid, new Vec3(c.x, c.y, c.z), ax, h));
+            }
+            return out;
+        }
+
+        private static volatile DragonRig CACHE;
+        private static volatile boolean tried;
+        public static DragonRig get() {
+            if (CACHE != null || tried) return CACHE;
+            tried = true;
+            try (var in = Body.class.getResourceAsStream("/assets/iafvivo/rigs/dragao.json")) {
+                if (in != null) CACHE = new DragonRig(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject());
+            } catch (Exception ex) {
+                org.slf4j.LoggerFactory.getLogger("iafvivo").warn("[IaF Vivo] dragon rig could not be read", ex);
+            }
+            return CACHE;
+        }
     }
 
     // ------------------------------------------------------------------------------------------- a rig, both sides
@@ -333,7 +456,7 @@ public final class Body {
             return out;
         }
 
-        private static float[] v(JsonObject o, String k) {
+        static float[] v(JsonObject o, String k) {
             if (!o.has(k) || o.get(k).isJsonNull()) return new float[]{0, 0, 0};
             JsonArray a = o.getAsJsonArray(k);
             float[] r = new float[a.size()];

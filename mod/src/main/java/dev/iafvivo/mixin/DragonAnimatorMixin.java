@@ -17,5 +17,6 @@ public abstract class DragonAnimatorMixin {
     private void iafvivo$alive(TabulaModel model, EntityDragonBase dragon, float limbSwing, float limbSwingAmount,
                                float ageInTicks, float netHeadYaw, float headPitch, float scale, CallbackInfo ci) {
         dev.iafvivo.Safe.run("Alive", () -> Alive.apply(model, dragon, ageInTicks));   // a bad frame is drawn as Ice and Fire posed it
+        dev.iafvivo.Safe.run("Seen.dragon", () -> dev.iafvivo.client.Seen.dragon(model, dragon));   // its parts as drawn
     }
 }

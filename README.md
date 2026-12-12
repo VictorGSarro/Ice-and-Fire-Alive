@@ -12,7 +12,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | Pasta | O que é |
 |---|---|
 | `releases/` | O jar 0.60.14 antigo, feito à mão. As versões novas saem na página **Releases** do GitHub (ver abaixo). |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.74.0**. |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.75.0**. |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
@@ -129,6 +129,12 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
   onde olha e passa de uma parte para outra. Sacudida: clique rápido até vencer; até lá a barra larga de fôlego acima
   da HUD se gasta e no fim ele te joga; o fôlego volta devagar no chão. Corrigido: braços para cima ao pular fora.
   Barras só com nome e nível. Seções `ciclope` e `escalada_2` no arquivo de números (valores novos).
+- 0.75.0: as partes do corpo dos chefes seguem o modelo de verdade, como ele aparece na tela. Cada cubo do modelo é
+  uma parte (o dragão tem 419, o Ciclope 31), posicionada e girada pela animação do Ice and Fire e pelas nossas no
+  momento em que é desenhada. Escalada, golpes que ele leva e dá e pontos fracos usam essas partes. O modelo do dragão
+  no mod (`rigs/dragao.json`) é o mesmo arquivo do Animador de Dragão (o `montar_animadores.py` grava os dois); o do
+  Ciclope é o `rigs/ciclope.json` do Animador de Ciclope. Num mundo jogado no próprio PC o servidor usa o que foi
+  desenhado; num servidor dedicado ele usa os mesmos modelos com a pose que ele conhece.
 - 0.72.2: revisão de conflitos. Dragão mandado ficar (sentado, seguindo) não fica mais levantando e deitando sem parar
   junto do parceiro dormindo; seguindo o parceiro no ar não é empurrado para longe quando o líder desacelera; em combate
   e indo para o ninho não é empurrado no ar; seguindo o parceiro não troca o caminho por voo; não para para farejar no

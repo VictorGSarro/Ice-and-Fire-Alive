@@ -136,6 +136,8 @@ def main():
         rig = dict(a['rig'])
         if a['source'] == 'built':
             model, skin = dmodel, dskin
+            # o mesmo modelo vai para o mod (rigs/dragao.json): as partes do corpo do dragão no jogo (escalada, golpes)
+            json.dump(dmodel, open(os.path.join(RIGS, 'dragao.json'), 'w'), separators=(',', ':'))
         elif a['source'] == 'player':
             pr = player_rig(); json.dump(pr, open(os.path.join(TOOLRIG, 'jogador.json'), 'w'), indent=1)
             png = os.path.join(TOOLRIG, 'jogador.png'); player_skin(png)

@@ -105,6 +105,11 @@ public final class Boss {
                 if (s.l()[1] < -0.2f && s.l()[2] > 0.2f) return new Zone("coracao", 2.5f, 3.0f, true, -1);
                 return new Zone("peito", 1f, 1f, false, -1);
             }
+            case "peito_exato": {
+                // its own model: the heart is low on the chest (model y points down), at the front (model -z)
+                if (s.l()[1] > 0.2f && s.l()[2] < 0.1f) return new Zone("coracao", 2.5f, 3.0f, true, -1);
+                return new Zone("peito", 1f, 1f, false, -1);
+            }
             case "perna": return new Zone("perna", 1f, 2.0f, false, -1);
             case "asa": return new Zone("asa", 0.9f, 1.5f, false, -1);
             case "cauda": return new Zone("cauda", 1f, 1.2f, false, -1);
@@ -463,7 +468,7 @@ public final class Boss {
         @SubscribeEvent
         public static void leave(EntityLeaveLevelEvent e) {
             if (e.getEntity() instanceof LivingEntity b && !e.getLevel().isClientSide()) drop(b);
-            if (e.getLevel().isClientSide()) CLIENT.remove(e.getEntity().getId());
+            if (e.getLevel().isClientSide()) { CLIENT.remove(e.getEntity().getId()); Body.forget(e.getEntity().getId()); }
         }
 
         @SubscribeEvent

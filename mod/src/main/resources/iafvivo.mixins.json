@@ -40,7 +40,8 @@
     "RagdollBreakMixin",
     "HumanoidPoseMixin",
     "RendererModelAccess",
-    "RendererShadowAccess"
+    "RendererShadowAccess",
+    "ModelPlaceMixin"
   ],
   "injectors": {
     "defaultRequire": 1
