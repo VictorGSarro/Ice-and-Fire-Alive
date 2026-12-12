@@ -12,7 +12,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | Pasta | O que é |
 |---|---|
 | `releases/` | O jar 0.60.14 antigo, feito à mão. As versões novas saem na página **Releases** do GitHub (ver abaixo). |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.76.0**. |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.77.0**. |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
@@ -136,6 +136,13 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
   no mod (`rigs/dragao.json`) é o mesmo arquivo do Animador de Dragão (o `montar_animadores.py` grava os dois); o do
   Ciclope é o `rigs/ciclope.json` do Animador de Ciclope. Num mundo jogado no próprio PC o servidor usa o que foi
   desenhado; num servidor dedicado ele usa os mesmos modelos com a pose que ele conhece.
+- 0.77.0: rework do Ciclope. Corpo pesado procedural como o dos dragões: o ciclo de andar/correr segue o chão
+  percorrido (pé não desliza), inclina nas curvas, freada joga o corpo à frente, barriga, peito e braços em molas lentas
+  (atrasam, passam do ponto e assentam), cada pé no chão de verdade (degraus e rampas, quadril desce até o pé mais
+  baixo). Velocidade sobe e desce aos poucos, vira devagar e, parado, gira com passos (90° e 180°). Corre quando o alvo
+  está longe (bate em quem estiver no caminho) e, com pouca vida, corre em fúria. Golpes novos: varrida, rosnar,
+  sentada (derruba quem escala costas/pernas), pegar da cabeça, esfregar o olho; agarrar só morde com o alvo na boca,
+  mastiga e joga. Três quedas (costas, sentado, de bruços) com levantar próprio. Config: seção ciclope_corpo.
 - 0.76.0: juntas do Ciclope refeitas sem mudar o desenho: joelho no joelho (antes no meio da coxa), cotovelo no
   cotovelo, ombro e quadril na ponta do braço e da coxa, pescoço na base da cabeça, mandíbula na dobradiça. A coluna
   tem duas juntas (lombar `UpperBody` e costas `Costas`, nova, que leva ombros, peito, braços e cabeça). Barriga, peito,
