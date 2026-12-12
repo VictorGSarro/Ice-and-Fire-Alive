@@ -12,7 +12,7 @@ animações procedurais, rugidos, voo e pouso, montaria, flauta, combate, refei�
 | Pasta | O que é |
 |---|---|
 | `releases/` | O jar 0.60.14 antigo, feito à mão. As versões novas saem na página **Releases** do GitHub (ver abaixo). |
-| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.79.0**. |
+| `mod/` | Código-fonte do IaF Vivo (projeto Gradle), na **0.79.1**. |
 | `mod/src/main/java/dev/iafvivo/` | Lógica do lado do servidor (voo, montaria, combate, rugidos, objetivos). |
 | `mod/src/main/java/dev/iafvivo/client/` | Animação procedural no cliente (`Alive`, `Gait`, `Moves`, `Folded`...). |
 | `mod/src/main/java/dev/iafvivo/mixin/` | Mixins nas classes do Ice and Fire (lista em `iafvivo.mixins.json`). |
@@ -136,6 +136,7 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
   no mod (`rigs/dragao.json`) é o mesmo arquivo do Animador de Dragão (o `montar_animadores.py` grava os dois); o do
   Ciclope é o `rigs/ciclope.json` do Animador de Ciclope. Num mundo jogado no próprio PC o servidor usa o que foi
   desenhado; num servidor dedicado ele usa os mesmos modelos com a pose que ele conhece.
+- 0.79.1: a fúria do Ciclope dispara toda vez que o olho é ferido (dura ciclope_olho_furia segundos; a fúria por pouca vida segue igual), e a mira no olho vale igual para golpe e flecha (o olho conta um pouco maior e ganha da sobrancelha em volta).
 - 0.79.0: sola dos pés do Ciclope assentada no chão pelo cálculo procedural (a perna gira até a sola seguir a inclinação do chão, a coxa compensa para o pé não sair do lugar; ciclope_pe_inclinar_max), aviso antes da primeira corrida furiosa (abaixa a cabeça, abre os braços, ruge e arranca: ciclope_furia_inicio), dragões usam sozinhos rabada, asas e sacudir além da mordida e do fogo do Ice and Fire, e config por espécie e idade em config/iafvivo-dragoes.json (blocos herdáveis: todos, estagio_N, fogo/gelo/raio, fogo.estagio_N). Ciclope mais monstro: caído de bruços fica deitado de verdade (não flutua), dano no olho menor (ciclope_olho_mult) e flechas acertam o olho, joelho bem mais resistente e que sara (ciclope_joelho_resistencia, ciclope_joelho_cura), quem fica colado leva pisão, arrastão e chute e o alcance dos golpes cresce com o tempo colado (ciclope_pressao_*), o arrastão pega tudo no alcance do braço, os giros de 90/180 acertam com braços e pés, vai atrás de quem o fere de longe (ciclope_trocar_alvo), e na fúria ruge, corre atrás do alvo, alcança mais e quase não para entre golpes (ciclope_furia_alcance, ciclope_furia_espera).
 - 0.78.0: dano só por impacto (caixas do corpo por região, com velocidade mínima e um golpe por contato, tamanho de cada região na config; o Ciclope fere ao cair e ao se sacudir), escalada por qualquer superfície alcançável do dragão a partir do estágio 2, dragões toleram quem está em cima e só se irritam quando feridos (olham e rosnam, se mexem, depois sacodem; o jovem se irrita antes), fôlego gasta mais com o monstro correndo, indicador de direção na escalada e modo de depuração das caixas.
 - 0.77.0: rework do Ciclope. Corpo pesado procedural como o dos dragões: o ciclo de andar/correr segue o chão

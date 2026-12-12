@@ -422,6 +422,7 @@ public final class Num {
     @V(value = "Fúria: alcance dos golpes (multiplicador).", min = 1, max = 3) public static double ciclope_furia_alcance = 1.2;
     @V(value = "Fúria: espera entre golpes (multiplicador; menor = mais seguido).", min = 0.05, max = 1) public static double ciclope_furia_espera = 0.35;
     @V(value = "Flechas: quanto maior que o olho é a área que conta como acerto no olho.", min = 1, max = 4) public static double ciclope_olho_mira = 1.6;
+    @V(value = "Fúria: segundos de fúria cada vez que o olho é ferido (a fúria por pouca vida continua igual).", min = 0, max = 300) public static double ciclope_olho_furia = 20.0;
     @V(value = "Dano da varrida de lado.", min = 0, max = 200) public static double ciclope_varrida_dano = 16.0;
     @V(value = "Dano da sentada (em quem está perto ou nas costas).", min = 0, max = 200) public static double ciclope_sentada_dano = 22.0;
     @V(value = "Dano de cada mastigada (depois da mordida).", min = 0, max = 200) public static double ciclope_mastigar_dano = 5.0;

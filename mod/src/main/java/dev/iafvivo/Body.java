@@ -223,6 +223,27 @@ public final class Body {
     }
 
     /** where a blow lands: the climber's spot, the arrow's tip, or the attacker's aim */
+    /**
+     * The first part a line of aim meets (a swing or a shot). The eye counts a little bigger than it is and wins over
+     * the brow round it, so a blow or an arrow aimed at it lands in it.
+     */
+    static Spot aim(List<Box> bx, Vec3 from, Vec3 dir, double max) {
+        int best = -1; double bt = max;
+        for (int i = 0; i < bx.size(); i++) {
+            Box x = bx.get(i);
+            boolean eye = x.part.startsWith("Eye");
+            if (!x.solid && !eye) continue;
+            double t = (eye ? x.scaled(Num.ciclope_olho_mira) : x).ray(from, dir);
+            if (t < 0) continue;
+            if (eye) t -= 0.5;
+            if (t < bt) { bt = t; best = i; }
+        }
+        if (best < 0) return null;
+        Box x = bx.get(best);
+        Vec3 at = from.add(dir.scale(Math.max(0, bt)));
+        return new Spot(best, x.surface(at), at, x.part);
+    }
+
     public static Spot hit(LivingEntity b, DamageSource s) {
         List<Box> bx = boxes(b, 1f);
         if (bx.isEmpty()) return null;
@@ -236,25 +257,15 @@ public final class Body {
             Vec3 v = direct.getDeltaMovement();
             if (v.lengthSqr() > 1e-4) {
                 Vec3 dir = v.normalize(), from = direct.position().subtract(dir.scale(6));
-                int best = -1; double bt = 14;
-                for (int i = 0; i < bx.size(); i++) {
-                    Box x = bx.get(i);
-                    if (!x.solid && !x.part.startsWith("Eye")) continue;
-                    Box y = x.part.startsWith("Eye") ? x.scaled(Num.ciclope_olho_mira) : x;
-                    double t = y.ray(from, dir);
-                    if (t < 0) continue;
-                    if (x.part.startsWith("Eye")) t -= 0.5;          // the eye wins over the brow round it
-                    if (t < bt) { bt = t; best = i; }
-                }
-                if (best >= 0) { Box x = bx.get(best); Vec3 at = from.add(dir.scale(Math.max(0, bt))); return new Spot(best, x.surface(at), at, x.part); }
+                Spot sp = aim(bx, from, dir, 14);
+                if (sp != null) return sp;
             }
             return nearest(bx, direct.position().add(direct.getDeltaMovement().scale(0.5)), false);
         }
         if (att instanceof LivingEntity l) {
             Vec3 eye = l.getEyePosition(), look = l.getLookAngle();
-            int best = -1; double bt = 8;
-            for (int i = 0; i < bx.size(); i++) { if (!bx.get(i).solid) continue; double t = bx.get(i).ray(eye, look); if (t >= 0 && t < bt) { bt = t; best = i; } }
-            if (best >= 0) { Box x = bx.get(best); Vec3 at = eye.add(look.scale(bt)); return new Spot(best, x.surface(at), at, x.part); }
+            Spot sp = aim(bx, eye, look, 8);
+            if (sp != null) return sp;
             return nearest(bx, eye.add(look.scale(Math.min(4.5, eye.distanceTo(b.position())))), false);
         }
         return nearest(bx, b.position().add(0, b.getBbHeight() * 0.5, 0), false);

@@ -136,6 +136,7 @@ public final class Boss {
         boolean enraged, weak;         // weak: a knee gave way (limping, a strong blow brings it down)
         final float[] knee = {0f, 0f}; // how hurt each knee is (0..1; 1 = it gives way)
         long kneeHit;                  // when a knee was last hurt
+        long eyeRage;                  // until when a hurt eye keeps it in a fury
         Vec3 pin; float pinYaw;        // rooted to the spot
         float irk; UUID irkBy; boolean growled;   // a dragon: how much the one on it has hurt it lately, and who
         long knockOk = -1;             // a blow from something its size: it may be pushed
@@ -417,6 +418,7 @@ public final class Boss {
             }
             if (z != null && v instanceof EntityCyclops c0 && z.name().equals("olho") && raw >= Num.ciclope_golpe_forte && s.state == NORMAL)
                 Brute.eyeRub(c0);                                        // a hard blow in the eye: it rubs it, blinking
+            if (z != null && v instanceof EntityCyclops && z.name().equals("olho")) s.eyeRage = now + Math.round(Num.ciclope_olho_furia * 20);   // a hurt eye: fury
             if (z != null && v instanceof EntityCyclops c && z.name().equals("olho") && !c.isBlinded()) {
                 // enough in the eye and it goes blind (Ice and Fire's own blinding: it gropes about, sees little)
                 s.eye += raw;
@@ -490,7 +492,7 @@ public final class Boss {
                 }
             } else s.pin = null;
             // enraged below a share of its life
-            boolean rage = pr.boss() && b.getHealth() < b.getMaxHealth() * Num.chefe_furia_vida && b.isAlive();
+            boolean rage = pr.boss() && b.isAlive() && (b.getHealth() < b.getMaxHealth() * Num.chefe_furia_vida || now < s.eyeRage);
             if (rage != s.enraged) {
                 s.enraged = rage;
                 var speed = b.getAttribute(Attributes.MOVEMENT_SPEED);
