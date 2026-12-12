@@ -51,20 +51,53 @@ import java.util.WeakHashMap;
 public final class Brute {
     private Brute() {}
 
-    public static final int NONE = 0, PUNCH = 1, STOMP = 2, KICK = 3, GRAB = 4;
-    public static final String[] CLIP = {null, "ciclope_soco", "ciclope_pisao", "ciclope_chute", "ciclope_agarrar"};
-    /** the part of the clip (fractions) when the blow can land; for the grab, when the hand can close */
-    static final float[][] WINDOW = {null, {0.42f, 0.6f}, {0.5f, 0.66f}, {0.44f, 0.62f}, {0.2f, 0.42f}};
-    static final String[][] STRIKERS = {null, {"rightarm2"}, {"rightleg2"}, {"rightleg2"}, {"rightarm2"}};
+    public static final int NONE = 0, PUNCH = 1, STOMP = 2, KICK = 3, GRAB = 4, SWEEP = 5, SNORT = 6, BUTT = 7, HEADGRAB = 8, EYE = 9, TURN = 10;
+    public static final String[] CLIP = {null, "ciclope_soco", "ciclope_pisao", "ciclope_chute", "ciclope_agarrar", "ciclope_varrida",
+            "ciclope_rosnar", "ciclope_sentada", "ciclope_agarrar_cabeca", "ciclope_olho", "ciclope_giro_90"};
+    /** the part of the clip (fractions) when the blow can land; for the grabs, when the hand can close */
+    static final float[][] WINDOW = {null, {0.46f, 0.62f}, {0.5f, 0.66f}, {0.46f, 0.62f}, {0.18f, 0.34f}, {0.44f, 0.62f},
+            null, {0.42f, 0.5f}, {0.26f, 0.4f}, null, null};
+    static final String[][] STRIKERS = {null, {"rightarm2"}, {"rightleg2"}, {"rightleg2"}, {"rightarm2"}, {"leftarm2", "leftarm"},
+            {}, {"body", "Belly"}, {"rightarm2"}, {}, {}};
     /** until when it still turns to follow you (then it is committed) */
-    static final float[] TRACK = {0, 0.38f, 0.42f, 0.36f, 0.5f};
-    static final float BITE = 0.74f;
+    static final float[] TRACK = {0, 0.38f, 0.42f, 0.36f, 0.3f, 0.34f, 1f, 0f, 0f, 0f, 0f};
+    /** the grabs: when it bites (only if what it holds is at its mouth), chews, lets go */
+    static final float BITE = 0.6f, TOSS = 0.87f;
+    static final float[] CHEW = {0.68f, 0.76f};
+
+    /** the clip a move plays (a turn: the 90 or the 180, by how far it turns) */
+    public static String clipName(int move, int arg) {
+        if (move == TURN) return Math.abs(arg) >= 135 ? "ciclope_giro_180" : "ciclope_giro_90";
+        return move > 0 && move < CLIP.length ? CLIP[move] : null;
+    }
+    /** the turn clips turn left: a right turn plays them mirrored */
+    public static boolean mirrored(int move, int arg) { return move == TURN && arg > 0; }
+
+    /** a pose seen in a mirror: left and right swapped, turns and leans the other way */
+    public static void mirror(Anim.Pose p) {
+        java.util.Map<String, float[]> out = new java.util.HashMap<>();
+        for (var e : p.d.entrySet()) {
+            String k = e.getKey(), m = k.contains("right") ? k.replace("right", "left") : k.contains("left") ? k.replace("left", "right")
+                    : k.endsWith("R") ? k.substring(0, k.length() - 1) + "L" : k.endsWith("L") ? k.substring(0, k.length() - 1) + "R" : k;
+            if (k.equals("Leftear")) m = "rightear"; else if (k.equals("rightear")) m = "Leftear";
+            float[] v = e.getValue();
+            out.put(m, new float[]{v[0], -v[1], -v[2]});
+        }
+        p.d.clear(); p.d.putAll(out);
+    }
 
     static final class S {
-        int move; long start, next; int target = -1;
+        int move, arg; long start, next; int target = -1;
         final Set<Integer> hit = new HashSet<>();
-        LivingEntity held; boolean bitten, shocked;
+        LivingEntity held; boolean bitten, shocked; int chews;
         int sMove = -1, sTarget = -2, sHeld = -2;
+        // its weight on the move: the speed it is allowed (blocks/tick, built up and let down slowly), how hard it has
+        // to push for it, which way it was going, its heading and how fast that turns
+        double allowed, factor = 1.0, dirX, dirZ;
+        float yaw = Float.NaN, turnV, turnStart, turnTotal;
+        int gait;                                     // 0 walking, 1 running, 2 the furious run
+        long nextSnort, nextClimbAct;
+        final Map<Integer, Long> runHit = new java.util.HashMap<>();
     }
     private static final Map<EntityCyclops, S> ST = Collections.synchronizedMap(new WeakHashMap<>());
     static S st(EntityCyclops c) { return ST.computeIfAbsent(c, k -> new S()); }
@@ -74,7 +107,7 @@ public final class Brute {
 
     public static boolean idle(EntityCyclops c) { S s = ST.get(c); return s == null || s.move == NONE; }
 
-    public static float ritmo() { return (float) Math.max(0.1, Num.ciclope_golpe_ritmo); }
+    public static float ritmo() { return (float) Math.max(0.1, Num.ciclope_golpe_ritmo_2); }
     /** where in the clip it is (seconds of the clip) */
     static float time(S s, long now) { return (now - s.start) / 20f * ritmo(); }
 
@@ -84,23 +117,38 @@ public final class Brute {
         if (s == null) return;
         if (s.held != null) release(c, s, false);
         s.move = NONE;
+        s.allowed = 0;
         s.next = c.level().getGameTime() + 20;
+    }
+
+    /** a hard blow in its eye: whatever it was doing, it clutches its eye and rubs it, roaring */
+    static void eyeRub(EntityCyclops c) {
+        S s = st(c);
+        if (s.move == EYE) return;
+        cancel(c);
+        long now = c.level().getGameTime();
+        s.move = EYE; s.arg = 0; s.start = now; s.target = -1; s.hit.clear();
+        c.getNavigation().stop();
+        c.level().playSound(null, c.blockPosition(), SoundEvents.RAVAGER_STUNNED, SoundSource.HOSTILE, 2.5f, 0.45f);
+        c.level().playSound(null, c.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 2.2f, 0.4f);
+        sync(c, s, true);
     }
 
     // ------------------------------------------------------------------------------------------- its body on the server
     /** at rest, plus the clip its blow or its state plays */
     static float[][] serverPose(LivingEntity b, Body.RigData r) {
         float[][] pose = r.rest();
-        Anim clip = null; float t = 0;
+        Anim clip = null; float t = 0; boolean mir = false;
         Object[] sc = Boss.stateClip(b);
         if (sc != null) { clip = Anim.get((String) sc[0]); t = (Float) sc[1]; }
         else if (b instanceof EntityCyclops c) {
             S s = ST.get(c);
-            if (s != null && s.move != NONE) { clip = Anim.get(CLIP[s.move]); t = time(s, b.level().getGameTime()); }
+            if (s != null && s.move != NONE) { clip = Anim.get(clipName(s.move, s.arg)); t = time(s, b.level().getGameTime()); mir = mirrored(s.move, s.arg); }
         }
         if (clip == null) return pose;
         Anim.Pose p = new Anim.Pose();
         clip.sample(Math.max(0, t), p);
+        if (mir) mirror(p);
         for (var e : p.d.entrySet()) {
             int i = r.names.indexOf(e.getKey());
             if (i < 0 || i >= r.named) continue;
@@ -125,11 +173,11 @@ public final class Brute {
 
     // ------------------------------------------------------------------------------------------- network
     /** server -> watchers: its blow (which, when it began), whom it looks at, whom it holds */
-    public record Sync(int boss, int move, long start, int target, int held) implements CustomPacketPayload {
+    public record Sync(int boss, int move, long start, int target, int held, int arg) implements CustomPacketPayload {
         public static final Type<Sync> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(IafVivo.MODID, "brute"));
         public static final StreamCodec<ByteBuf, Sync> CODEC = new StreamCodec<>() {
-            @Override public Sync decode(ByteBuf b) { return new Sync(ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), b.readLong(), b.readInt(), b.readInt()); }
-            @Override public void encode(ByteBuf b, Sync s) { ByteBufCodecs.VAR_INT.encode(b, s.boss); ByteBufCodecs.VAR_INT.encode(b, s.move); b.writeLong(s.start); b.writeInt(s.target); b.writeInt(s.held); }
+            @Override public Sync decode(ByteBuf b) { return new Sync(ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), b.readLong(), b.readInt(), b.readInt(), b.readInt()); }
+            @Override public void encode(ByteBuf b, Sync s) { ByteBufCodecs.VAR_INT.encode(b, s.boss); ByteBufCodecs.VAR_INT.encode(b, s.move); b.writeLong(s.start); b.writeInt(s.target); b.writeInt(s.held); b.writeInt(s.arg); }
         };
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
@@ -147,24 +195,42 @@ public final class Brute {
         int held = s.held == null ? -1 : s.held.getId();
         if (!force && s.sMove == s.move && s.sTarget == s.target && s.sHeld == held) return;
         s.sMove = s.move; s.sTarget = s.target; s.sHeld = held;
-        PacketDistributor.sendToPlayersTrackingEntity(c, new Sync(c.getId(), s.move, s.start, s.target, held));
+        PacketDistributor.sendToPlayersTrackingEntity(c, new Sync(c.getId(), s.move, s.start, s.target, held, s.arg));
     }
 
     // ------------------------------------------------------------------------------------------- blows
     static void start(EntityCyclops c, S s, int move, LivingEntity t, long now) {
-        s.move = move; s.start = now; s.target = t.getId(); s.hit.clear(); s.bitten = false; s.shocked = false;
+        s.move = move; s.arg = 0; s.start = now; s.target = t == null ? -1 : t.getId(); s.hit.clear(); s.bitten = false; s.shocked = false; s.chews = 0;
         c.getNavigation().stop();
-        c.level().playSound(null, c.blockPosition(), SoundEvents.RAVAGER_ATTACK, SoundSource.HOSTILE, 1.4f, 0.55f);
+        s.allowed = 0;
+        if (move == SNORT) {
+            c.level().playSound(null, c.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.6f, 0.35f);
+            c.level().playSound(null, c.blockPosition(), SoundEvents.HOGLIN_ANGRY, SoundSource.HOSTILE, 2f, 0.4f);
+        } else if (move != TURN) c.level().playSound(null, c.blockPosition(), SoundEvents.RAVAGER_ATTACK, SoundSource.HOSTILE, 1.4f, 0.55f);
+    }
+
+    /** a standing turn: it steps round, a little at a time (a turn of 135 degrees or more is the 180) */
+    static void startTurn(EntityCyclops c, S s, float total, long now) {
+        s.move = TURN; s.arg = Math.round(total); s.start = now; s.hit.clear();
+        s.turnStart = s.yaw; s.turnTotal = total;
+        c.getNavigation().stop();
+        s.allowed = 0;
     }
 
     static float damage(int move) {
-        return (float) (move == STOMP ? Num.ciclope_pisao_dano : move == KICK ? Num.ciclope_chute_dano : move == GRAB ? Num.ciclope_mordida_dano : Num.ciclope_soco_dano);
+        return (float) (move == STOMP ? Num.ciclope_pisao_dano : move == KICK ? Num.ciclope_chute_dano : move == GRAB || move == HEADGRAB ? Num.ciclope_mordida_dano
+                : move == SWEEP ? Num.ciclope_varrida_dano : move == BUTT ? Num.ciclope_sentada_dano : Num.ciclope_soco_dano);
     }
 
     /** a heavy blow on someone: it hurts, throws them, wears their armour; a raised shield takes it and is knocked aside */
     static void deal(EntityCyclops c, LivingEntity t, int move, float share) {
+        double kb = move == KICK ? 2.4 : move == STOMP || move == BUTT ? 0.9 : move == SWEEP ? 2.2 : 1.6;
+        double up = move == STOMP || move == BUTT ? 0.55 : move == SWEEP ? 0.45 : 0.35;
+        hit(c, t, damage(move) * share, kb * share, up, c.getX() - t.getX(), c.getZ() - t.getZ());
+    }
+
+    static void hit(EntityCyclops c, LivingEntity t, float dmg, double kb, double up, double fromX, double fromZ) {
         boolean blocking = t instanceof Player p && p.isBlocking();
-        float dmg = damage(move) * share;
         boolean hurt;
         DEALING.set(true);
         try { hurt = t.hurt(c.damageSources().mobAttack(c), dmg); } finally { DEALING.set(false); }
@@ -174,9 +240,8 @@ public final class Brute {
             c.level().broadcastEntityEvent(p, (byte) 30);
         }
         if (!hurt && !blocking) return;
-        double kb = move == KICK ? 2.4 : move == STOMP ? 0.9 : 1.6;
-        t.knockback(kb * share, c.getX() - t.getX(), c.getZ() - t.getZ());
-        t.setDeltaMovement(t.getDeltaMovement().add(0, move == STOMP ? 0.55 : 0.35, 0));
+        if (kb > 0) t.knockback(kb, fromX, fromZ);
+        t.setDeltaMovement(t.getDeltaMovement().add(0, up, 0));
         t.hurtMarked = true;
         if (hurt) {
             int wear = (int) Math.max(1, Math.round(dmg / 4f * Num.ciclope_armadura_extra));
@@ -206,12 +271,86 @@ public final class Brute {
         if (h instanceof ServerPlayer sp) Climb.anim(sp, "jogador_cair", true, -1);
     }
 
+    /** the part of the head a climber is on (the head, its jaw, horn, ears, eye, teeth) */
+    static boolean onHead(String part) {
+        return part != null && (part.equals("Head") || part.equals("Jaw") || part.startsWith("Horn") || part.startsWith("Eye") || part.contains("ear") || part.contains("Teeth"));
+    }
+    static boolean onBack(String part) {
+        return part != null && (part.equals("body") || part.equals("Belly") || part.equals("UpperBody") || part.equals("Costas") || part.equals("Chest") || part.contains("leg"));
+    }
+
+    /** where its mouth is (between its jaws) */
+    static Vec3 mouth(EntityCyclops c) {
+        Vec3 j = Body.joint(c, "Jaw", 1f);
+        return j != null ? j : c.position().add(0, c.getBbHeight() * 0.85, 0);
+    }
+
+    // ------------------------------------------------------------------------------------------- its weight on the move
+    /**
+     * As the dragons (Stride): the speed builds up over a second or two and is let down as slowly, never faster than
+     * its legs carry it; it turns gradually (a heavy body, no snap), and standing, a big turn is stepped round (the 90
+     * or the 180). Far from what it hunts it runs; with little life left, the furious run. Running into someone, its
+     * mass hits them (the arms hardest in the furious run) and it stumbles on.
+     */
+    static void heft(EntityCyclops c, S s, long now) {
+        double vx = c.getX() - c.xo, vz = c.getZ() - c.zo, v = Math.sqrt(vx * vx + vz * vz);
+        if (v > 0.01) { s.dirX = vx / v; s.dirZ = vz / v; }
+        boolean nav = c.getNavigation().isInProgress();
+        LivingEntity tg = c.getTarget();
+        double dist = tg != null && tg.isAlive() ? Math.sqrt(c.distanceToSqr(tg)) - c.getBbWidth() * 0.5 : -1;
+        boolean rage = Boss.enraged(c);
+        s.gait = dist > 0 && rage && dist > 6 ? 2 : dist > Num.ciclope_correr_distancia ? 1 : 0;
+        double want = !nav ? 0 : (s.gait == 2 ? Num.ciclope_furia_vel : s.gait == 1 ? Num.ciclope_correr_vel : Num.ciclope_andar_vel) / 20.0;
+        double acc = Num.ciclope_correr_vel / 20.0 / Math.max(2, Num.ciclope_aceleracao * 20), dec = Num.ciclope_correr_vel / 20.0 / Math.max(2, Num.ciclope_freada * 20);
+        s.allowed = want > s.allowed ? Math.min(want, s.allowed + acc) : Math.max(want, s.allowed - dec);
+        // how hard it has to push to go that fast (its own speed, whatever Ice and Fire's AI asks)
+        if (nav && v > 0.004) s.factor = Mth.clamp(s.factor * Mth.clamp(s.allowed / v, 0.75, 1.3), 0.02, 6);
+        else if (nav) s.factor = Math.min(6, s.factor * 1.1);
+        var speed = c.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) speed.addOrUpdateTransientModifier(new AttributeModifier(SLOW, s.factor - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        // the way stops, the body does not: it carries on, slowing
+        if (!nav && s.allowed > 0.008 && c.onGround()) c.setDeltaMovement(s.dirX * s.allowed, c.getDeltaMovement().y, s.dirZ * s.allowed);
+        // its heading: what the AI turned to, taken in slowly; standing, a big turn is stepped round
+        float asked = c.getYRot();
+        if (Float.isNaN(s.yaw)) s.yaw = asked;
+        float err = Mth.wrapDegrees(asked - s.yaw);
+        if (tg != null && tg.isAlive() && v < 0.04) {
+            float face = (float) (Mth.atan2(tg.getZ() - c.getZ(), tg.getX() - c.getX()) * Mth.RAD_TO_DEG) - 90f;
+            err = Mth.wrapDegrees(face - s.yaw);
+        }
+        if (v < 0.03 && s.allowed < 0.01 && Math.abs(err) >= Num.ciclope_giro_minimo && now >= s.next - 10) { startTurn(c, s, err, now); return; }
+        float max = (float) Num.ciclope_virada / 20f * (s.gait > 0 ? 0.7f : 1f);
+        float wantT = Mth.clamp(err * 0.2f, -max, max);
+        s.turnV += Mth.clamp(wantT - s.turnV, -max * 0.15f, max * 0.15f);
+        s.yaw = s.yaw + s.turnV;
+        c.setYRot(s.yaw); c.yBodyRot = s.yaw; c.setYHeadRot(s.yaw);
+        // running into someone: the mass of it
+        if (s.gait > 0 && v > Num.ciclope_correr_vel / 20.0 * 0.55) {
+            List<Body.Box> bx = null;
+            for (LivingEntity l : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(1.5), x -> x != c && x.isAlive() && !(x instanceof EntityCyclops))) {
+                if (l instanceof Player p && (p.isSpectator() || p.isCreative() || Climb.on(p) == c) || l == s.held) continue;
+                Long last = s.runHit.get(l.getId());
+                if (last != null && now - last < 20) continue;
+                if (bx == null) bx = Body.boxes(c, 1f);
+                var ab = l.getBoundingBox().inflate(0.15);
+                for (Body.Box b : bx) {
+                    if (!b.touches(ab)) continue;
+                    boolean arm = b.part.contains("arm");
+                    float k = arm ? (s.gait == 2 ? (float) Num.ciclope_furia_bracos : 0.6f) : b.part.contains("leg") ? 0.5f : 0.8f;
+                    double kb = (arm && s.gait == 2 ? 3.2 : 1.6) * (0.6 + v * 5);
+                    s.runHit.put(l.getId(), now);
+                    hit(c, l, (float) Num.ciclope_corrida_dano * k, kb, arm && s.gait == 2 ? 0.7 : 0.4, -s.dirX, -s.dirZ);
+                    s.allowed *= 0.75;                   // it stumbles on, losing a little of its speed
+                    break;
+                }
+            }
+            if (now % 40 == 0) s.runHit.values().removeIf(t -> now - t > 40);
+        }
+    }
+
     static void tick(EntityCyclops c) {
         S s = st(c);
         long now = c.level().getGameTime();
-        // walking slowly
-        var speed = c.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null) speed.addOrUpdateTransientModifier(new AttributeModifier(SLOW, Num.ciclope_passo - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         if (Math.abs(c.getBbHeight() - Num.ciclope_altura) > 0.05) c.refreshDimensions();
         // Ice and Fire's own attacks (and its grab onto its back) give way to ours
         Object an = c.getAnimation();
@@ -221,40 +360,60 @@ public final class Brute {
         LivingEntity tg = c.getTarget();
         int tid = tg != null && tg.isAlive() ? tg.getId() : -1;
         if (s.move == NONE) s.target = tid;
-        if (Boss.stateOf(c) != Boss.NORMAL) { if (s.move != NONE || s.held != null) cancel(c); sync(c, s, false); return; }
+        if (Boss.stateOf(c) != Boss.NORMAL) {
+            if (s.move != NONE || s.held != null) cancel(c);
+            s.allowed = 0; s.turnV = 0; s.yaw = c.yBodyRot;
+            sync(c, s, false); return;
+        }
 
         if (s.move != NONE) {
-            Anim clip = Anim.get(CLIP[s.move]);
+            String name = clipName(s.move, s.arg);
+            Anim clip = Anim.get(name);
             float L = clip != null ? clip.length : 1.2f, t = time(s, now), f = t / L;
-            Entity te = c.level().getEntity(s.target);
+            Entity te = s.target >= 0 ? c.level().getEntity(s.target) : null;
             LivingEntity target = te instanceof LivingEntity l && l.isAlive() ? l : null;
             c.getNavigation().stop();
             Vec3 dv = c.getDeltaMovement();
             c.setDeltaMovement(0, dv.y, 0);
-            // it turns to you through the wind-up, then it is committed
-            if (target != null && f < TRACK[s.move]) {
+            if (s.move == TURN) {
+                // the body comes round late (the head and chest lead, drawn on the client) and settles at the end
+                float k = Mth.clamp((f - 0.15f) / 0.75f, 0f, 1f), e = k * k * (3 - 2 * k);
+                s.yaw = s.turnStart + s.turnTotal * e;
+                c.setYRot(s.yaw); c.yBodyRot = s.yaw; c.setYHeadRot(s.yaw);
+            } else if (target != null && f < TRACK[s.move]) {
+                // it turns to you through the wind-up, then it is committed
                 float want = (float) (Mth.atan2(target.getZ() - c.getZ(), target.getX() - c.getX()) * Mth.RAD_TO_DEG) - 90f;
-                float yaw = Mth.approachDegrees(c.yBodyRot, want, 5f);
-                c.setYRot(yaw); c.yBodyRot = yaw; c.setYHeadRot(yaw);
-            } else { c.setYRot(c.yBodyRot); }
+                float yaw = Mth.approachDegrees(c.yBodyRot, want, (float) Num.ciclope_virada / 20f * 1.4f);
+                c.setYRot(yaw); c.yBodyRot = yaw; c.setYHeadRot(yaw); s.yaw = yaw;
+            } else { c.setYRot(c.yBodyRot); s.yaw = c.yBodyRot; }
+            s.turnV = 0;
             if (f >= 1f) {
                 if (s.held != null) release(c, s, true);
-                s.move = NONE; s.next = now + Math.round(Num.ciclope_espera * 20);
+                int was = s.move;
+                s.move = NONE;
+                s.next = was == TURN || was == SNORT ? now : now + Math.round(Num.ciclope_espera * 20);
                 sync(c, s, false);
                 return;
             }
+            if (s.move == TURN || s.move == SNORT || s.move == EYE) { sync(c, s, false); return; }
             List<Body.Box> bx = Body.boxes(c, 1f);
-            if (s.move == GRAB) {
+            if (s.move == GRAB || s.move == HEADGRAB) {
                 Vec3 hand = hand(c, bx);
-                if (s.held == null && !s.bitten && f >= WINDOW[GRAB][0] && f <= WINDOW[GRAB][1] && target != null && grabbable(target)) {
-                    // the hand reaches out after you: it closes on you if you are in reach
+                if (s.held == null && !s.bitten && f >= WINDOW[s.move][0] && f <= WINDOW[s.move][1]) {
                     Vec3 shoulder = Body.joint(c, "rightarm", 1f);
                     double arm = shoulder != null ? shoulder.distanceTo(hand) * 1.25 : 4;
-                    Vec3 mid = target.position().add(0, target.getBbHeight() * 0.5, 0);
-                    if (shoulder != null && shoulder.distanceTo(mid) <= arm) {
-                        s.held = target;
-                        c.level().playSound(null, target.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.HOSTILE, 1.5f, 0.5f);
-                        if (target instanceof ServerPlayer sp) Climb.anim(sp, "jogador_cair", true, c.getId());
+                    if (s.move == GRAB && target != null && grabbable(target)) {
+                        // the hand reaches out after you: it closes on you if you are in reach
+                        Vec3 mid = target.position().add(0, target.getBbHeight() * 0.5, 0);
+                        if (shoulder != null && shoulder.distanceTo(mid) <= arm) take(c, s, target);
+                    } else if (s.move == HEADGRAB) {
+                        // whoever is on its head: the hand plucks them off
+                        for (Player p : Climb.climbers(c)) {
+                            if (!onHead(Climb.part(p)) || p.position().add(0, 0.9, 0).distanceTo(hand) > 3.5) continue;
+                            Climb.pluck(p);
+                            take(c, s, p);
+                            break;
+                        }
                     }
                 }
                 if (s.held != null) {
@@ -270,15 +429,23 @@ public final class Brute {
                             h.setDeltaMovement(Vec3.ZERO);
                         }
                         h.fallDistance = 0;
-                        if (!s.bitten && f >= BITE) {
+                        // it bites only once what it holds is at its mouth; then chews, then spits them out
+                        boolean atMouth = hand.distanceTo(mouth(c)) <= Math.max(2.0, c.getBbHeight() * 0.22);
+                        if (!s.bitten && f >= BITE && atMouth) {
                             s.bitten = true;
-                            deal(c, h, GRAB, 1f);
+                            deal(c, h, s.move, 1f);
                             c.level().playSound(null, h.blockPosition(), SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, SoundSource.HOSTILE, 1.5f, 0.4f);
                         }
+                        if (s.bitten && s.chews < CHEW.length && f >= CHEW[s.chews]) {
+                            s.chews++;
+                            if (h.isAlive()) hit(c, h, (float) Num.ciclope_mastigar_dano, 0, 0, 0, 0);
+                            c.level().playSound(null, h.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.HOSTILE, 1.6f, 0.4f);
+                        }
+                        if (f >= TOSS) release(c, s, true);
                     }
                 }
-            } else if (f >= WINDOW[s.move][0] && f <= WINDOW[s.move][1]) {
-                // the blow lands where its fist (or foot) touches
+            } else if (WINDOW[s.move] != null && f >= WINDOW[s.move][0] && f <= WINDOW[s.move][1]) {
+                // the blow lands where its fist (or foot, or backside) touches
                 Set<String> strikers = Set.of(STRIKERS[s.move]);
                 for (LivingEntity l : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(8), x -> x != c && x.isAlive() && !(x instanceof EntityCyclops))) {
                     if (s.hit.contains(l.getId()) || l instanceof Player p && (p.isSpectator() || Climb.on(p) == c)) continue;
@@ -290,20 +457,24 @@ public final class Brute {
                         break;
                     }
                 }
-                if (s.move == STOMP && !s.shocked) {
-                    // the foot comes down: the ground shakes round it
+                if ((s.move == STOMP || s.move == BUTT) && !s.shocked) {
+                    // the foot (or all of it) comes down: the ground shakes round it; on it, they are thrown off
                     s.shocked = true;
-                    Vec3 foot = null;
-                    for (Body.Box b : bx) if (b.part.equals("rightleg2")) foot = b.c;
-                    if (foot != null && c.level() instanceof ServerLevel sl) {
-                        double r = Num.ciclope_pisao_raio;
-                        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, c.getBlockStateOn()), foot.x, c.getY() + 0.1, foot.z, 60, r * 0.5, 0.1, r * 0.5, 0.15);
-                        sl.playSound(null, foot.x, c.getY(), foot.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.6f, 0.5f);
-                        for (LivingEntity l : sl.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(foot.x - r, c.getY() - 1, foot.z - r, foot.x + r, c.getY() + 1.5, foot.z + r),
+                    Vec3 at = null;
+                    String part = s.move == STOMP ? "rightleg2" : "body";
+                    for (Body.Box b : bx) if (b.part.equals(part)) at = b.c;
+                    if (at == null) at = c.position();
+                    if (c.level() instanceof ServerLevel sl) {
+                        double r = Num.ciclope_pisao_raio * (s.move == BUTT ? 1.6 : 1.0);
+                        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, c.getBlockStateOn()), at.x, c.getY() + 0.1, at.z, s.move == BUTT ? 120 : 60, r * 0.5, 0.1, r * 0.5, 0.15);
+                        sl.playSound(null, at.x, c.getY(), at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.6f, 0.5f);
+                        final Vec3 a = at;
+                        for (LivingEntity l : sl.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(a.x - r, c.getY() - 1, a.z - r, a.x + r, c.getY() + 1.5, a.z + r),
                                 x -> x != c && x.onGround() && !(x instanceof EntityCyclops) && !s.hit.contains(x.getId()))) {
                             s.hit.add(l.getId());
-                            deal(c, l, STOMP, 0.4f);
+                            deal(c, l, s.move, 0.4f);
                         }
+                        if (s.move == BUTT) for (Player p : Climb.climbers(c)) { Climb.throwOff(p); hit(c, p, (float) Num.ciclope_sentada_dano * 0.5f, 0, 0.2, 0, 0); }
                     }
                 }
             }
@@ -311,23 +482,47 @@ public final class Brute {
             return;
         }
 
+        heft(c, s, now);
+        if (s.move != NONE) { sync(c, s, true); return; }
+
+        // someone climbing it: whoever is on its head it plucks off; on its back, it drops its weight on them
+        var on = Climb.climbers(c);
+        if (!on.isEmpty() && now >= s.nextClimbAct && now >= s.next) {
+            Player head = null, back = null;
+            for (Player p : on) { String part = Climb.part(p); if (onHead(part)) head = p; else if (onBack(part)) back = p; }
+            if (head != null) { start(c, s, HEADGRAB, null, now); s.nextClimbAct = now + 200; sync(c, s, true); return; }
+            if (back != null && c.getRandom().nextFloat() < 0.5f) { start(c, s, BUTT, null, now); s.nextClimbAct = now + 240; sync(c, s, true); return; }
+            s.nextClimbAct = now + 60;
+        }
+
         // choosing a blow: only once you are within its reach, and not too soon after the last
-        if (tg != null && tg.isAlive() && now >= s.next && Boss.stateOf(c) == Boss.NORMAL) {
+        if (tg != null && tg.isAlive() && now >= s.next) {
             double dx = tg.getX() - c.getX(), dz = tg.getZ() - c.getZ();
             double dist = Math.sqrt(dx * dx + dz * dz) - tg.getBbWidth() * 0.5;
             double reach = c.getBbWidth() * 0.5 + Num.ciclope_alcance;
             boolean level = tg.getY() <= c.getY() + c.getBbHeight() * 0.75 && tg.getY() >= c.getY() - 2;
-            if (dist <= reach && level) {
+            if (dist <= reach * 2.5 && dist > reach && now >= s.nextSnort && c.getRandom().nextFloat() < Num.ciclope_rosnar_chance / 20f) {
+                // first a snort: it hunches, glares and growls
+                start(c, s, SNORT, tg, now); s.nextSnort = now + 400;
+            } else if (dist <= reach && level) {
                 float r = c.getRandom().nextFloat();
                 int move;
                 if (grabbable(tg) && r < Num.ciclope_agarrar_chance) move = GRAB;
-                else if (dist < reach * 0.55 && c.getRandom().nextFloat() < 0.45f) move = STOMP;
+                else if (dist < reach * 0.55 && c.getRandom().nextFloat() < 0.4f) move = STOMP;
+                else if (c.getRandom().nextFloat() < Num.ciclope_varrida_chance) move = SWEEP;
                 else move = c.getRandom().nextFloat() < 0.65f ? PUNCH : KICK;
                 start(c, s, move, tg, now);
             }
         }
         sync(c, s, false);
     }
+
+    static void take(EntityCyclops c, S s, LivingEntity t) {
+        s.held = t;
+        c.level().playSound(null, t.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.HOSTILE, 1.5f, 0.5f);
+        if (t instanceof ServerPlayer sp) Climb.anim(sp, "jogador_cair", true, c.getId());
+    }
+
 
     static final ResourceLocation SLOW = ResourceLocation.fromNamespaceAndPath(IafVivo.MODID, "brute_slow");
 

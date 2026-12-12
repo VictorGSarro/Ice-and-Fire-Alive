@@ -53,10 +53,11 @@ public final class CyclopsLook {
     static final class St {
         final Anim.Pose pose = new Anim.Pose();
         String last; float lastWeight;
-        final Anim.Pose fading = new Anim.Pose();
+        final Anim.Pose fading = new Anim.Pose(), out = new Anim.Pose();
         float fadeFrom; float fadeT;
+        float lastAge = Float.NaN, look = 1f, phys = 1f, ik = 1f;
         int step = Integer.MIN_VALUE;          // the last footfall (client tick)
-        long stompSeen = -1, punchSeen = -1;
+        long stompSeen = -1, punchSeen = -1, fallSeen = -1;
     }
     private static final Map<EntityCyclops, St> STATES = new WeakHashMap<>();
     static St st(EntityCyclops c) { return STATES.computeIfAbsent(c, k -> new St()); }
@@ -139,31 +140,74 @@ public final class CyclopsLook {
         return null;
     }
 
+    static final float FADE = 6f;            // ticks a clip takes to come in or go (it is heavy: nothing snaps)
+
     static void pose(EntityCyclops c, Rig rig, St s, float pt) {
         rig.reset();
         float age = c.tickCount + pt;
+        long now = c.level().getGameTime();
         Boss.ClientView v = Boss.CLIENT.get(c.getId());
-        boolean rooted = v != null && v.state() != Boss.NORMAL;
-        // ---- walking like a very heavy man
-        float pos = c.walkAnimation.position(pt), spd = rooted ? 0f : Math.min(1f, c.walkAnimation.speed(pt) * 1.6f);
-        float ph = pos * 0.42f, sn = Mth.sin(ph), cs = Mth.cos(ph);
-        float breath = Mth.sin(age * 0.06f);
-        add(rig, "rightleg", sn * 0.5f * spd, 0, 0.04f * spd); add(rig, "leftleg", -sn * 0.5f * spd, 0, -0.04f * spd);
-        add(rig, "rightleg2", Math.max(0, -cs) * 0.7f * spd, 0, 0); add(rig, "leftleg2", Math.max(0, cs) * 0.7f * spd, 0, 0);
-        float as = Mth.sin(ph - 0.6f);                                     // the arms swing late
-        add(rig, "rightarm", -as * 0.42f * spd, 0, 0.1f * spd + 0.03f * breath); add(rig, "leftarm", as * 0.42f * spd, 0, -0.1f * spd - 0.03f * breath);
-        add(rig, "rightarm2", -0.25f * spd - Math.max(0, as) * 0.2f * spd, 0, 0); add(rig, "leftarm2", -0.25f * spd - Math.max(0, -as) * 0.2f * spd, 0, 0);
-        ModelPart body = rig.bones.get("body");
-        if (body != null) {
-            body.y += Math.abs(cs) * 1.3f * spd - 0.3f * breath;          // down on each heel strike
-            body.x += sn * 1.0f * spd;                                      // the weight rolls over the stance leg
-            body.zRot += sn * 0.07f * spd;
-            body.yRot += sn * 0.07f * spd;
+        int state = v == null ? Boss.NORMAL : Boss.stateOf(c);
+        Brute.Sync b = Brute.CLIENT.get(c.getId());
+        int move = b == null ? Brute.NONE : b.move();
+        // ---- what it does: its state first, else its own move, else Ice and Fire's roar
+        Anim clip = null; float t = 0f; boolean mir = false;
+        if (v != null && state != Boss.NORMAL) {
+            float rem = (v.left() - (now - v.at()) - pt) / 20f, el = (now - v.at() + pt) / 20f;
+            if (rem > -0.2f) {
+                if (state == Boss.DOWNED) {
+                    String var = FALLS[Mth.clamp(v.fall(), 0, 2)];
+                    Anim up = Anim.get("ciclope_levantar_" + var), fall = Anim.get("ciclope_cair_" + var);
+                    float upLen = up != null ? up.length : 2f, fallLen = fall != null ? fall.length : 1.6f;
+                    float total = (float) Num.chefe_caido_tempo + fallLen + upLen;
+                    float e = total - rem;
+                    if (rem <= upLen && up != null) { clip = up; t = upLen - rem; }
+                    else if (fall != null && e < fallLen) { clip = fall; t = e; }
+                    else { clip = Anim.get("ciclope_caido_" + var); t = e - fallLen; }
+                } else if (state == Boss.STAGGERED) { clip = Anim.get(v.weak() ? "ciclope_cambaleando" : "ciclope_cambalear"); t = el; }
+                else if (state == Boss.SHAKING) { clip = Anim.get("ciclope_sacudir"); t = el; }
+            }
         }
-        add(rig, "UpperBody", 0.03f * breath + 0.1f * spd, -sn * 0.13f * spd, -sn * 0.05f * spd);
-        add(rig, "Belly", 0, 0, sn * 0.04f * spd);
-        add(rig, "Head", -Math.abs(cs) * 0.05f * spd, sn * 0.06f * spd, 0);
-        add(rig, "Jaw", 0.04f + 0.03f * breath, 0, 0);
+        if (clip == null && move != Brute.NONE) {
+            Anim a = Anim.get(Brute.clipName(move, b.arg()));
+            float tt = (now - b.start() + pt) / 20f * Brute.ritmo();
+            if (a != null && tt <= a.length) { clip = a; t = tt; mir = Brute.mirrored(move, b.arg()); }
+        }
+        if (clip == null) { clip = act(c); if (clip != null) t = (c.getAnimationTick() + pt) / 20f; }
+        String name = clip == null ? null : clip.name + (mir ? "<" : "");
+        if (!java.util.Objects.equals(name, s.last)) {
+            s.fading.clear(); s.fading.d.putAll(s.pose.d); s.fading.lift = s.pose.lift;
+            s.fadeFrom = s.lastWeight; s.fadeT = age;
+            s.last = name;
+        }
+        float fadeK = Mth.clamp((age - s.fadeT) / FADE, 0f, 1f);
+        fadeK = fadeK * fadeK * (3 - 2 * fadeK);
+        // ---- layer 1: the base (standing, walking, running) and what it does over it
+        Anim.Pose out = s.out;
+        out.clear();
+        CyclopsMotion.add(out, CyclopsMotion.base(c, age, pt), 1f);
+        if (s.fadeFrom > 0f && fadeK < 1f) CyclopsMotion.over(out, s.fading, s.fadeFrom * (1f - fadeK));
+        if (clip != null) {
+            clip.sample(Math.max(0f, t), s.pose);
+            if (mir) Brute.mirror(s.pose);
+            CyclopsMotion.over(out, s.pose, fadeK);
+            s.lastWeight = 1f;
+        } else {
+            s.pose.clear();
+            if (fadeK >= 1f) s.lastWeight = 0f;
+        }
+        set(rig, out);
+        // how much of each layer it gets now (eased: nothing switches on or off at once)
+        boolean grabbing = move == Brute.GRAB || move == Brute.HEADGRAB;
+        float lookT = state != Boss.NORMAL ? 0f : move == Brute.NONE || move == Brute.SNORT ? 1f
+                : grabbing || move == Brute.EYE || move == Brute.BUTT || move == Brute.TURN ? 0.25f : 0.5f;
+        float physT = state == Boss.DOWNED ? 0f : state == Boss.STAGGERED ? 0.35f : state == Boss.SHAKING ? 0.3f : move == Brute.NONE ? 1f : 0.5f;
+        float ikT = state == Boss.DOWNED || move == Brute.BUTT ? 0f : state == Boss.SHAKING ? 0.6f : 1f;
+        float dtk = Float.isNaN(s.lastAge) ? 1f : Mth.clamp(age - s.lastAge, 0f, 4f);
+        s.lastAge = age;
+        s.look = Alive.approach(s.look, lookT, 3f, dtk / 20f);
+        s.phys = Alive.approach(s.phys, physT, 3f, dtk / 20f);
+        s.ik = Alive.approach(s.ik, ikT, 4f, dtk / 20f);
         // ---- it looks where it looks: chest and head turn together, the pupil follows
         float headYaw = Mth.wrapDegrees(Mth.rotLerp(pt, c.yHeadRotO, c.yHeadRot) - Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot));
         float pitch = Mth.lerp(pt, c.xRotO, c.getXRot());
@@ -175,63 +219,27 @@ public final class CyclopsLook {
             eyeYaw = Mth.wrapDegrees(want - Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot));
             eyePitch = (float) (-Mth.atan2(to.y, Math.sqrt(to.x * to.x + to.z * to.z)) * Mth.RAD_TO_DEG);
         }
+        float lw = s.look;
         float chest = Mth.clamp(eyeYaw, -50, 50) * 0.35f;
-        add(rig, "UpperBody", 0, chest * Mth.DEG_TO_RAD, 0);
-        add(rig, "Head", Mth.clamp(eyePitch, -40, 40) * Mth.DEG_TO_RAD * 0.6f, Mth.clamp(eyeYaw - chest, -55, 55) * Mth.DEG_TO_RAD * 0.85f, 0);
+        add(rig, "UpperBody", 0, chest * Mth.DEG_TO_RAD * lw, 0);
+        add(rig, "Head", Mth.clamp(eyePitch, -40, 40) * Mth.DEG_TO_RAD * 0.6f * lw, Mth.clamp(eyeYaw - chest, -55, 55) * Mth.DEG_TO_RAD * 0.85f * lw, 0);
         ModelPart pupil = rig.bones.get("Eye_1");
         if (pupil != null) {
             float headTurn = Mth.clamp(eyeYaw - chest, -55, 55) * 0.85f;
-            pupil.x += -Mth.clamp((eyeYaw - chest - headTurn) / 20f, -1f, 1f) * 0.8f;
-            pupil.y += Mth.clamp((eyePitch - Mth.clamp(eyePitch, -40, 40) * 0.6f) / 25f, -1f, 1f) * 0.5f;
+            pupil.x += -Mth.clamp((eyeYaw - chest - headTurn) / 20f, -1f, 1f) * 0.8f * lw;
+            pupil.y += Mth.clamp((eyePitch - Mth.clamp(eyePitch, -40, 40) * 0.6f) / 25f, -1f, 1f) * 0.5f * lw;
         }
-        // ---- a clip over it: its state first, else its own blow, else Ice and Fire's roar
-        Anim clip = null; float t = 0f;
-        long now = c.level().getGameTime();
-        if (v != null && v.state() != Boss.NORMAL) {
-            float rem = (v.left() - (now - v.at()) - pt) / 20f, el = (now - v.at() + pt) / 20f;
-            if (rem > -0.2f) {
-                if (v.state() == Boss.DOWNED) {
-                    float total = (float) Num.chefe_caido_tempo + 2.6f;
-                    Anim up = Anim.get("ciclope_levantar"), fall = Anim.get("ciclope_cair");
-                    float upLen = up != null ? up.length : 1.6f;
-                    float e = total - rem;
-                    if (rem <= upLen && up != null) { clip = up; t = upLen - rem; }
-                    else if (fall != null && e < fall.length) { clip = fall; t = e; }
-                    else { clip = Anim.get("ciclope_caido"); t = e; }
-                } else if (v.state() == Boss.STAGGERED) { clip = Anim.get(v.weak() ? "ciclope_cambaleando" : "ciclope_cambalear"); t = el; }
-                else if (v.state() == Boss.SHAKING) { clip = Anim.get("ciclope_sacudir"); t = el; }
-            }
-        }
-        Brute.Sync b = Brute.CLIENT.get(c.getId());
-        if (clip == null && b != null && b.move() != Brute.NONE) {
-            Anim a = Anim.get(Brute.CLIP[b.move()]);
-            float tt = (now - b.start() + pt) / 20f * Brute.ritmo();
-            if (a != null && tt <= a.length) { clip = a; t = tt; }
-        }
-        if (clip == null) { clip = act(c); if (clip != null) t = (c.getAnimationTick() + pt) / 20f; }
-        String name = clip == null ? null : clip.name;
-        if (!java.util.Objects.equals(name, s.last)) {
-            s.fading.clear(); s.fading.d.putAll(s.pose.d); s.fading.lift = s.pose.lift;
-            s.fadeFrom = s.lastWeight; s.fadeT = age;
-            s.last = name;
-        }
-        float fadeK = Mth.clamp((age - s.fadeT) / 4f, 0f, 1f);
-        if (clip != null) {
-            clip.sample(Math.max(0f, t), s.pose);
-            apply(rig, s.pose, fadeK, s.fading, s.fadeFrom * (1f - fadeK));
-            s.lastWeight = 1f;
-        } else {
-            s.pose.clear();
-            if (s.fadeFrom > 0f && fadeK < 1f) apply(rig, s.fading, s.fadeFrom * (1f - fadeK), null, 0f);
-            if (fadeK >= 1f) s.lastWeight = 0f;
-        }
+        // ---- layers 2 and 3: its weight on the move, and what hangs on it
+        CyclopsMotion.secondary(c, rig, age, out.lift, s.phys, 1f);
         // ---- reaching for someone: the hand follows them until it closes
-        if (b != null && b.move() == Brute.GRAB && b.held() < 0 && clip != null) {
+        if (move == Brute.GRAB && b.held() < 0 && clip != null) {
             float f = t / Math.max(0.1f, clip.length);
-            float w = Mth.clamp((f - 0.06f) / 0.14f, 0f, 1f) * Mth.clamp((0.5f - f) / 0.08f, 0f, 1f);
+            float w = Mth.clamp((f - 0.06f) / 0.1f, 0f, 1f) * Mth.clamp((0.34f - f) / 0.06f, 0f, 1f);
             Entity tg = c.level().getEntity(b.target());
             if (w > 0f && tg != null) aimArm(c, rig, tg, pt, w);
         }
+        // ---- layer 4: its feet on the ground under them
+        CyclopsMotion.ground(c, rig, pt, s.ik);
         // ---- it blinks; blinded, its eye is gone
         ModelPart eye = rig.bones.get("Eye");
         if (eye != null && (c.tickCount + c.getId() * 7) % 70 < 3) eye.yScale = 0.12f;
@@ -240,14 +248,29 @@ public final class CyclopsLook {
         // ---- for the server-side geometry the client uses (climbing, reaching): this very pose
         Body.RigData rd = Body.RigData.get("ciclope");
         if (rd != null) {
-            float[][] out = new float[rd.names.size()][];
+            float[][] o = new float[rd.names.size()][];
             for (int i = 0; i < rd.named; i++) {
                 ModelPart p = rig.bones.get(rd.names.get(i));
-                out[i] = p == null ? null : new float[]{p.x, p.y, p.z, p.xRot, p.yRot, p.zRot};
+                o[i] = p == null ? null : new float[]{p.x, p.y, p.z, p.xRot, p.yRot, p.zRot};
             }
-            for (int i = rd.named; i < out.length; i++) out[i] = null;
-            Body.CLIENT_POSE.put(c.getId(), out);
+            for (int i = rd.named; i < o.length; i++) o[i] = null;
+            Body.CLIENT_POSE.put(c.getId(), o);
         }
+    }
+
+    static final String[] FALLS = {"costas", "sentado", "brucos"};
+
+    /** the pose (rest + change) on the model */
+    static void set(Rig r, Anim.Pose pose) {
+        for (var e : pose.d.entrySet()) {
+            ModelPart p = r.bones.get(e.getKey());
+            float[] rest = r.rest(e.getKey());
+            if (p == null || rest == null) continue;
+            float[] d = e.getValue();
+            p.xRot = rest[3] + d[0]; p.yRot = rest[4] + d[1]; p.zRot = rest[5] + d[2];
+        }
+        ModelPart body = r.bones.get(r.firstBone);
+        if (body != null) body.y -= pose.lift;
     }
 
     /** what it looks at: its target, else the nearest player close by */
@@ -311,32 +334,49 @@ public final class CyclopsLook {
             double dist = me.distanceTo(c);
             float near = (float) Math.max(0, 1 - dist / Math.max(1, range));
             long now = c.level().getGameTime();
-            // a footfall
-            float spd = c.walkAnimation.speed(1f);
-            int step = Mth.floor(c.walkAnimation.position(1f) * 0.42f / Mth.PI);
-            if (s.step == Integer.MIN_VALUE) s.step = step;
-            if (step != s.step && spd > 0.08f) {
-                Vec3 foot = Body.joint(c, (step & 1) == 0 ? "rightleg2" : "leftleg2", 1f);
-                if (foot == null) foot = c.position();
-                land(c, new Vec3(foot.x, c.getY(), foot.z), 12, 0.5f + spd);
-                shake += (float) (Num.ciclope_tremor * near * (0.8f + spd));
-            }
-            s.step = step;
-            // its blows: the stomp shakes the ground, a punch the air
+            // a footfall: its cycle (driven by the ground it covers) puts a foot down
             Brute.Sync b = Brute.CLIENT.get(c.getId());
-            if (b != null && b.move() != Brute.NONE) {
-                Anim a = Anim.get(Brute.CLIP[b.move()]);
+            int move = b == null ? Brute.NONE : b.move();
+            Boss.ClientView v0 = Boss.CLIENT.get(c.getId());
+            boolean rooted = v0 != null && Boss.stateOf(c) != Boss.NORMAL;
+            int side = CyclopsMotion.tick(c, rooted, move != Brute.NONE);
+            if (side != 0) {
+                float kick = CyclopsMotion.m(c).kick;
+                Vec3 foot = Body.joint(c, side > 0 ? "leftleg2" : "rightleg2", 1f);
+                if (foot == null) foot = c.position();
+                land(c, new Vec3(foot.x, c.getY(), foot.z), Math.round(10 * kick), 0.5f + 0.5f * kick);
+                shake += (float) (Num.ciclope_tremor * near * (0.6f + 0.5f * kick));
+            }
+            // an idle growl now and then, deep in its chest
+            if (move == Brute.NONE && !rooted && CyclopsMotion.m(c).spd < 0.1f && c.getRandom().nextInt(500) == 0) {
+                c.level().playLocalSound(c.getX(), c.getY() + c.getBbHeight() * 0.8, c.getZ(), SoundEvents.RAVAGER_AMBIENT, SoundSource.HOSTILE, 1.4f, 0.4f, false);
+                CyclopsMotion.m(c).jaw.v += 1.2f;
+            }
+            // its blows: the stomp and its weight dropped shake the ground, a punch or a sweep the air
+            if (move != Brute.NONE) {
+                Anim a = Anim.get(Brute.clipName(move, b.arg()));
                 float f = a == null ? 0 : (now - b.start()) / 20f * Brute.ritmo() / a.length;
-                if (b.move() == Brute.STOMP && f >= 0.5f && s.stompSeen != b.start()) {
+                if ((move == Brute.STOMP && f >= 0.5f || move == Brute.BUTT && f >= 0.42f) && s.stompSeen != b.start()) {
                     s.stompSeen = b.start();
-                    Vec3 foot = Body.joint(c, "rightleg2", 1f);
-                    land(c, foot == null ? c.position() : new Vec3(foot.x, c.getY(), foot.z), 50, 2f);
-                    shake += (float) (Num.ciclope_tremor * 4 * near);
+                    Vec3 foot = Body.joint(c, move == Brute.STOMP ? "rightleg2" : "body", 1f);
+                    land(c, foot == null ? c.position() : new Vec3(foot.x, c.getY(), foot.z), move == Brute.BUTT ? 90 : 50, 2f);
+                    shake += (float) (Num.ciclope_tremor * (move == Brute.BUTT ? 6 : 4) * near);
                 }
-                if ((b.move() == Brute.PUNCH || b.move() == Brute.KICK) && f >= 0.45f && s.punchSeen != b.start()) {
+                if ((move == Brute.PUNCH || move == Brute.KICK || move == Brute.SWEEP) && f >= 0.45f && s.punchSeen != b.start()) {
                     s.punchSeen = b.start();
                     shake += (float) (Num.ciclope_tremor * 1.2 * near);
                     c.level().playLocalSound(c.getX(), c.getY() + c.getBbHeight() * 0.6, c.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.6f, 0.4f, false);
+                }
+            }
+            // it went down: the ground takes all of it
+            if (v0 != null && Boss.stateOf(c) == Boss.DOWNED) {
+                Anim fall = Anim.get("ciclope_cair_" + FALLS[Mth.clamp(v0.fall(), 0, 2)]);
+                float el = (now - v0.at()) / 20f;
+                long key = v0.at();
+                if (fall != null && el >= fall.length * 0.55f && s.fallSeen != key) {
+                    s.fallSeen = key;
+                    land(c, c.position(), 120, 2.5f);
+                    shake += (float) (Num.ciclope_tremor * 7 * near);
                 }
             }
             // its knees bleed

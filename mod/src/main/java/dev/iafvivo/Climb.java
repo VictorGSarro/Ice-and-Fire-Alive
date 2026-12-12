@@ -80,6 +80,17 @@ public final class Climb {
             if (p instanceof ServerPlayer sp) tell(sp, c, 0, Vec3.ZERO);
         }
     }
+    /** knocked off the boss (its sitting slam, a hard shake): thrown clear */
+    public static void throwOff(Player p) { C c = ON.get(p); if (c != null && p instanceof ServerPlayer sp) let(sp, c, F_THROWN); }
+    /** taken off the boss by its hand (it grabs whoever is on its head): no throw, the hand holds them */
+    public static void pluck(Player p) { C c = ON.get(p); if (c != null && p instanceof ServerPlayer sp) let(sp, c, 0); }
+    /** which part of the boss this climber holds on to (null when not on it) */
+    public static String part(Player p) {
+        C c = ON.get(p);
+        if (c == null) return null;
+        List<Body.Box> bx = Body.boxes(c.boss, 1f);
+        return c.box >= 0 && c.box < bx.size() ? bx.get(c.box).part : null;
+    }
     static float grip(Player p) { return GRIP.getOrDefault(p.getUUID(), (float) Num.escalada_folego); }
 
     public static final int LEAP = 0, STRIKE = 1, STRUGGLE = 2;

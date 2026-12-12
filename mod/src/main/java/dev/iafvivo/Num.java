@@ -341,8 +341,7 @@ public final class Num {
 
     @S(value = "ciclope", desc = "O Ciclope: lento, forte e perigoso. Golpes próprios (soco, pisão, chute, agarrão) que só acertam onde a mão ou o pé encostam. Couro duro: só ferro para cima atravessa (menos no olho). Joelhos e olho são os pontos fracos.")
     @V(value = "Altura dele (blocos).", min = 4, max = 20) public static double ciclope_altura = 10.0;
-    @V(value = "Velocidade andando (fração da normal dele).", min = 0.1, max = 2) public static double ciclope_passo = 0.55;
-    @V(value = "Ritmo dos golpes (1 = a velocidade da animação; menor = mais lento).", min = 0.2, max = 2) public static double ciclope_golpe_ritmo = 0.7;
+    @V(value = "Ritmo dos golpes (1 = a velocidade da animação; menor = mais lento).", min = 0.2, max = 2) public static double ciclope_golpe_ritmo_2 = 1.0;
     @V(value = "Dano do soco.", min = 0, max = 200) public static double ciclope_soco_dano = 18.0;
     @V(value = "Dano do pisão (no pé; a onda em volta dá menos).", min = 0, max = 200) public static double ciclope_pisao_dano = 24.0;
     @V(value = "Raio (blocos) da onda do pisão.", min = 0, max = 10) public static double ciclope_pisao_raio = 3.0;
@@ -364,6 +363,30 @@ public final class Num {
     @V(value = "Dano mínimo de um golpe forte (para derrubá-lo cambaleando).", min = 0, max = 50) public static double ciclope_golpe_forte = 7.0;
     @V(value = "Força do tremor a cada passo (câmera).", min = 0, max = 5) public static double ciclope_tremor = 1.0;
     @V(value = "Distância (blocos) em que o tremor dos passos é sentido.", min = 0, max = 64) public static double ciclope_tremor_alcance = 24.0;
+    @S(value = "ciclope_corpo", desc = "O corpo do Ciclope: peso, inércia e limites. As animações dizem o que ele faz; o procedural adapta o corpo (pés no chão de verdade, balanço, gordura, equilíbrio). Velocidades em blocos por segundo.")
+    @V(value = "Velocidade andando (blocos por segundo).", min = 0.2, max = 10) public static double ciclope_andar_vel = 2.0;
+    @V(value = "Velocidade correndo (blocos por segundo).", min = 0.5, max = 15) public static double ciclope_correr_vel = 4.2;
+    @V(value = "Velocidade na corrida furiosa (blocos por segundo, com pouca vida).", min = 0.5, max = 15) public static double ciclope_furia_vel = 5.2;
+    @V(value = "Distância (blocos) do alvo a partir da qual ele corre.", min = 2, max = 64) public static double ciclope_correr_distancia = 12.0;
+    @V(value = "Segundos para chegar à velocidade cheia (aceleração).", min = 0.1, max = 10) public static double ciclope_aceleracao = 1.6;
+    @V(value = "Segundos para parar de vez quando está correndo (freada).", min = 0.1, max = 10) public static double ciclope_freada = 1.2;
+    @V(value = "Virada mais rápida (graus por segundo).", min = 5, max = 360) public static double ciclope_virada = 55.0;
+    @V(value = "Ângulo (graus) a partir do qual, parado, ele vira dando passos (giro de 90 ou 180).", min = 20, max = 180) public static double ciclope_giro_minimo = 65.0;
+    @V(value = "Inclinação máxima do tronco pelo procedural (graus).", min = 0, max = 60) public static double ciclope_inclinacao_max = 18.0;
+    @V(value = "Quanto um pé sobe no máximo para pisar num degrau (blocos).", min = 0, max = 4) public static double ciclope_pe_subir_max = 1.6;
+    @V(value = "Quanto o corpo desce no máximo para um pé alcançar o chão mais baixo (blocos).", min = 0, max = 4) public static double ciclope_corpo_descer_max = 1.4;
+    @V(value = "Extensão máxima da perna (fração do comprimento esticado).", min = 0.8, max = 1) public static double ciclope_perna_ext_max = 0.97;
+    @V(value = "Força dos balanços do corpo (1 = normal).", min = 0, max = 3) public static double ciclope_balanco = 1.0;
+    @V(value = "Inércia: quanto as partes ficam para trás e passam do ponto (1 = normal).", min = 0, max = 3) public static double ciclope_inercia = 1.0;
+    @V(value = "Gordura: quanto a barriga e o peito balançam (1 = normal).", min = 0, max = 3) public static double ciclope_gordura = 1.0;
+    @V(value = "Segundos para o corpo assentar depois de um impacto (mais = balança por mais tempo).", min = 0.3, max = 6) public static double ciclope_assentar = 1.6;
+    @V(value = "Dano de quem é atropelado pela corrida.", min = 0, max = 200) public static double ciclope_corrida_dano = 12.0;
+    @V(value = "Na corrida furiosa, dano dos braços (multiplica o da corrida).", min = 0, max = 10) public static double ciclope_furia_bracos = 1.8;
+    @V(value = "Chance (por golpe escolhido) de rosnar antes de atacar.", min = 0, max = 1) public static double ciclope_rosnar_chance = 0.15;
+    @V(value = "Chance de varrer de lado em vez de socar.", min = 0, max = 1) public static double ciclope_varrida_chance = 0.3;
+    @V(value = "Dano da varrida de lado.", min = 0, max = 200) public static double ciclope_varrida_dano = 16.0;
+    @V(value = "Dano da sentada (em quem está perto ou nas costas).", min = 0, max = 200) public static double ciclope_sentada_dano = 22.0;
+    @V(value = "Dano de cada mastigada (depois da mordida).", min = 0, max = 200) public static double ciclope_mastigar_dano = 5.0;
     // NUMBERS-END
 
     // =====================================================================================================

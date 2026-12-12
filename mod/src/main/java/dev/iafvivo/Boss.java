@@ -127,6 +127,7 @@ public final class Boss {
         long until, lastHit, nextShake = -1, climbedSince = -1, since;
         float stagger;                 // 0..1
         float eye;                     // damage taken in the eye (the cyclops goes blind past a point)
+        int fall;                      // the cyclops' fall: 0 on its back, 1 sitting, 2 face down
         boolean enraged, weak;         // weak: a knee gave way (limping, a strong blow brings it down)
         final float[] knee = {0f, 0f}; // how hurt each knee is (0..1; 1 = it gives way)
         Vec3 pin; float pinYaw;        // rooted to the spot
@@ -147,6 +148,21 @@ public final class Boss {
         State s = STATES.get(b);
         return s == null ? NORMAL : s.state;
     }
+    /** both sides: below a share of its life, it is furious */
+    public static boolean enraged(LivingEntity b) {
+        if (b.level().isClientSide) { ClientView v = CLIENT.get(b.getId()); return v != null && v.rage(); }
+        State s = STATES.get(b);
+        return s != null && s.enraged;
+    }
+    /** both sides: how the cyclops went down (0 on its back, 1 sitting, 2 face down) */
+    public static int fall(LivingEntity b) {
+        if (b.level().isClientSide) { ClientView v = CLIENT.get(b.getId()); return v == null ? 0 : v.fall(); }
+        State s = STATES.get(b);
+        return s == null ? 0 : s.fall;
+    }
+    static final String[] FALLS = {"costas", "sentado", "brucos"};
+    static float clipLen(String name, float or) { var a = dev.iafvivo.client.Anim.get(name); return a != null ? a.length : or; }
+
     public static boolean shaking(LivingEntity b) { return stateOf(b) == SHAKING; }
     public static boolean down(LivingEntity b) { int s = stateOf(b); return s == DOWNED || s == STAGGERED; }
 
@@ -164,7 +180,7 @@ public final class Boss {
         s.lastHit = now;
         if (s.stagger >= 1f) { down(b, s); return; }
         if (add >= Num.chefe_cambalear_golpe && s.state != STAGGERED) {
-            set(b, s, STAGGERED, now + 24);
+            set(b, s, STAGGERED, now + (b instanceof EntityCyclops ? Math.round(clipLen("ciclope_cambalear", 1.2f) * 20) : 24));
             stopActing(b);
             if (b instanceof EntityDragonBase d) Acts.lock(d, 1.2f);
             b.level().playSound(null, b.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.HOSTILE, 1.6f, 0.6f);
@@ -182,12 +198,16 @@ public final class Boss {
     }
 
     /** the bar is full (or a strong blow on a failing knee): it goes down (a flying dragon falls out of the sky) */
-    static void down(LivingEntity b, State s) {
+    static void down(LivingEntity b, State s) { down(b, s, false); }
+    static void down(LivingEntity b, State s, boolean knee) {
         long now = b.level().getGameTime();
+        // the cyclops: a failed knee pitches it forward, on its face; otherwise on its back or on its backside
+        s.fall = knee ? 2 : b.getRandom().nextFloat() < 0.55f ? 0 : 1;
         float hold = (float) Num.chefe_caido_tempo;
         s.stagger = 1f;
         s.weak = false;
         float len = hold + 2.6f;                                      // falling, lying there, getting up
+        if (b instanceof EntityCyclops) len = hold + clipLen("ciclope_cair_" + FALLS[s.fall], 1.6f) + clipLen("ciclope_levantar_" + FALLS[s.fall], 2f);
         if (b instanceof EntityDragonBase d) {
             if (d.isFlying() || d.isHovering()) { Grapple.knockDown(d); len += 3f; }
             else Acts.play(d, Acts.FALL, hold, 0);
@@ -213,11 +233,12 @@ public final class Boss {
         float rem = (s.until - now) / 20f, el = (now - s.since) / 20f;
         if (s.state == DOWNED) {
             float total = (s.until - s.since) / 20f;
-            var up = dev.iafvivo.client.Anim.get("ciclope_levantar"); var fall = dev.iafvivo.client.Anim.get("ciclope_cair");
+            String v = FALLS[Math.max(0, Math.min(2, s.fall))];
+            var up = dev.iafvivo.client.Anim.get("ciclope_levantar_" + v); var fall = dev.iafvivo.client.Anim.get("ciclope_cair_" + v);
             float upLen = up != null ? up.length : 1.6f;
-            if (rem <= upLen && up != null) return new Object[]{"ciclope_levantar", upLen - rem};
-            if (fall != null && total - rem < fall.length) return new Object[]{"ciclope_cair", total - rem};
-            return new Object[]{"ciclope_caido", total - rem};
+            if (rem <= upLen && up != null) return new Object[]{"ciclope_levantar_" + v, upLen - rem};
+            if (fall != null && total - rem < fall.length) return new Object[]{"ciclope_cair_" + v, total - rem};
+            return new Object[]{"ciclope_caido_" + v, total - rem};
         }
         if (s.state == STAGGERED) return new Object[]{s.weak ? "ciclope_cambaleando" : "ciclope_cambalear", el};
         if (s.state == SHAKING) return new Object[]{"ciclope_sacudir", el};
@@ -228,16 +249,16 @@ public final class Boss {
 
     // ------------------------------------------------------------------------------------------- network
     /** server -> watchers: state, stagger bar (0..1), enraged, ticks left, each knee's hurt (0..1), limping */
-    public record Sync(int boss, int state, float stagger, boolean rage, int left, float kneeR, float kneeL, boolean weak) implements CustomPacketPayload {
+    public record Sync(int boss, int state, float stagger, boolean rage, int left, float kneeR, float kneeL, boolean weak, int fall) implements CustomPacketPayload {
         public static final Type<Sync> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(IafVivo.MODID, "boss"));
         public static final StreamCodec<ByteBuf, Sync> CODEC = new StreamCodec<>() {
-            @Override public Sync decode(ByteBuf b) { return new Sync(ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), b.readFloat(), b.readBoolean(), ByteBufCodecs.VAR_INT.decode(b), b.readFloat(), b.readFloat(), b.readBoolean()); }
-            @Override public void encode(ByteBuf b, Sync s) { ByteBufCodecs.VAR_INT.encode(b, s.boss); ByteBufCodecs.VAR_INT.encode(b, s.state); b.writeFloat(s.stagger); b.writeBoolean(s.rage); ByteBufCodecs.VAR_INT.encode(b, s.left); b.writeFloat(s.kneeR); b.writeFloat(s.kneeL); b.writeBoolean(s.weak); }
+            @Override public Sync decode(ByteBuf b) { return new Sync(ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), b.readFloat(), b.readBoolean(), ByteBufCodecs.VAR_INT.decode(b), b.readFloat(), b.readFloat(), b.readBoolean(), ByteBufCodecs.VAR_INT.decode(b)); }
+            @Override public void encode(ByteBuf b, Sync s) { ByteBufCodecs.VAR_INT.encode(b, s.boss); ByteBufCodecs.VAR_INT.encode(b, s.state); b.writeFloat(s.stagger); b.writeBoolean(s.rage); ByteBufCodecs.VAR_INT.encode(b, s.left); b.writeFloat(s.kneeR); b.writeFloat(s.kneeL); b.writeBoolean(s.weak); ByteBufCodecs.VAR_INT.encode(b, s.fall); }
         };
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
     /** client: what the server last said about each boss */
-    public record ClientView(int state, float stagger, boolean rage, long at, int left, float kneeR, float kneeL, boolean weak) {}
+    public record ClientView(int state, float stagger, boolean rage, long at, int left, float kneeR, float kneeL, boolean weak, int fall) {}
     public static final Map<Integer, ClientView> CLIENT = new java.util.concurrent.ConcurrentHashMap<>();
 
     @EventBusSubscriber(modid = IafVivo.MODID, bus = EventBusSubscriber.Bus.MOD)
@@ -246,7 +267,7 @@ public final class Boss {
         public static void register(RegisterPayloadHandlersEvent e) {
             e.registrar("1").playToClient(Sync.TYPE, Sync.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
                 var lvl = ctx.player().level();
-                CLIENT.put(p.boss(), new ClientView(p.state(), p.stagger(), p.rage(), lvl.getGameTime(), p.left(), p.kneeR(), p.kneeL(), p.weak()));
+                CLIENT.put(p.boss(), new ClientView(p.state(), p.stagger(), p.rage(), lvl.getGameTime(), p.left(), p.kneeR(), p.kneeL(), p.weak(), p.fall()));
             }));
         }
     }
@@ -257,7 +278,7 @@ public final class Boss {
                 && Math.abs(s.syncedKnee - kn) < 0.01f && s.syncedWeak == s.weak) return;
         s.synced = s.state; s.syncedStagger = s.stagger; s.syncedRage = s.enraged; s.syncedKnee = kn; s.syncedWeak = s.weak;
         int left = (int) Math.max(0, s.until - b.level().getGameTime());
-        PacketDistributor.sendToPlayersTrackingEntity(b, new Sync(b.getId(), s.state, s.stagger, s.enraged, left, s.knee[0], s.knee[1], s.weak));
+        PacketDistributor.sendToPlayersTrackingEntity(b, new Sync(b.getId(), s.state, s.stagger, s.enraged, left, s.knee[0], s.knee[1], s.weak, s.fall));
     }
 
     // ------------------------------------------------------------------------------------------- the bars
@@ -356,13 +377,15 @@ public final class Boss {
                     if (v.level() instanceof ServerLevel sl)
                         sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState()),
                                 at.at().x, at.at().y, at.at().z, 12, 0.2, 0.2, 0.2, 0.1);
-                    if (s.state == STAGGERED && s.weak && raw >= Num.ciclope_golpe_forte && !soft) { down(v, s); sync(v, s, true); return; }
+                    if (s.state == STAGGERED && s.weak && raw >= Num.ciclope_golpe_forte && !soft) { down(v, s, true); sync(v, s, true); return; }
                     if (s.knee[z.knee()] >= 1f && !s.weak && s.state != DOWNED) { kneeGives(v, s, z.knee()); sync(v, s, true); return; }
                     stagger(v, s, raw * z.stagger() * (soft ? 0.3f : 1f));
                     sync(v, s, false);
                     return;
                 }
             }
+            if (z != null && v instanceof EntityCyclops c0 && z.name().equals("olho") && raw >= Num.ciclope_golpe_forte && s.state == NORMAL)
+                Brute.eyeRub(c0);                                        // a hard blow in the eye: it rubs it, blinking
             if (z != null && v instanceof EntityCyclops c && z.name().equals("olho") && !c.isBlinded()) {
                 // enough in the eye and it goes blind (Ice and Fire's own blinding: it gropes about, sees little)
                 s.eye += raw;
@@ -382,7 +405,7 @@ public final class Boss {
             if (att instanceof Player cl && Climb.on(cl) == v) dmg *= (float) Num.escalada_dano;
             e.setAmount(dmg);
             // limping on a failed knee: a strong blow brings it down
-            if (s.state == STAGGERED && s.weak && raw >= Num.ciclope_golpe_forte && stg >= 0.5f) { down(v, s); sync(v, s, true); return; }
+            if (s.state == STAGGERED && s.weak && raw >= Num.ciclope_golpe_forte && stg >= 0.5f) { down(v, s, true); sync(v, s, true); return; }
             stagger(v, s, raw * stg);
             sync(v, s, false);
         }
