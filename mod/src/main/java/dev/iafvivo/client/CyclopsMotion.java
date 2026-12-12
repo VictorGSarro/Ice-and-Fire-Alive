@@ -49,6 +49,7 @@ final class CyclopsMotion {
                 chestX = new Alive.Spring(), chestZ = new Alive.Spring(),
                 armX = new Alive.Spring(), armZ = new Alive.Spring(), headX = new Alive.Spring(), jaw = new Alive.Spring();
         float pelvis, riseR, riseL, slope, dt;
+        final float[] sole = new float[6];               // per leg: shin x, shin z, thigh z (rad) laying the sole on the ground
         final Anim.Pose a = new Anim.Pose(), b = new Anim.Pose(), base = new Anim.Pose();
     }
     private static final Map<EntityCyclops, M> MS = new WeakHashMap<>();
@@ -252,6 +253,90 @@ final class CyclopsMotion {
         add(rig, "UpperBody", Mth.clamp(m.slope * 0.45f, -0.3f, 0.3f), 0f, 0f);
         bend(rig, rd, "rightleg", m.riseR * 16f / k);
         bend(rig, rd, "leftleg", m.riseL * 16f / k);
+        soles(c, rig, rd, pt, w, m);
+    }
+
+    /**
+     * The sole flat on the ground under it, whatever the animation does above: for each foot that is down (a
+     * swinging one is left as the clip has it), the lower leg turns until the bottom of the foot lies along the
+     * ground's slope, and the thigh takes up part of the turn so the foot stays where it was put. Solved on the
+     * whole posed leg (not a fixed angle on the model), so it holds through every clip and every step.
+     */
+    static void soles(EntityCyclops c, Rig rig, Body.RigData rd, float pt, float w, M m) {
+        String[] legs = {"rightleg", "leftleg"};
+        float dt = m.dt;
+        for (int i = 0; i < 2; i++) {
+            ModelPart hip = rig.bones.get(legs[i]), knee = rig.bones.get(legs[i] + "2");
+            int ki = rd.names.indexOf(legs[i] + "2"), ci = -1;
+            for (int j = rd.named; j < rd.names.size(); j++) if (rd.names.get(j).startsWith(legs[i] + "2#")) { ci = j; break; }
+            if (hip == null || knee == null || ki < 0) continue;
+            float tx = 0f, tz = 0f, th = 0f;
+            if (w > 0.001f) {
+                Matrix4f place = Body.placed(c, rd, pt);
+                Matrix4f[] mx = rd.matrices(pose(rig, rd));
+                Vector3f fw = new Matrix4f(place).mul(mx[ki]).transformPosition(new Vector3f(0f, SHIN, -1f));
+                double y0 = fw.y + 1.5;
+                double g = Alive.probe(c.level(), fw.x, fw.z, y0, 3.5);
+                if (!Double.isNaN(g)) {
+                    float contact = Mth.clamp(1f - (float) (fw.y - g - 0.08) / 0.5f, 0f, 1f);
+                    // the ground's slope under the foot
+                    double gx1 = Alive.probe(c.level(), fw.x + 0.45, fw.z, y0, 3.5), gx0 = Alive.probe(c.level(), fw.x - 0.45, fw.z, y0, 3.5);
+                    double gz1 = Alive.probe(c.level(), fw.x, fw.z + 0.45, y0, 3.5), gz0 = Alive.probe(c.level(), fw.x, fw.z - 0.45, y0, 3.5);
+                    double sx = Double.isNaN(gx1) || Double.isNaN(gx0) ? 0 : Mth.clamp((gx1 - gx0) / 0.9, -1, 1);
+                    double sz = Double.isNaN(gz1) || Double.isNaN(gz0) ? 0 : Mth.clamp((gz1 - gz0) / 0.9, -1, 1);
+                    Vector3f down = new Vector3f((float) sx, -1f, (float) sz).normalize();   // into the ground
+                    if (contact > 0.01f) {
+                        float[] sol = solve(rig, rd, place, hip, knee, ki, ci, down);
+                        tx = sol[0] * contact; tz = sol[1] * contact; th = sol[2] * contact;
+                    }
+                }
+            }
+            m.sole[i * 3] = Alive.ease(m.sole[i * 3], tx * w, 10f, 0.12f, dt);
+            m.sole[i * 3 + 1] = Alive.ease(m.sole[i * 3 + 1], tz * w, 10f, 0.12f, dt);
+            m.sole[i * 3 + 2] = Alive.ease(m.sole[i * 3 + 2], th * w, 10f, 0.12f, dt);
+            knee.xRot += m.sole[i * 3]; knee.zRot += m.sole[i * 3 + 1]; hip.zRot += m.sole[i * 3 + 2];
+        }
+    }
+
+    /** the turn of shin (x, z) and thigh (z) that lays the sole along `down`: a few small steps on the posed leg */
+    static float[] solve(Rig rig, Body.RigData rd, Matrix4f place, ModelPart hip, ModelPart knee, int ki, int ci, Vector3f down) {
+        float x0 = knee.xRot, z0 = knee.zRot, h0 = hip.zRot;
+        float dx = 0f, dz = 0f, dh = 0f, e = 0.02f;
+        Vector3f foot0 = footAt(rig, rd, place, ki);
+        for (int it = 0; it < 3; it++) {
+            knee.xRot = x0 + dx; knee.zRot = z0 + dz; hip.zRot = h0 + dh;
+            Vector3f n = sole(rig, rd, place, ki, ci);
+            knee.xRot += e; Vector3f nx = sole(rig, rd, place, ki, ci); knee.xRot -= e;
+            knee.zRot += e; Vector3f nz = sole(rig, rd, place, ki, ci); knee.zRot -= e;
+            // two unknowns, three equations: least squares on n + Jx dx + Jz dz = down
+            Vector3f jx = nx.sub(n, new Vector3f()).div(e), jz = nz.sub(n, new Vector3f()).div(e), r = down.sub(n, new Vector3f());
+            float a11 = jx.dot(jx), a12 = jx.dot(jz), a22 = jz.dot(jz), b1 = jx.dot(r), b2 = jz.dot(r);
+            float det = a11 * a22 - a12 * a12;
+            if (Math.abs(det) < 1e-6f) break;
+            dx += Mth.clamp((b1 * a22 - b2 * a12) / det, -0.3f, 0.3f);
+            dz += Mth.clamp((a11 * b2 - a12 * b1) / det, -0.3f, 0.3f);
+            // the thigh brings the foot back over where it stood (sideways), the shin turning back as much
+            knee.xRot = x0 + dx; knee.zRot = z0 + dz; hip.zRot = h0 + dh;
+            Vector3f f = footAt(rig, rd, place, ki), off = f.sub(foot0, new Vector3f()); off.y = 0;
+            hip.zRot += e; Vector3f fh = footAt(rig, rd, place, ki).sub(f); fh.y = 0; hip.zRot -= e;
+            float jj = fh.dot(fh) / (e * e);
+            if (jj > 1e-6f) {
+                float step = Mth.clamp(-off.dot(fh) / e / jj * 0.6f, -0.25f, 0.25f);
+                dh += step; dz -= step;
+            }
+        }
+        knee.xRot = x0; knee.zRot = z0; hip.zRot = h0;
+        float lim = (float) Num.ciclope_pe_inclinar_max * Mth.DEG_TO_RAD;
+        return new float[]{Mth.clamp(dx, -lim, lim), Mth.clamp(dz, -lim, lim), Mth.clamp(dh, -lim, lim)};
+    }
+    static Vector3f sole(Rig rig, Body.RigData rd, Matrix4f place, int ki, int ci) {
+        Matrix4f[] mx = rd.matrices(pose(rig, rd));
+        Matrix4f m = new Matrix4f(place).mul(mx[ci >= 0 ? ci : ki]);
+        return m.transformDirection(new Vector3f(0f, 1f, 0f)).normalize();
+    }
+    static Vector3f footAt(Rig rig, Body.RigData rd, Matrix4f place, int ki) {
+        Matrix4f[] mx = rd.matrices(pose(rig, rd));
+        return new Matrix4f(place).mul(mx[ki]).transformPosition(new Vector3f(0f, SHIN, -1f));
     }
 
     /** the leg folds so its foot comes up by u (model units), the foot staying where it was over the ground */

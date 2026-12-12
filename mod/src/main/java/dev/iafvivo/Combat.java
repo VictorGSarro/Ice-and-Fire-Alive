@@ -90,7 +90,7 @@ public final class Combat {
         }
     }
 
-    private static final java.util.Map<EntityDragonBase, Long> READY = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    static final java.util.Map<EntityDragonBase, Long> READY = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     /** ticks between blows: a small dragon strikes more often */
     static int cooldown(EntityDragonBase d) { return Mth.clamp(Math.round(Num.recarga_base + Num.recarga_por_tamanho * Stride.size(d)), Num.recarga_min, Num.recarga_max); }
 
@@ -119,17 +119,22 @@ public final class Combat {
             later(d, 0.6f, x -> { if (!Talons.grab(x)) strike(x, front(x, Num.garras_ar_alcance, Num.garras_ar_largura).move(0, -x.getBbHeight() * 0.4, 0), Num.garras_ar_dano, Num.garras_ar_empurrao, Num.garras_ar_ergue); });
             return;
         }
+        act(d, action);
+    }
+
+    /** a blow on the ground, the rider's or its own (the dragon's own fight: see Brawl) */
+    static void act(EntityDragonBase d, int action) {
         switch (action) {
             case DOUBLE -> { Acts.play(d, Acts.SHAKE, 0, 0); later(d, 0.45f, Shake::seize); }
-            case HOLD -> { Acts.play(d, Acts.WINGS, 0, 0); later(d, 0.76f, x -> strike(x, front(x, Num.asa_alcance, Num.asa_largura), Num.asa_dano, Num.asa_empurrao, Num.asa_ergue)); }
+            case HOLD -> { Acts.play(d, Acts.WINGS, 0, 0); later(d, 0.76f, x -> strike(x, front(x, Tune.of(x, "asa_alcance", Num.asa_alcance), Tune.of(x, "asa_largura", Num.asa_largura)), Tune.of(x, "asa_dano", Num.asa_dano), Num.asa_empurrao, Num.asa_ergue)); }
             case HOLD_BACK -> { Acts.play(d, Acts.TAIL, 0, 0); later(d, 0.7f, Combat::tailSweep); }
             default -> {
                 // whatever the neck can reach, high or low: the head goes to it (the client aims the jaws) and the bite lands on it
                 LivingEntity t = biteTarget(d, Num.mordida_alcance);
                 Acts.play(d, Acts.BITE, 0, 0, t);
                 later(d, 0.38f, x -> {
-                    if (t != null && t.isAlive() && inNeckReach(x, t, Num.mordida_alcance)) strike(x, t.getBoundingBox().inflate(0.6), Num.mordida_dano, Num.mordida_empurrao, Num.mordida_ergue);
-                    else strike(x, head(x, Num.mordida_alcance), Num.mordida_dano, Num.mordida_empurrao, Num.mordida_ergue);
+                    if (t != null && t.isAlive() && inNeckReach(x, t, Num.mordida_alcance)) strike(x, t.getBoundingBox().inflate(0.6), Tune.of(x, "mordida_dano", Num.mordida_dano), Num.mordida_empurrao, Num.mordida_ergue);
+                    else strike(x, head(x, Num.mordida_alcance), Tune.of(x, "mordida_dano", Num.mordida_dano), Num.mordida_empurrao, Num.mordida_ergue);
                 });
             }
         }
@@ -256,7 +261,7 @@ public final class Combat {
     /** the tail sweeps round behind: everything within its length, behind the hips, flung sideways */
     static void tailSweep(EntityDragonBase d) {
         float b = bpu(d);
-        double len = Num.rabada_comprimento * b;
+        double len = Tune.of(d, "rabada_comprimento", Num.rabada_comprimento) * b;
         Vec3 f = fwd(d), c = d.position();
         AABB box = new AABB(c, c).inflate(len, Math.max(2, 8 * b), len);
         for (LivingEntity t : foes(d, box)) {
@@ -264,7 +269,7 @@ public final class Combat {
             double dist = to.horizontalDistance();
             if (dist > len || dist < 1e-3 || to.multiply(1, 0, 1).normalize().dot(f) > -0.2) continue;   // behind only
             Vec3 side = new Vec3(-f.z, 0, f.x);
-            hit(d, t, Num.rabada_dano, Num.rabada_empurrao, Num.rabada_ergue, side.scale(Math.signum(to.dot(side)) == 0 ? 1 : Math.signum(to.dot(side))));
+            hit(d, t, Tune.of(d, "rabada_dano", Num.rabada_dano), Num.rabada_empurrao, Num.rabada_ergue, side.scale(Math.signum(to.dot(side)) == 0 ? 1 : Math.signum(to.dot(side))));
         }
         d.level().playSound(null, d.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.NEUTRAL, 2f, 0.5f);
     }

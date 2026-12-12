@@ -363,8 +363,8 @@ public final class Boss {
             if (v instanceof EntityDragonBase dv && att instanceof Player hp && Climb.on(hp) == v) {
                 // hurt by the one on it: it minds, more the more it hurts (a young one sooner, an old one later)
                 State si = state(v);
-                float age = (float) (1 + Num.dragao_irritacao_idade * (3 - dv.getDragonStage()));
-                si.irk = Math.min(1.2f, si.irk + age * (float) (Num.dragao_irritacao_golpe + e.getAmount() / Math.max(1f, v.getMaxHealth()) * Num.dragao_irritacao_dano));
+                float age = (float) (1 + Tune.of(dv, "dragao_irritacao_idade", Num.dragao_irritacao_idade) * (3 - dv.getDragonStage()));
+                si.irk = Math.min(1.2f, si.irk + age * (float) (Tune.of(dv, "dragao_irritacao_golpe", Num.dragao_irritacao_golpe) + e.getAmount() / Math.max(1f, v.getMaxHealth()) * Tune.of(dv, "dragao_irritacao_dano", Num.dragao_irritacao_dano)));
                 si.irkBy = hp.getUUID();
             }
             if (!profile(v).boss()) return;
@@ -489,15 +489,16 @@ public final class Boss {
             if (!on.isEmpty() && b instanceof EntityDragonBase dg) {
                 // a dragon puts up with whoever is on it and goes about its life; hurt, it looks for them and growls,
                 // then shifts uneasily (a short shake), and if it keeps being hurt it shakes them off for good
-                s.irk = Math.max(0f, s.irk - (float) Num.dragao_irritacao_passa / 20f);
+                s.irk = Math.max(0f, s.irk - (float) Tune.of(dg, "dragao_irritacao_passa", Num.dragao_irritacao_passa) / 20f);
+                double olhar = Tune.of(dg, "dragao_irritacao_olhar", Num.dragao_irritacao_olhar), incomodo = Tune.of(dg, "dragao_irritacao_incomodo", Num.dragao_irritacao_incomodo);
                 Player by = null;
                 for (Player p : on) if (p.getUUID().equals(s.irkBy)) by = p;
                 if (by == null && !on.isEmpty()) by = on.iterator().next();
-                if (s.irk >= Num.dragao_irritacao_olhar && by != null) {
+                if (s.irk >= olhar && by != null) {
                     dg.getLookControl().setLookAt(by, 30f, 30f);
                     if (!s.growled) { s.growled = true; dg.playAmbientSound(); }
-                } else if (s.irk < Num.dragao_irritacao_olhar * 0.5) s.growled = false;
-                if (s.state == NORMAL && now >= s.nextShake && s.irk >= Num.dragao_irritacao_incomodo) {
+                } else if (s.irk < olhar * 0.5) s.growled = false;
+                if (s.state == NORMAL && now >= s.nextShake && s.irk >= incomodo) {
                     boolean hard = s.irk >= 1f;
                     set(b, s, SHAKING, now + Math.round(Num.escalada_sacudir_tempo * 20 * (hard ? 1f : 0.35f)));
                     s.nextShake = s.until + (hard ? 40 : 60);

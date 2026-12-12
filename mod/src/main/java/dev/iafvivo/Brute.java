@@ -51,16 +51,16 @@ import java.util.WeakHashMap;
 public final class Brute {
     private Brute() {}
 
-    public static final int NONE = 0, PUNCH = 1, STOMP = 2, KICK = 3, GRAB = 4, SWEEP = 5, SNORT = 6, BUTT = 7, HEADGRAB = 8, EYE = 9, TURN = 10;
+    public static final int NONE = 0, PUNCH = 1, STOMP = 2, KICK = 3, GRAB = 4, SWEEP = 5, SNORT = 6, BUTT = 7, HEADGRAB = 8, EYE = 9, TURN = 10, FURY = 11;
     public static final String[] CLIP = {null, "ciclope_soco", "ciclope_pisao", "ciclope_chute", "ciclope_agarrar", "ciclope_varrida",
-            "ciclope_rosnar", "ciclope_sentada", "ciclope_agarrar_cabeca", "ciclope_olho", "ciclope_giro_90"};
+            "ciclope_rosnar", "ciclope_sentada", "ciclope_agarrar_cabeca", "ciclope_olho", "ciclope_giro_90", "ciclope_furia_inicio"};
     /** the part of the clip (fractions) when the blow can land; for the grabs, when the hand can close */
     static final float[][] WINDOW = {null, {0.46f, 0.62f}, {0.5f, 0.66f}, {0.46f, 0.62f}, {0.18f, 0.34f}, {0.44f, 0.62f},
-            null, {0.42f, 0.5f}, {0.26f, 0.4f}, null, null};
+            null, {0.42f, 0.5f}, {0.26f, 0.4f}, null, null, null};
     static final String[][] STRIKERS = {null, {"rightarm2"}, {"rightleg2"}, {"rightleg2"}, {"rightarm2"}, {"leftarm2", "leftarm"},
-            {}, {"body", "Belly"}, {"rightarm2"}, {}, {}};
+            {}, {"body", "Belly"}, {"rightarm2"}, {}, {}, {}};
     /** until when it still turns to follow you (then it is committed) */
-    static final float[] TRACK = {0, 0.38f, 0.42f, 0.36f, 0.3f, 0.34f, 1f, 0f, 0f, 0f, 0f};
+    static final float[] TRACK = {0, 0.38f, 0.42f, 0.36f, 0.3f, 0.34f, 1f, 0f, 0f, 0f, 0f, 0.7f};
     /** the grabs: when it bites (only if what it holds is at its mouth), chews, lets go */
     static final float BITE = 0.6f, TOSS = 0.87f;
     static final float[] CHEW = {0.68f, 0.76f};
@@ -90,6 +90,7 @@ public final class Brute {
         int move, arg; long start, next; int target = -1;
         final Set<Integer> hit = new HashSet<>();
         LivingEntity held; boolean bitten, shocked; int chews;
+        boolean furyWarned;                           // the furious run is announced once each time its fury comes
         int sMove = -1, sTarget = -2, sHeld = -2;
         // its weight on the move: the speed it is allowed (blocks/tick, built up and let down slowly), how hard it has
         // to push for it, which way it was going, its heading and how fast that turns
@@ -203,7 +204,10 @@ public final class Brute {
         s.move = move; s.arg = 0; s.start = now; s.target = t == null ? -1 : t.getId(); s.hit.clear(); s.bitten = false; s.shocked = false; s.chews = 0;
         c.getNavigation().stop();
         s.allowed = 0;
-        if (move == SNORT) {
+        if (move == FURY) {
+            c.level().playSound(null, c.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3f, 0.4f);
+            c.level().playSound(null, c.blockPosition(), SoundEvents.HOGLIN_ANGRY, SoundSource.HOSTILE, 2.5f, 0.35f);
+        } else if (move == SNORT) {
             c.level().playSound(null, c.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.6f, 0.35f);
             c.level().playSound(null, c.blockPosition(), SoundEvents.HOGLIN_ANGRY, SoundSource.HOSTILE, 2f, 0.4f);
         } else if (move != TURN) c.level().playSound(null, c.blockPosition(), SoundEvents.RAVAGER_ATTACK, SoundSource.HOSTILE, 1.4f, 0.55f);
@@ -300,6 +304,13 @@ public final class Brute {
         double dist = tg != null && tg.isAlive() ? Math.sqrt(c.distanceToSqr(tg)) - c.getBbWidth() * 0.5 : -1;
         boolean rage = Boss.enraged(c);
         s.gait = dist > 0 && rage && dist > 6 ? 2 : dist > Num.ciclope_correr_distancia ? 1 : 0;
+        // before its first furious run it warns you: the head goes down, the arms open, it roars, then it comes
+        if (!rage) s.furyWarned = false;
+        else if (s.gait == 2 && !s.furyWarned && s.move == NONE && Boss.stateOf(c) == Boss.NORMAL) {
+            s.furyWarned = true;
+            start(c, s, FURY, tg, now);
+            return;
+        }
         double want = !nav ? 0 : (s.gait == 2 ? Num.ciclope_furia_vel : s.gait == 1 ? Num.ciclope_correr_vel : Num.ciclope_andar_vel) / 20.0;
         double acc = Num.ciclope_correr_vel / 20.0 / Math.max(2, Num.ciclope_aceleracao * 20), dec = Num.ciclope_correr_vel / 20.0 / Math.max(2, Num.ciclope_freada * 20);
         s.allowed = want > s.allowed ? Math.min(want, s.allowed + acc) : Math.max(want, s.allowed - dec);
@@ -397,11 +408,11 @@ public final class Brute {
                 if (s.held != null) release(c, s, true);
                 int was = s.move;
                 s.move = NONE;
-                s.next = was == TURN || was == SNORT ? now : now + Math.round(Num.ciclope_espera * 20);
+                s.next = was == TURN || was == SNORT || was == FURY ? now : now + Math.round(Num.ciclope_espera * 20);
                 sync(c, s, false);
                 return;
             }
-            if (s.move == TURN || s.move == SNORT || s.move == EYE) { sync(c, s, false); return; }
+            if (s.move == TURN || s.move == SNORT || s.move == EYE || s.move == FURY) { sync(c, s, false); return; }
             List<Body.Box> bx = Body.boxes(c, 1f);
             if (s.move == GRAB || s.move == HEADGRAB) {
                 Vec3 hand = hand(c, bx);

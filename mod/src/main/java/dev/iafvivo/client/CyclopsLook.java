@@ -199,7 +199,7 @@ public final class CyclopsLook {
         set(rig, out);
         // how much of each layer it gets now (eased: nothing switches on or off at once)
         boolean grabbing = move == Brute.GRAB || move == Brute.HEADGRAB;
-        float lookT = state != Boss.NORMAL ? 0f : move == Brute.NONE || move == Brute.SNORT ? 1f
+        float lookT = state != Boss.NORMAL ? 0f : move == Brute.NONE || move == Brute.SNORT || move == Brute.FURY ? 1f
                 : grabbing || move == Brute.EYE || move == Brute.BUTT || move == Brute.TURN ? 0.25f : 0.5f;
         float physT = state == Boss.DOWNED ? 0f : state == Boss.STAGGERED ? 0.35f : state == Boss.SHAKING ? 0.3f : move == Brute.NONE ? 1f : 0.5f;
         float ikT = state == Boss.DOWNED || move == Brute.BUTT ? 0f : state == Boss.SHAKING ? 0.6f : 1f;

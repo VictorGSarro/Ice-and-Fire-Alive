@@ -346,6 +346,10 @@ public final class Num {
     @V(value = "Dragão: irritação a partir da qual ele procura quem o machuca (vira a cabeça e rosna).", min = 0, max = 1) public static double dragao_irritacao_olhar = 0.2;
     @V(value = "Dragão: irritação a partir da qual ele se mexe incomodado (uma sacudida curta).", min = 0, max = 1) public static double dragao_irritacao_incomodo = 0.5;
     @V(value = "Dragão: quanto mais irritável é um filhote (estágio 1) que um ancião (estágio 5), que é mais paciente.", min = 0, max = 2) public static double dragao_irritacao_idade = 0.12;
+    @V(value = "Dragões usam sozinhos a rabada (alvo atrás), as asas (vários à frente) e o sacudir (alvo pequeno na boca), além da mordida e do fogo do Ice and Fire.") public static boolean dragao_ia_ataques = true;
+    @V(value = "Estágio mínimo do dragão para usar esses golpes sozinho.", min = 1, max = 5) public static int dragao_ia_estagio = 2;
+    @V(value = "Espera entre esses golpes, em vezes a recarga do golpe montado.", min = 0.2, max = 20) public static double dragao_ia_intervalo = 2.0;
+    @V(value = "Chance de agarrar e sacudir um alvo pequeno ao alcance da boca (a cada tentativa).", min = 0, max = 1) public static double dragao_ia_sacudir_chance = 0.25;
 
     @S(value = "impacto", desc = "Dano só por impacto: uma parte do corpo de um chefe só machuca quando vem contra você rápido (o movimento dela somado ao seu). Encostar, ficar parado junto da barriga ou da perna, ou ser empurrado devagar não machuca; quem já está encostado é só empurrado, e só leva outro golpe depois de se afastar e ser atingido de novo. As caixas de dano de cada região do corpo podem ser aumentadas ou diminuídas aqui, sem mexer no modelo.")
     @V(value = "Velocidade mínima (blocos por segundo) com que a parte tem que vir contra você para contar como golpe.", min = 0, max = 30) public static double impacto_vel_min = 2.0;
@@ -399,6 +403,7 @@ public final class Num {
     @V(value = "Ângulo (graus) a partir do qual, parado, ele vira dando passos (giro de 90 ou 180).", min = 20, max = 180) public static double ciclope_giro_minimo = 65.0;
     @V(value = "Inclinação máxima do tronco pelo procedural (graus).", min = 0, max = 60) public static double ciclope_inclinacao_max = 18.0;
     @V(value = "Quanto um pé sobe no máximo para pisar num degrau (blocos).", min = 0, max = 4) public static double ciclope_pe_subir_max = 1.6;
+    @V(value = "Pés: o quanto a perna pode girar para assentar a sola no chão (graus).", min = 0, max = 60) public static double ciclope_pe_inclinar_max = 30;
     @V(value = "Quanto o corpo desce no máximo para um pé alcançar o chão mais baixo (blocos).", min = 0, max = 4) public static double ciclope_corpo_descer_max = 1.4;
     @V(value = "Extensão máxima da perna (fração do comprimento esticado).", min = 0.8, max = 1) public static double ciclope_perna_ext_max = 0.97;
     @V(value = "Força dos balanços do corpo (1 = normal).", min = 0, max = 3) public static double ciclope_balanco = 1.0;

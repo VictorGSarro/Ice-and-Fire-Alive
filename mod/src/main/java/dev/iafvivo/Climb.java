@@ -170,7 +170,8 @@ public final class Climb {
     /** a spot a climber standing at p can grab: any surface of the body within reach and not too high above their feet */
     public static boolean reachable(LivingEntity boss, Body.Box b, Vec3 at, Vec3 feet, double slack) {
         if (!b.climb) return false;   // any part of the body it can reach, wherever it is right now (a lowered head too)
-        if (at.y - feet.y > Num.escalada_altura_entrada + slack) return false;
+        double high = boss instanceof com.github.alexthe666.iceandfire.entity.EntityDragonBase dg ? Tune.of(dg, "escalada_altura_entrada", Num.escalada_altura_entrada) : Num.escalada_altura_entrada;
+        if (at.y - feet.y > high + slack) return false;
         Vec3 mid = feet.add(0, 0.9, 0);
         return at.distanceTo(mid) <= Num.escalada_alcance + 0.9 + slack;
     }
