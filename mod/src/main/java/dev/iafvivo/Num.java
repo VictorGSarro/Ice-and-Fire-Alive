@@ -384,10 +384,11 @@ public final class Num {
     @V(value = "Abaixo disso, o dano no couro é multiplicado por isto.", min = 0, max = 1) public static double ciclope_couro_fraco = 0.08;
     @V(value = "Dano no corpo fora dos pontos fracos (multiplicador na vida).", min = 0, max = 2) public static double ciclope_corpo_vida = 0.2;
     @V(value = "Atordoamento por golpe no corpo (multiplicador).", min = 0, max = 5) public static double ciclope_corpo_atordoa = 1.5;
-    @V(value = "Dano no olho (multiplicador).", min = 0, max = 10) public static double ciclope_olho_dano = 2.5;
+    @V(value = "Dano no olho (multiplicador; era ciclope_olho_dano, que fica sem uso).", min = 0, max = 10) public static double ciclope_olho_mult = 1.3;
     @V(value = "Dano acumulado no olho para cegá-lo.", min = 1, max = 200) public static double ciclope_olho_cegar = 20.0;
     @V(value = "Atordoamento por golpe (multiplicador geral: menor = menos cambaleio).", min = 0, max = 5) public static double ciclope_atordoar_mult = 0.5;
-    @V(value = "Vida de cada joelho (fração da vida máxima dele): o dano ali enche o sangramento até ceder.", min = 0.01, max = 2) public static double ciclope_joelho_vida = 0.2;
+    @V(value = "Vida de cada joelho (fração da vida máxima dele; era ciclope_joelho_vida, que fica sem uso): o dano ali enche o sangramento até ceder.", min = 0.01, max = 2) public static double ciclope_joelho_resistencia = 0.45;
+    @V(value = "Quanto do sangramento do joelho passa por segundo, depois de 5 s sem acertarem ali.", min = 0, max = 1) public static double ciclope_joelho_cura = 0.03;
     @V(value = "Segundos cambaleando depois que o joelho cede (um golpe forte o derruba).", min = 0.5, max = 30) public static double ciclope_joelho_tempo = 6.0;
     @V(value = "Dano mínimo de um golpe forte (para derrubá-lo cambaleando).", min = 0, max = 50) public static double ciclope_golpe_forte = 7.0;
     @V(value = "Força do tremor a cada passo (câmera).", min = 0, max = 5) public static double ciclope_tremor = 1.0;
@@ -414,6 +415,13 @@ public final class Num {
     @V(value = "Na corrida furiosa, dano dos braços (multiplica o da corrida).", min = 0, max = 10) public static double ciclope_furia_bracos = 1.8;
     @V(value = "Chance (por golpe escolhido) de rosnar antes de atacar.", min = 0, max = 1) public static double ciclope_rosnar_chance = 0.15;
     @V(value = "Chance de varrer de lado em vez de socar.", min = 0, max = 1) public static double ciclope_varrida_chance = 0.3;
+    @V(value = "Pressão: segundos com alguém colado nele até os golpes chegarem ao alcance máximo.", min = 0.5, max = 60) public static double ciclope_pressao_tempo = 6.0;
+    @V(value = "Pressão: alcance a mais dos golpes com alguém colado o tempo todo (0,6 = +60%).", min = 0, max = 3) public static double ciclope_pressao_alcance = 0.6;
+    @V(value = "Chance (a cada 5 s, sem ninguém colado) de ir atrás de quem o feriu de mais longe.", min = 0, max = 1) public static double ciclope_trocar_alvo = 0.35;
+    @V(value = "Dano dos braços e pés ao girar 90/180 graus (multiplicado pela força do impacto).", min = 0, max = 200) public static double ciclope_giro_dano = 10.0;
+    @V(value = "Fúria: alcance dos golpes (multiplicador).", min = 1, max = 3) public static double ciclope_furia_alcance = 1.2;
+    @V(value = "Fúria: espera entre golpes (multiplicador; menor = mais seguido).", min = 0.05, max = 1) public static double ciclope_furia_espera = 0.35;
+    @V(value = "Flechas: quanto maior que o olho é a área que conta como acerto no olho.", min = 1, max = 4) public static double ciclope_olho_mira = 1.6;
     @V(value = "Dano da varrida de lado.", min = 0, max = 200) public static double ciclope_varrida_dano = 16.0;
     @V(value = "Dano da sentada (em quem está perto ou nas costas).", min = 0, max = 200) public static double ciclope_sentada_dano = 22.0;
     @V(value = "Dano de cada mastigada (depois da mordida).", min = 0, max = 200) public static double ciclope_mastigar_dano = 5.0;

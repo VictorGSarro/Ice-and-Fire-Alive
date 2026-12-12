@@ -231,7 +231,25 @@ public final class Body {
             Spot c = Climb.spot(p, bx);
             if (c != null) return c;
         }
-        if (direct != null && direct != att) return nearest(bx, direct.position().add(direct.getDeltaMovement().scale(0.5)), false);
+        if (direct != null && direct != att) {
+            // a projectile: along its flight, the first part it meets; the eye counts a little bigger than it is (aimed at)
+            Vec3 v = direct.getDeltaMovement();
+            if (v.lengthSqr() > 1e-4) {
+                Vec3 dir = v.normalize(), from = direct.position().subtract(dir.scale(6));
+                int best = -1; double bt = 14;
+                for (int i = 0; i < bx.size(); i++) {
+                    Box x = bx.get(i);
+                    if (!x.solid && !x.part.startsWith("Eye")) continue;
+                    Box y = x.part.startsWith("Eye") ? x.scaled(Num.ciclope_olho_mira) : x;
+                    double t = y.ray(from, dir);
+                    if (t < 0) continue;
+                    if (x.part.startsWith("Eye")) t -= 0.5;          // the eye wins over the brow round it
+                    if (t < bt) { bt = t; best = i; }
+                }
+                if (best >= 0) { Box x = bx.get(best); Vec3 at = from.add(dir.scale(Math.max(0, bt))); return new Spot(best, x.surface(at), at, x.part); }
+            }
+            return nearest(bx, direct.position().add(direct.getDeltaMovement().scale(0.5)), false);
+        }
         if (att instanceof LivingEntity l) {
             Vec3 eye = l.getEyePosition(), look = l.getLookAngle();
             int best = -1; double bt = 8;

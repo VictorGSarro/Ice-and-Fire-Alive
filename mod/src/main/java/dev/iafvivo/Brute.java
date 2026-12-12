@@ -91,6 +91,8 @@ public final class Brute {
         final Set<Integer> hit = new HashSet<>();
         LivingEntity held; boolean bitten, shocked; int chews;
         boolean furyWarned;                           // the furious run is announced once each time its fury comes
+        float press;                                  // how long someone has been glued to it (0..1): its blows reach further
+        long nextRetarget, nextRageRoar;
         int sMove = -1, sTarget = -2, sHeld = -2;
         // its weight on the move: the speed it is allowed (blocks/tick, built up and let down slowly), how hard it has
         // to push for it, which way it was going, its heading and how fast that turns
@@ -303,7 +305,7 @@ public final class Brute {
         LivingEntity tg = c.getTarget();
         double dist = tg != null && tg.isAlive() ? Math.sqrt(c.distanceToSqr(tg)) - c.getBbWidth() * 0.5 : -1;
         boolean rage = Boss.enraged(c);
-        s.gait = dist > 0 && rage && dist > 6 ? 2 : dist > Num.ciclope_correr_distancia ? 1 : 0;
+        s.gait = dist > 0 && rage && dist > Num.ciclope_alcance + c.getBbWidth() * 0.5 ? 2 : dist > Num.ciclope_correr_distancia ? 1 : 0;
         // before its first furious run it warns you: the head goes down, the arms open, it roars, then it comes
         if (!rage) s.furyWarned = false;
         else if (s.gait == 2 && !s.furyWarned && s.move == NONE && Boss.stateOf(c) == Boss.NORMAL) {
@@ -408,10 +410,11 @@ public final class Brute {
                 if (s.held != null) release(c, s, true);
                 int was = s.move;
                 s.move = NONE;
-                s.next = was == TURN || was == SNORT || was == FURY ? now : now + Math.round(Num.ciclope_espera * 20);
+                s.next = was == TURN || was == SNORT || was == FURY ? now : now + Math.round(Num.ciclope_espera * 20 * (Boss.enraged(c) ? Num.ciclope_furia_espera : 1.0));
                 sync(c, s, false);
                 return;
             }
+            if (s.move == TURN) bodyBlows(c, s, -1, now);       // stepping round, its arms and feet swing into whoever is there
             if (s.move == TURN || s.move == SNORT || s.move == EYE || s.move == FURY) { sync(c, s, false); return; }
             List<Body.Box> bx = Body.boxes(c, 1f);
             if (s.move == GRAB || s.move == HEADGRAB) {
@@ -469,11 +472,28 @@ public final class Brute {
                     if (s.hit.contains(l.getId()) || l instanceof Player p && (p.isSpectator() || Climb.on(p) == c)) continue;
                     for (int i = 0; i < bx.size(); i++) {
                         if (!strikers.contains(bx.get(i).part)) continue;
-                        float k = Impact.lands(c, bx, vel, i, l);
+                        float k = Impact.lands(c, bx, vel, i, l, reachMult(c, s));
                         if (k <= 0) continue;
                         s.hit.add(l.getId());
                         deal(c, l, s.move, k);
                         break;
+                    }
+                }
+                if (s.move == SWEEP) {
+                    // the drag: the arm sweeps through everything within its length, at ground level, in front and to the side
+                    Vec3 sh = Body.joint(c, "leftarm", 1f), hd = null;
+                    for (Body.Box b0 : bx) if (b0.part.equals("leftarm2")) hd = b0.c;
+                    if (sh != null && hd != null) {
+                        double arm = sh.distanceTo(hd) * 1.2 * reachMult(c, s);
+                        Vec3 fw = Vec3.directionFromRotation(0, c.yBodyRot);
+                        for (LivingEntity l : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(arm), x -> x != c && x.isAlive() && !(x instanceof EntityCyclops))) {
+                            if (s.hit.contains(l.getId()) || l instanceof Player p && (p.isSpectator() || p.isCreative() || Climb.on(p) == c)) continue;
+                            Vec3 to = l.position().subtract(c.position());
+                            if (to.horizontalDistance() > arm + c.getBbWidth() * 0.5 || l.getY() > c.getY() + c.getBbHeight() * 0.5) continue;
+                            if (to.horizontalDistance() > 1e-3 && to.multiply(1, 0, 1).normalize().dot(fw) < -0.35) continue;   // not behind it
+                            s.hit.add(l.getId());
+                            deal(c, l, s.move, 1f);
+                        }
                     }
                 }
                 if ((s.move == STOMP || s.move == BUTT) && !s.shocked) {
@@ -484,7 +504,7 @@ public final class Brute {
                     for (Body.Box b : bx) if (b.part.equals(part)) at = b.c;
                     if (at == null) at = c.position();
                     if (c.level() instanceof ServerLevel sl) {
-                        double r = Num.ciclope_pisao_raio * (s.move == BUTT ? 1.6 : 1.0);
+                        double r = Num.ciclope_pisao_raio * (s.move == BUTT ? 1.6 : 1.0) * reachMult(c, s);
                         sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, c.getBlockStateOn()), at.x, c.getY() + 0.1, at.z, s.move == BUTT ? 120 : 60, r * 0.5, 0.1, r * 0.5, 0.15);
                         sl.playSound(null, at.x, c.getY(), at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.6f, 0.5f);
                         final Vec3 a = at;
@@ -514,11 +534,32 @@ public final class Brute {
             s.nextClimbAct = now + 60;
         }
 
+        // someone glued to it: the longer they stay, the further its blows reach (it makes room for itself)
+        double reach0 = c.getBbWidth() * 0.5 + Num.ciclope_alcance;
+        LivingEntity glued = null;
+        for (LivingEntity l : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(reach0), x -> x != c && x.isAlive() && !(x instanceof EntityCyclops)
+                && !(x instanceof Player p && (p.isSpectator() || p.isCreative() || Climb.on(p) == c)))) {
+            if (Math.sqrt(c.distanceToSqr(l)) - c.getBbWidth() * 0.5 <= reach0 * 0.6 && (glued == null || c.distanceToSqr(l) < c.distanceToSqr(glued))) glued = l;
+        }
+        s.press = Mth.clamp(s.press + (glued != null ? 1f : -0.6f) / (float) Math.max(1, Num.ciclope_pressao_tempo * 20), 0f, 1f);
+        // whoever hurts it from afar is not left alone: now and then it turns on them (unless someone is glued to it)
+        boolean rage = Boss.enraged(c);
+        if (glued == null && now >= s.nextRetarget && c.getRandom().nextFloat() < Num.ciclope_trocar_alvo) {
+            s.nextRetarget = now + 100;
+            LivingEntity far = Boss.farthestFoe(c, 32);
+            if (far != null && far != tg) { c.setTarget(far); tg = far; }
+        } else if (glued != null && tg != glued && (tg == null || !tg.isAlive() || Math.sqrt(c.distanceToSqr(tg)) > reach0 * 2)) { c.setTarget(glued); tg = glued; }
+        // its fury: it roars every so often, and does not stop between blows
+        if (rage && now >= s.nextRageRoar) {
+            s.nextRageRoar = now + 160 + c.getRandom().nextInt(120);
+            c.level().playSound(null, c.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3f, 0.45f);
+        }
+
         // choosing a blow: only once you are within its reach, and not too soon after the last
         if (tg != null && tg.isAlive() && now >= s.next) {
             double dx = tg.getX() - c.getX(), dz = tg.getZ() - c.getZ();
             double dist = Math.sqrt(dx * dx + dz * dz) - tg.getBbWidth() * 0.5;
-            double reach = c.getBbWidth() * 0.5 + Num.ciclope_alcance;
+            double reach = c.getBbWidth() * 0.5 + Num.ciclope_alcance * reachMult(c, s);
             boolean level = tg.getY() <= c.getY() + c.getBbHeight() * 0.75 && tg.getY() >= c.getY() - 2;
             if (dist <= reach * 2.5 && dist > reach && now >= s.nextSnort && c.getRandom().nextFloat() < Num.ciclope_rosnar_chance / 20f) {
                 // first a snort: it hunches, glares and growls
@@ -526,9 +567,10 @@ public final class Brute {
             } else if (dist <= reach && level) {
                 float r = c.getRandom().nextFloat();
                 int move;
-                if (grabbable(tg) && r < Num.ciclope_agarrar_chance) move = GRAB;
-                else if (dist < reach * 0.55 && c.getRandom().nextFloat() < 0.4f) move = STOMP;
-                else if (c.getRandom().nextFloat() < Num.ciclope_varrida_chance) move = SWEEP;
+                boolean close = dist < reach * 0.55 || glued != null && glued == tg;
+                if (close) move = r < 0.45f ? STOMP : r < 0.85f ? SWEEP : KICK;                      // too close: it stamps and drags them off
+                else if (grabbable(tg) && r < Num.ciclope_agarrar_chance) move = GRAB;
+                else if (r < Num.ciclope_agarrar_chance + Num.ciclope_varrida_chance) move = SWEEP;
                 else move = c.getRandom().nextFloat() < 0.65f ? PUNCH : KICK;
                 start(c, s, move, tg, now);
             }
@@ -540,7 +582,7 @@ public final class Brute {
     static void bodyBlows(EntityCyclops c, S s, int state, long now) {
         List<Body.Box> bx = Body.boxes(c, 1f);
         Vec3[] vel = Impact.speeds(c, bx);
-        Set<String> regions = state == Boss.DOWNED ? Set.of("tronco", "barriga", "cabeca", "ombros") : Set.of("bracos", "maos", "tronco", "barriga");
+        Set<String> regions = state == Boss.DOWNED ? Set.of("tronco", "barriga", "cabeca", "ombros") : state < 0 ? Set.of("bracos", "maos", "pes", "pernas") : Set.of("bracos", "maos", "tronco", "barriga");
         for (LivingEntity l : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(4), x -> x != c && x.isAlive() && !(x instanceof EntityCyclops))) {
             if (l instanceof Player p && (p.isSpectator() || p.isCreative() || Climb.on(p) == c) || l == s.held) continue;
             Long last = s.runHit.get(l.getId());
@@ -552,10 +594,16 @@ public final class Brute {
                 s.runHit.put(l.getId(), now);
                 Vec3 out = l.position().subtract(bx.get(i).c);
                 if (state == Boss.DOWNED) hit(c, l, (float) Num.ciclope_queda_dano * k, 1.0, 0.3, -out.x, -out.z);
+                else if (state < 0) hit(c, l, (float) Num.ciclope_giro_dano * k, 1.6, 0.3, -out.x, -out.z);
                 else hit(c, l, (float) Num.ciclope_sacudir_dano * k, 1.8, 0.4, -out.x, -out.z);
                 break;
             }
         }
+    }
+
+    /** how much further its blows reach: someone glued to it a while, and its fury */
+    static double reachMult(EntityCyclops c, S s) {
+        return (1 + s.press * Num.ciclope_pressao_alcance) * (Boss.enraged(c) ? Num.ciclope_furia_alcance : 1.0);
     }
 
     static void take(EntityCyclops c, S s, LivingEntity t) {

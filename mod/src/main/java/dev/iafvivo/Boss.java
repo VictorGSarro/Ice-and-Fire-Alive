@@ -89,7 +89,7 @@ public final class Boss {
         if (s == null) return null;
         String p = s.part();
         if (b instanceof EntityCyclops) {
-            if (p.startsWith("Eye")) return new Zone("olho", (float) Num.ciclope_olho_dano, 2.0f, true, -1);
+            if (p.startsWith("Eye")) return new Zone("olho", (float) Num.ciclope_olho_mult, 2.0f, true, -1);
             for (int k = 0; k < 2; k++) {
                 String leg = k == 0 ? "rightleg" : "leftleg";
                 if (!p.equals(leg) && !p.equals(leg + "2")) continue;
@@ -135,6 +135,7 @@ public final class Boss {
         int fall;                      // the cyclops' fall: 0 on its back, 1 sitting, 2 face down
         boolean enraged, weak;         // weak: a knee gave way (limping, a strong blow brings it down)
         final float[] knee = {0f, 0f}; // how hurt each knee is (0..1; 1 = it gives way)
+        long kneeHit;                  // when a knee was last hurt
         Vec3 pin; float pinYaw;        // rooted to the spot
         float irk; UUID irkBy; boolean growled;   // a dragon: how much the one on it has hurt it lately, and who
         long knockOk = -1;             // a blow from something its size: it may be pushed
@@ -143,6 +144,21 @@ public final class Boss {
         int synced = -1; float syncedStagger = -1, syncedKnee = -1; boolean syncedRage, syncedWeak;
     }
     private static final Map<LivingEntity, State> STATES = Collections.synchronizedMap(new WeakHashMap<>());
+    /** of those who hurt it lately, the one farthest off (within r): who it goes after when nobody is at its feet */
+    public static LivingEntity farthestFoe(LivingEntity b, double r) {
+        State s = STATES.get(b);
+        if (s == null || !(b.level() instanceof ServerLevel sl)) return null;
+        long now = b.level().getGameTime();
+        LivingEntity best = null; double bd = -1;
+        for (ServerPlayer p : sl.players()) {
+            Long t = s.fought.get(p.getUUID());
+            if (t == null || now - t > 300 || !p.isAlive() || p.isCreative() || p.isSpectator() || Climb.on(p) == b) continue;
+            double d = p.distanceToSqr(b);
+            if (d <= r * r && d > bd) { bd = d; best = p; }
+        }
+        return best;
+    }
+
     static State state(LivingEntity b) { return STATES.computeIfAbsent(b, k -> new State()); }
 
     /** both sides: the state the boss is in */
@@ -385,7 +401,8 @@ public final class Boss {
                 }
                 if (z != null && z.knee() >= 0) {
                     // the knee takes it, and only the knee: it bleeds until it gives way
-                    float kneeHp = (float) Math.max(1.0, v.getMaxHealth() * Num.ciclope_joelho_vida);
+                    float kneeHp = (float) Math.max(1.0, v.getMaxHealth() * Num.ciclope_joelho_resistencia);
+                    s.kneeHit = now;
                     s.knee[z.knee()] = Math.min(1f, s.knee[z.knee()] + (soft ? raw * (float) Num.ciclope_couro_fraco : raw) / kneeHp);
                     e.setAmount(0.01f);
                     if (v.level() instanceof ServerLevel sl)
@@ -447,6 +464,9 @@ public final class Boss {
             // the bar empties when it is left alone a while
             if (s.state != DOWNED && now - s.lastHit > Num.chefe_atordoar_espera * 20)
                 s.stagger = Math.max(0f, s.stagger - (float) Num.chefe_atordoar_esvazia / 20f);
+            // its knees mend when left alone a while (a failed one only once it is back on its feet)
+            if (b instanceof EntityCyclops && now - s.kneeHit > 100)
+                for (int k = 0; k < 2; k++) if (s.knee[k] < 1f) s.knee[k] = Math.max(0f, s.knee[k] - (float) Num.ciclope_joelho_cura / 20f);
             // states run out
             if (s.state != NORMAL && now >= s.until) {
                 if (s.state == DOWNED) s.stagger = 0f;

@@ -81,8 +81,11 @@ public final class Impact {
      * enough, and they were not already touching it a moment ago. Touching slowly, they are only pushed out of its way.
      * Returns the blow's strength (1 at the threshold, more the faster it comes, at most 1.5), or 0 for no blow.
      */
-    public static float lands(LivingEntity boss, List<Body.Box> bx, Vec3[] v, int i, LivingEntity t) {
+    public static float lands(LivingEntity boss, List<Body.Box> bx, Vec3[] v, int i, LivingEntity t) { return lands(boss, bx, v, i, t, 1.0); }
+    /** the same, the striking part made `more` times bigger (a blow that reaches further) */
+    public static float lands(LivingEntity boss, List<Body.Box> bx, Vec3[] v, int i, LivingEntity t, double more) {
         Body.Box b = sized(bx.get(i));
+        if (Math.abs(more - 1) > 1e-3) b = b.scaled(more);
         AABB ab = t.getBoundingBox().inflate(0.05);
         if (!b.touches(ab)) return 0f;
         long now = boss.level().getGameTime();
