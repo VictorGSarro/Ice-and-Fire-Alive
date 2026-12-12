@@ -45,7 +45,7 @@
 <body>
 <div id="app">
   <div id="view">
-    <div id="hint">Arraste a bolinha: o membro acompanha · Shift: só aquele osso · Ctrl+clique: anéis e setas · L: travar · roda/botão direito: câmera</div>
+    <div id="hint">Arraste a bolinha: o membro acompanha · Shift: só aquele osso · Ctrl+clique: anéis e setas · L: travar no lugar · roda/botão direito: câmera</div>
     <div id="tip"></div>
   </div>
   <div id="side">
@@ -71,6 +71,7 @@
     <div class="row"><label>Fantasma</label><input id="onion" type="checkbox" checked><span class="help">quadro anterior/próximo</span></div>
     <div class="row"><label>Bolinhas</label><input id="showHandles" type="checkbox" checked></div>
     <div class="row"><label>Dedos</label><input id="showFingers" type="checkbox"><span class="help" id="smallHelp">dedos da asa e do pé</span></div>
+    <div class="row"><label>Juntas</label><input id="allJoints" type="checkbox"><span class="help" id="jointsHelp">todas as outras juntas do modelo</span></div>
     <div class="row"><label>Tamanho</label><input id="hSize" type="range" min="0.3" max="3" step="0.1" value="1"></div>
 
     <h3>Bolinha selecionada</h3>
@@ -99,7 +100,8 @@
       <b>Bolinha amarela</b> (mão, pé, cabeça, ponta da cauda): arraste e o membro inteiro acompanha, com os ossos do mesmo tamanho.<br>
       <b>Bolinha azul</b> (juntas, dedos, mandíbula): arraste para mexer dali para trás. <b>Shift</b>: só aquele osso.<br>
       <b>Bolinha vermelha</b>: peito e quadril.<br>
-      <b>Travar</b> (L): a bolinha fica cinza e aquele osso não se mexe mais, nem puxado pelos outros.<br>
+      <b>Bolinha verde</b> (marque <b>Juntas</b>): cada outra junta do modelo (olho, pupila, garras, dentes, chifres, espinhos…). Arraste para girar.<br>
+      <b>Travar</b> (L): a bolinha fica cinza e aquela parte fica presa no lugar, sem girar nem sair de onde está. As outras só se esticam até onde as juntas soltas alcançam: com o pescoço travado, puxar a cabeça mexe só a cabeça. Com um pé travado, inclinar o corpo dobra a perna e para quando ela não estica mais.<br>
       <b>Ctrl + clique</b>: aparece o controle — anéis para girar, setas para mover a ponta (R/T alternam).<br>
       <b>Duplo clique</b> numa bolinha: volta aquele osso ao descanso.<br>
       Faça uma pose, aperte <b>+ Quadro</b>, mude a pose, e assim por diante — como no Pivot. <b>▶</b> toca.
@@ -130,7 +132,7 @@ const animName = $('animName'), loop = $('loop'), smooth = $('smooth'), bLift = 
       file = $('file'), copy = $('copy'), onion = $('onion'), showHandles = $('showHandles'), mirRL = $('mirRL'), mirLR = $('mirLR'),
       resetPose = $('resetPose'), undo = $('undo'), addFrame = $('addFrame'), dupFrame = $('dupFrame'), delFrame = $('delFrame'),
       prev = $('prev'), next = $('next'), play = $('play'), dur = $('dur'), showFingers = $('showFingers'),
-      hSize = $('hSize'), selName = $('selName'), lockBtn = $('lockBtn'), selReset = $('selReset'), modeRot = $('modeRot'), modeMove = $('modeMove'), gizOff = $('gizOff');
+      hSize = $('hSize'), allJoints = $('allJoints'), selName = $('selName'), lockBtn = $('lockBtn'), selReset = $('selReset'), modeRot = $('modeRot'), modeMove = $('modeMove'), gizOff = $('gizOff');
 const MODEL = __MODEL__;
 const SKIN = "__SKIN__";
 // what kind of body this editor animates (dragon by default; the player and the monsters bring their own)
@@ -143,8 +145,9 @@ const RIG = Object.assign({
   endPoints: { LegR: [0, 6.5, 1.0], LegL: [0, 6.5, 1.0], armR2: 'ClawR', armL2: 'ClawL' },
   liftBone: 'BodyUpper',
   sliders: { bPitch: ['BodyUpper', 0, -1], bYaw: ['BodyUpper', 1, 1], bRoll: ['BodyUpper', 2, 1], bWaist: ['BodyLower', 0, -1] },
-  labels: { armR1: 'braço da asa D', armR2: 'antebraço D (mão)', armL1: 'braço da asa E', armL2: 'antebraço E (mão)',
-    ThighR: 'coxa D', LegR: 'pé D', ThighL: 'coxa E', LegL: 'pé E', Head: 'cabeça', Jaw: 'mandíbula', Club: 'ponta da cauda',
+  labels: { armR1: 'cotovelo da asa D (braço)', armR2: 'mão da asa D (antebraço)', armL1: 'cotovelo da asa E (braço)', armL2: 'mão da asa E (antebraço)',
+    ThighR: 'joelho D (coxa)', LegR: 'pé D (canela)', ThighL: 'joelho E (coxa)', LegL: 'pé E (canela)', Head: 'cabeça', Jaw: 'mandíbula', Club: 'ponta da cauda',
+    HeadFront: 'focinho (olhos e narinas)',
     Neck1: 'pescoço 1', Neck2: 'pescoço 2', Neck3: 'pescoço 3', Tail1: 'cauda 1', Tail2: 'cauda 2', Tail3: 'cauda 3', Tail4: 'cauda 4', Tail5: 'cauda 5',
     BodyUpper: 'peito', BodyLower: 'quadril' },
   smallHelp: 'dedos da asa e do pé', pairs: null, rootY: 24.016, cam: [70, 40, 70], target: [0, 14, 4], note: 'eixos do Tabula'
@@ -166,6 +169,9 @@ const SMALL_RE = RIG.small ? new RegExp(RIG.small) : null;
 const FINGERS = SMALL_RE ? order.map(b => b.name).filter(n => SMALL_RE.test(n)) : [];
 const TOES = [];
 const POSABLE = new Set([...RIG.body, ...RIG.extra, ...Object.values(CHAINS).flat(), ...FINGERS].filter(n => bones[n]));
+// every other joint of the model (each part with its own pivot; a cube that only belongs to a part is no joint)
+const JOINTS = order.map(b => b.name).filter(n => !POSABLE.has(n) && !/#\d+$/.test(n) && !/_a\d+$/.test(n));
+const EDITABLE = [...POSABLE, ...JOINTS];
 
 // the end of a bone: the next joint of its chain, a named point, or the far face of its own box
 
@@ -282,18 +288,26 @@ const HANDLES = [];
 const ends = RIG.ends;
 function chainOf(name) { for (const [k, ch] of Object.entries(CHAINS)) if (ch.includes(name)) return k; return null; }
 const LABEL = RIG.labels;
-function label(n) { return LABEL[n] || (RIG.store === 'dragon-anim' && /^Toe/.test(n) ? 'dedo do pé ' + n.slice(3) : RIG.store === 'dragon-anim' && /^finger/.test(n) ? 'dedo da asa ' + n.slice(6) : n); }
-function baseColor(h) { return h.userData.body ? 0xff6b6b : h.userData.isEnd ? 0xf2c14e : 0x5aa9ff; }
-for (const n of POSABLE) {
-  const ch = chainOf(n), isEnd = ch && ends[ch] === n, body = RIG.body.includes(n);
-  const r = (body ? 1.8 : isEnd ? 1.5 : (FINGERS.includes(n) ? 0.7 : 1.0)) * (RIG.handle || 1);
+const KINDS = [[/^Toe/, 'dedo do pé'], [/^finger/, 'dedo da asa'], [/^Claw/, 'garra da asa'], [/^membrane/, 'membrana da asa'], [/^Horn/, 'chifre'],
+  [/Teeth/, 'dentes'], [/^HeadFront/, 'focinho'], [/^(spk|spike|TailTipSpike)/i, 'espinho']];
+function label(n) {
+  if (LABEL[n]) return LABEL[n];
+  const side = /R(?=[0-9.]|$)/.test(n) ? ' D' : /L(?=[0-9.]|$)/.test(n) ? ' E' : '';
+  for (const [re, t] of KINDS) if (re.test(n)) return t + side + ' (' + n + ')';
+  return n;
+}
+function baseColor(h) { return h.userData.body ? 0xff6b6b : h.userData.isEnd ? 0xf2c14e : h.userData.joint ? 0x5fd18b : 0x5aa9ff; }
+for (const n of EDITABLE) {
+  const ch = chainOf(n), isEnd = ch && ends[ch] === n, body = RIG.body.includes(n), joint = JOINTS.includes(n);
+  const r = (body ? 1.8 : isEnd ? 1.5 : joint ? 0.6 : (FINGERS.includes(n) ? 0.7 : 1.0)) * (RIG.handle || 1);
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12),
     new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.9 }));
-  m.renderOrder = 10; m.userData = { bone: n, chain: ch, isEnd, body };
+  m.renderOrder = 10; m.userData = { bone: n, chain: ch, isEnd, body, joint };
   m.material.color.setHex(baseColor(m));
   handleGroup.add(m); HANDLES.push(m);
 }
-// locked bones never move (not by dragging, not by a limb pulled past them); remembered with the animation
+// locked bones are held in place: they keep where they are and how they are turned while anything else is edited;
+// remembered with the animation
 const locked = new Set();
 let selected = null;
 
@@ -301,7 +315,7 @@ let selected = null;
 let frames = [emptyPose()], cur = 0, playing = false, playT = 0;
 const history = [];
 function pose() { return frames[cur]; }
-function snapshot() { history.push(JSON.stringify(frames)); if (history.length > 80) history.shift(); }
+function snapshot() { history.push(JSON.stringify(frames)); if (history.length > 80) history.shift(); pinsFrom(pose()); }
 function save() { try { localStorage.setItem(RIG.store, JSON.stringify({ name: animName.value, loop: loop.checked, smooth: smooth.checked, frames, locked: [...locked], size: +hSize.value })); } catch (e) {} }
 function load() {
   try {
@@ -335,6 +349,61 @@ function aim(p, n, pointFn, target, maxAngle) {
   if (maxAngle) { const ang = 2 * Math.acos(Math.min(1, Math.abs(q.w))); if (ang > maxAngle) q = new THREE.Quaternion().slerp(q, maxAngle / ang); }
   setWorldRot(p, W, n, q.multiply(worldRot(W, n)));
 }
+// ---------------------------------------------------------------- locks hold their place
+// When an edit starts, each locked bone's place and turn in the world is noted. After the edit, the free joints between
+// it and what was moved (up to three, never the body itself) bend to keep it there; if they can't reach, the edit goes
+// only as far as it still can.
+let pins = null;
+function pinsFrom(p) { const W = worldOf(p); pins = { frame: cur, M: {} }; for (const n of locked) if (W[n]) pins.M[n] = W[n].clone(); }
+function pivotOf(W, n) { return new THREE.Vector3().setFromMatrixPosition(W[n]); }
+function holdPins(p, held) {
+  for (const b of order) {
+    const n = b.name, M = pins.M[n];
+    if (!M) continue;
+    const js = [];
+    for (let k = b.parent; k && js.length < 3 && !locked.has(k) && !held.has(k) && !RIG.body.includes(k) && k !== RIG.liftBone && bones[k].parent; k = bones[k].parent) js.push(k);
+    const goal = new THREE.Vector3().setFromMatrixPosition(M);
+    for (let it = 0; js.length && it < 10; it++) {
+      if (pivotOf(worldOf(p), n).distanceTo(goal) < 0.02) break;
+      for (const j of js) aim(p, j, W => pivotOf(W, n), goal, 0.5);
+    }
+    const W = worldOf(p), want = new THREE.Quaternion().setFromRotationMatrix(M);
+    if (worldRot(W, n).angleTo(want) > 1e-4) setWorldRot(p, W, n, want);
+  }
+}
+function pinErr(p) {
+  const W = worldOf(p); let e = 0;
+  for (const [n, M] of Object.entries(pins.M)) {
+    e = Math.max(e, pivotOf(W, n).distanceTo(new THREE.Vector3().setFromMatrixPosition(M)), endLocal(n).applyMatrix4(W[n]).distanceTo(endLocal(n).applyMatrix4(M)));
+  }
+  return e;
+}
+function mixPose(a, b, t) {
+  const out = Object.assign({}, b, { bones: {}, lift: a.lift + (b.lift - a.lift) * t });
+  for (const n of new Set([...Object.keys(a.bones), ...Object.keys(b.bones)])) {
+    const r = bones[n].rest, e = new THREE.Euler().setFromQuaternion(quatOf(a, n).slerp(quatOf(b, n), t), 'ZYX');
+    out.bones[n] = [e.x - r[0], e.y - r[1], e.z - r[2]].map(v => Math.atan2(Math.sin(v), Math.cos(v)));
+  }
+  return out;
+}
+function clonePose(p) { return JSON.parse(JSON.stringify(p)); }
+// the pose 'cand' made from the current one, kept true to the locks ('held': the bones the edit itself turns)
+function edit(cand, held) {
+  const base = pose();
+  if (!locked.size) { frames[cur] = cand; return; }
+  if (!pins || pins.frame !== cur) pinsFrom(base);
+  held = new Set(held);
+  const tryT = t => { const p = t >= 1 ? cand : mixPose(base, cand, t); holdPins(p, held); return pinErr(p) < 0.06 ? p : null; };
+  let best = tryT(1);
+  if (!best) {
+    let lo = 0, hi = 1; best = base;
+    for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2, q = tryT(m); if (q) { lo = m; best = q; } else hi = m; }
+  }
+  frames[cur] = best;
+}
+// the joints of a chain that may turn: only those below the last locked one
+function freeJoints(js) { let k = -1; js.forEach((j, i) => { if (locked.has(j)) k = i; }); return js.slice(k + 1); }
+
 function solveIK(p, joints, endBone, target) {
   for (let it = 0; it < 14; it++) {
     for (let j = joints.length - 1; j >= 0; j--) aim(p, joints[j], W => endWorld(W, endBone), target, 0.5);
@@ -358,7 +427,7 @@ renderer.domElement.addEventListener('pointerdown', ev => {
   if (!h) return;
   select(h);
   if (ev.ctrlKey || ev.metaKey) { attachGizmo(); return; }
-  if (locked.has(h.userData.bone) && (ev.shiftKey || !h.userData.chain)) return;
+  if (locked.has(h.userData.bone)) return;
   ev.preventDefault(); controls.enabled = false;
   snapshot();
   const n = new THREE.Vector3(); camera.getWorldDirection(n);
@@ -376,13 +445,15 @@ renderer.domElement.addEventListener('pointermove', ev => {
   const hit = new THREE.Vector3();
   if (!ray.ray.intersectPlane(drag.plane, hit)) return;
   const target = root.worldToLocal(hit.clone());
-  const n = drag.h.userData.bone, ch = drag.h.userData.chain;
-  pullTo(n, ch, target, drag.single);
+  const n = drag.h.userData.bone, ch = drag.h.userData.chain, cand = clonePose(pose());
+  edit(cand, pullTo(cand, n, ch, target, drag.single));
   refresh();
 });
-function pullTo(n, ch, target, single) {
-  if (single || !ch) aim(pose(), n, W => endWorld(W, n), target);
-  else { const joints = CHAINS[ch]; solveIK(pose(), joints.slice(0, joints.indexOf(n) + 1), n, target); }
+// pulls bone n's end toward target; gives back the bones it turned
+function pullTo(p, n, ch, target, single) {
+  if (single || !ch) { aim(p, n, W => endWorld(W, n), target); return [n]; }
+  const joints = freeJoints(CHAINS[ch].slice(0, CHAINS[ch].indexOf(n) + 1));
+  solveIK(p, joints, n, target); return joints;
 }
 
 // ---------------------------------------------------------------- selection, lock, gizmo (Ctrl + click)
@@ -404,7 +475,10 @@ function toggleLock() {
   locked.has(n) ? locked.delete(n) : locked.add(n);
   syncSelection(); save();
 }
-selReset.onclick = () => { if (!selected) return; snapshot(); delete pose().bones[selected.userData.bone]; refresh(); save(); };
+selReset.onclick = () => {
+  if (!selected || locked.has(selected.userData.bone)) return;
+  const n = selected.userData.bone, cand = clonePose(pose()); snapshot(); delete cand.bones[n]; edit(cand, [n]); refresh(); save();
+};
 
 const tc = new TransformControls(camera, renderer.domElement);
 tc.setSize(0.9); scene.add(tc);
@@ -442,13 +516,15 @@ tc.addEventListener('mouseDown', () => {
 tc.addEventListener('objectChange', () => {
   if (!tc.dragging || !selected || !gStart) return;
   const n = selected.userData.bone;
-  if (locked.has(n) && gizmoMode === 'rotate') return;
+  if (locked.has(n)) return;
+  const cand = clonePose(pose());
   if (gizmoMode === 'rotate') {
     const dq = proxy.quaternion.clone().multiply(gStart.q.clone().invert());          // turn made in the view
     const dm = ROOT_Q.clone().invert().multiply(dq).multiply(ROOT_Q);                  // the same turn in model space
-    setWorldRot(pose(), worldOf(pose()), n, dm.multiply(gStart.world.clone()));
+    setWorldRot(cand, worldOf(cand), n, dm.multiply(gStart.world.clone()));
+    edit(cand, [n]);
   } else {
-    pullTo(n, selected.userData.chain, root.worldToLocal(proxy.position.clone()), false);
+    edit(cand, pullTo(cand, n, selected.userData.chain, root.worldToLocal(proxy.position.clone()), false));
   }
   refresh();
 });
@@ -466,8 +542,8 @@ function endDrag() { if (drag) { drag = null; controls.enabled = true; save(); d
 renderer.domElement.addEventListener('pointerup', endDrag);
 renderer.domElement.addEventListener('pointercancel', endDrag);
 renderer.domElement.addEventListener('dblclick', ev => {
-  const h = pick(ev); if (!h) return;
-  snapshot(); delete pose().bones[h.userData.bone]; refresh(); save();
+  const h = pick(ev); if (!h || locked.has(h.userData.bone)) return;
+  const cand = clonePose(pose()); snapshot(); delete cand.bones[h.userData.bone]; edit(cand, [h.userData.bone]); refresh(); save();
 });
 
 // ---------------------------------------------------------------- body sliders
@@ -476,13 +552,16 @@ for (const id of ['bPitch', 'bYaw', 'bRoll', 'bWaist']) if (!SL[id]) document.ge
 for (const [id, [bone, axis, sign]] of Object.entries(SL)) {
   const el = document.getElementById(id);
   el.addEventListener('pointerdown', () => snapshot());
+  el.addEventListener('keydown', () => snapshot());
   el.addEventListener('input', () => {
-    const d = pose().bones[bone] ? [...pose().bones[bone]] : [0, 0, 0];
-    d[axis] = sign * el.value * DEG; pose().bones[bone] = d; refresh(); save();
+    if (locked.has(bone)) { syncSliders(); return; }
+    const cand = clonePose(pose()), d = cand.bones[bone] ? [...cand.bones[bone]] : [0, 0, 0];
+    d[axis] = sign * el.value * DEG; cand.bones[bone] = d; edit(cand, [bone]); refresh(); save();
   });
 }
 bLift.addEventListener('pointerdown', () => snapshot());
-bLift.addEventListener('input', () => { pose().lift = +bLift.value; refresh(); save(); });
+bLift.addEventListener('keydown', () => snapshot());
+bLift.addEventListener('input', () => { const cand = clonePose(pose()); cand.lift = +bLift.value; edit(cand, [RIG.liftBone]); refresh(); save(); });
 function syncSliders() {
   for (const [id, [bone, axis, sign]] of Object.entries(SL)) {
     const v = Math.round(sign * delta(pose(), bone)[axis] / DEG);
@@ -505,10 +584,10 @@ function mirrorName(n, from, to) {
 function mirror(from, to) {
   snapshot();
   const p = pose();
-  for (const n of POSABLE) {
+  for (const n of EDITABLE) {
     if (PAIRS ? SIDE_OF[n] !== from : !SIDE[from].test(n)) continue;
     const m = mirrorName(n, from, to);
-    if (m === n || !bones[m]) continue;
+    if (m === n || !bones[m] || locked.has(m)) continue;
     const d = p.bones[n];
     if (d) p.bones[m] = [d[0], -d[1], -d[2]]; else delete p.bones[m];
   }
@@ -516,7 +595,9 @@ function mirror(from, to) {
 }
 mirRL.onclick = () => mirror('R', 'L');
 mirLR.onclick = () => mirror('L', 'R');
-resetPose.onclick = () => { snapshot(); pose().bones = {}; pose().lift = 0; refresh(); save(); };
+resetPose.onclick = () => {   // locked parts keep their turn
+  snapshot(); const p = pose(); p.bones = Object.fromEntries(Object.entries(p.bones).filter(([n]) => locked.has(n))); p.lift = 0; refresh(); save();
+};
 undo.onclick = doUndo;
 function doUndo() { if (!history.length) return; frames = JSON.parse(history.pop()); cur = Math.min(cur, frames.length - 1); refresh(); drawFrames(); save(); }
 window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); } });
@@ -633,7 +714,7 @@ function apply(p) {
   const W = worldOf(p);
   for (const [n, m] of Object.entries(meshes)) m.matrix.copy(W[n]);
   for (const h of HANDLES) {
-    h.visible = showHandles.checked && !playing && (showFingers.checked || !FINGERS.includes(h.userData.bone));
+    h.visible = showHandles.checked && !playing && (showFingers.checked || !FINGERS.includes(h.userData.bone)) && (allJoints.checked || !h.userData.joint);
     h.position.copy(root.localToWorld(endWorld(W, h.userData.bone)));
     h.scale.setScalar(+hSize.value);
   }
@@ -651,7 +732,7 @@ function refresh() {
   });
   syncSliders();
 }
-onion.onchange = refresh; showHandles.onchange = refresh; showFingers.onchange = refresh;
+onion.onchange = refresh; showHandles.onchange = refresh; showFingers.onchange = refresh; allJoints.onchange = refresh;
 animName.onchange = save; loop.onchange = save; smooth.onchange = save;
 
 function resize() {
@@ -671,6 +752,7 @@ function loopFn(now) {
   requestAnimationFrame(loopFn);
 }
 $('smallHelp').textContent = RIG.smallHelp; if (!FINGERS.length) showFingers.closest('.row').style.display = 'none';
+if (!JOINTS.length) allJoints.closest('.row').style.display = 'none';
 load(); resize(); setMode('rotate'); syncSelection(); refresh(); drawFrames();
 requestAnimationFrame(loopFn);
 </script>

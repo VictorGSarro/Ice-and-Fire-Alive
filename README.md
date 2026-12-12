@@ -135,6 +135,11 @@ Salvar com o jogo aberto relê o arquivo. No código os valores ficam em `Num.ja
   no mod (`rigs/dragao.json`) é o mesmo arquivo do Animador de Dragão (o `montar_animadores.py` grava os dois); o do
   Ciclope é o `rigs/ciclope.json` do Animador de Ciclope. Num mundo jogado no próprio PC o servidor usa o que foi
   desenhado; num servidor dedicado ele usa os mesmos modelos com a pose que ele conhece.
+- Animadores (12/dez/2026, sem mudar o mod): **Juntas** mostra uma bolinha verde em cada outra junta do modelo (olho,
+  pupila, dentes, chifres, garras, membranas, espinhos); os nomes dizem onde fica cada ponto (cotovelo, joelho, pé, mão).
+  **Travar** agora prende a parte no lugar: ela não gira nem sai de onde está, e o resto só se mexe até onde as juntas
+  soltas entre ela e o que foi puxado alcançam (até três, nunca o corpo). Pescoço travado: puxar a cabeça gira só a
+  cabeça. Dedo do pé travado: inclinar ou subir o corpo dobra a perna e para quando ela não estica mais.
 - 0.72.2: revisão de conflitos. Dragão mandado ficar (sentado, seguindo) não fica mais levantando e deitando sem parar
   junto do parceiro dormindo; seguindo o parceiro no ar não é empurrado para longe quando o líder desacelera; em combate
   e indo para o ninho não é empurrado no ar; seguindo o parceiro não troca o caminho por voo; não para para farejar no
